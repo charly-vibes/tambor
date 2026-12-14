@@ -109,3 +109,5 @@ layer must BE the core, not a parallel one.
   any view that today (accidentally) receives events outside the clip
   — the corpus has no row depending on that, and ui-mobile touch tests
   pin the change.
+- Plan context: `docs/design/reliability-plan.md` (invariants I1–I6,
+  change order) and beads `tambor-bvf`.

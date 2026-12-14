@@ -70,6 +70,11 @@
       `spk graph` green.
 - [ ] 5.3 `openspec validate consolidate-public-surface --strict`
       green; `ah check` green.
+- [ ] 5.4 Archive: merge the MODIFIED `core_subpath_split` delta (new
+      constraint-row text) and the ADDED requirements into
+      `openspec/specs/distribution-packaging/spec.md` and
+      `openspec/specs/interop-model/spec.md` until `openspec archive
+      consolidate-public-surface` accepts.
 
 ## 6. Verification
 
@@ -79,3 +84,7 @@
       tutorial compile and run in jsdom; first-render step count ≤ 4
       (install, write app, mount, dispatch) with zero casts.
 - [ ] 6.3 `just guards` green (version pin, layers, pack).
+- [ ] 6.4 Re-baseline e2e visual expectations (bombadil gallery specs,
+      demo screenshots) for the container-fit default and the size
+      options — diffs reviewed scenario-by-scenario, never bulk
+      rewritten.

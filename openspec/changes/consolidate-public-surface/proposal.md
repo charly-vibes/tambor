@@ -113,3 +113,5 @@ browser mount is unusable from a real page without casts:
 - Risk: rename churn for early consumers — 0.x, one CHANGELOG table;
   docs regen drift — covered by the docs stamp gate and
   `tools/check_docs_content.mjs`.
+- Plan context: `docs/design/reliability-plan.md` (invariants I1–I6,
+  change order) and beads `tambor-bvf`.

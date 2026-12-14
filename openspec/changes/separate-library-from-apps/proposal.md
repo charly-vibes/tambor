@@ -93,3 +93,5 @@ where code lives and what the tarball contains.
   embedding example sources) — mitigated by `tools/check_docs_content.mjs`
   and the docs content tests, which run in CI; the layer gate catches
   any re-introduced upward edge.
+- Plan context: `docs/design/reliability-plan.md` (invariants I1–I6,
+  change order) and beads `tambor-bvf`.

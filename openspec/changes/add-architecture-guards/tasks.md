@@ -18,10 +18,14 @@
 - [ ] 2.1 Extend `tools/pack-probe.sh`: `npm pack --pack-destination
       <tmp>`, list contents, diff against `tools/pack-allowlist.txt`;
       exit non-zero on any extra or missing file.
-- [ ] 2.2 Author the allowlist from the 0.2.0 tarball MINUS the known
-      mistakes (`examples/`, `typing/`, `fixture_todo`,
-      `dist/*-node.test.mjs` — the exclusions
-      `separate-library-from-apps` then makes real).
+- [ ] 2.2 Author the allowlist to match exactly what `npm pack`
+      produces at HEAD, minus only what THIS change removes (the
+      `dist/*-node.test.mjs` test bundles) — the gate MUST be green
+      when this change lands. The `examples/`, `typing/` and
+      `fixture_todo` exclusions become real in
+      `separate-library-from-apps`, which shrinks the allowlist in the
+      same commit as its moves (its task 5.1) — a deliberately-red
+      shared gate in between would block all trunk work.
 - [ ] 2.3 Move test bundle outputs out of `dist/`:
       `tests/logo-worker.test.ts:56` and the notebook/worker-effect
       sibling bundles build into a per-test temp dir.

@@ -98,3 +98,5 @@ profile.
   mitigated by a depth/width cap that throws (strict) with the cycle
   named; `later` re-entrancy during commit delivery — rides the
   landed queued-commit rule (`commits.ts:160-224`).
+- Plan context: `docs/design/reliability-plan.md` (invariants I1–I6,
+  change order) and beads `tambor-bvf`.

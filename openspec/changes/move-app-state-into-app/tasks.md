@@ -14,8 +14,10 @@
       (`src/components/select/dropdown.ts:53`),
       `workerEffectEffects` (`src/components/worker_effect/effect.ts`),
       numeric counter (`src/components/numeric/counter.ts:64,71`),
-      docs dom, examples/todo — exported, installed by their tests and
-      the gallery/docs apps.
+      docs dom, examples/todo, the counter fixture
+      (`tests/fixtures/counter/`, conversion promised by
+      `separate-library-from-apps` task 2.2) — exported, installed by
+      their tests and the gallery/docs apps.
 - [ ] 1.4 Red→Green: `request-focus` is installed by the mount from
       its own focus surface (no global surface); two mounts on one
       page focus their own surfaces (pin with jsdom).
@@ -83,3 +85,11 @@
       shrunken baseline.
 - [ ] 7.3 `ah check`, `openspec validate move-app-state-into-app
       --strict` green.
+- [ ] 7.4 Archive: merge both MODIFIED deltas into the corpus — the
+      `registry_global` and `render_cached` constraint rows take the
+      new text and the `p_registry` / `p_cache` mirror scenarios keep
+      their VERIFIES links — until `openspec archive
+      move-app-state-into-app` accepts. The validator currently
+      refuses both headers ("not found"), the same refusal that has
+      already stranded 9 earlier Complete changes; without this task
+      the delta never lands.

@@ -102,3 +102,5 @@ behavior-preserving: no library behavior changes.
   mitigated by the shrink rule (a baseline entry whose violation no
   longer exists FAILS the gate, forcing cleanup) and by each baseline
   living in `tools/` next to its gate script.
+- Plan context: `docs/design/reliability-plan.md` (invariants I1–I6,
+  change order) and beads `tambor-bvf`.

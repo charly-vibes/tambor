@@ -42,7 +42,10 @@ A makeApp-backed app SHALL expose `dispose()`; after disposal a
 dispatch SHALL change no state, publish no commit, and schedule no
 repaint; a second `dispose()` SHALL be a no-op; and whatever
 repaint-scheduling seam the app installed SHALL be dropped at dispose
-so no further frame callback fires.
+so no further frame callback fires. Throwing on post-dispose dispatch
+under the strict profile is owned by `make-effects-transactional`;
+until that change lands, the post-dispose dispatch is a reported
+no-op.
 
 #### Scenario: post-dispose dispatch is inert
 

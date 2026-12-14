@@ -40,7 +40,9 @@
 - [ ] 3.3 Red→Green: lane-only batches keep their landed contract
       (commit with lane-only unknown ChangeSet, no repaint); a batch
       mixing lane and state effects commits once for the state part
-      and applies the lane part.
+      and applies the lane part. On rollback the lane part of the same
+      batch is discarded (lane rides the transaction — pinned by the
+      spec scenario).
 - [ ] 3.4 A custom handler that throws mid-batch rolls the whole
       dispatch back (handler runs against working state; its partial
       writes are discarded with the copy).
@@ -60,6 +62,9 @@
 - [ ] 4.4 The worker effect client's reply path switches to
       `ctx.later`; the worker_effect suite (typed failures, supersede,
       validation) stays green with replies now observed as commits.
+- [ ] 4.5 Red→Green: a deferred effect queued during a dispatch that
+      rolls back is discarded (the queue flushes on commit only); a
+      worker reply arriving after a completed dispatch still runs.
 
 ## 5. Corpus sync
 
@@ -77,6 +82,14 @@
       archive: its "internal-dispatch no-repaint rule" clause is
       vacuous after this change (one-line task in its change dir is
       NOT edited — the note lives in this change's proposal Impact).
+- [ ] 5.4 Archive: merge both MODIFIED deltas into
+      `openspec/specs/effect-dispatch/spec.md` — the
+      `compose_via_dispatch` and `unknown_effect_skipped` constraint
+      rows take the new text and the `p_compose` / `p_unknown` mirror
+      scenarios keep their VERIFIES links — until `openspec archive
+      make-effects-transactional` accepts (the validator currently
+      refuses the header; merge AFTER move-app-state-into-app's
+      effect-dispatch merge, in plan order).
 
 ## 6. Verification
 

@@ -111,3 +111,5 @@ only shape. It is the I1 flip: the module-state lint ratchet from
   at makeApp) and the migration notes; the docs guides that teach
   `defeffect` are updated in consolidate-public-surface (interim:
   CONTRIBUTING notes the new pattern).
+- Plan context: `docs/design/reliability-plan.md` (invariants I1–I6,
+  change order) and beads `tambor-bvf`.

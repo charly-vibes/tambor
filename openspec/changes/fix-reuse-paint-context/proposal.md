@@ -111,3 +111,5 @@ stays until some later frame rebuilds that position.
   of moving, so a focused element in that row loses focus for that
   frame (see design.md). Extra rebuilds happen only on frames where
   an ancestor's paint parameters actually changed.
+- Plan context: `docs/design/reliability-plan.md` (invariants I1–I6,
+  change order) and beads `tambor-bvf`.

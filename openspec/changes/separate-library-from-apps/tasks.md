@@ -23,9 +23,11 @@
       (`src/views/counter.ts`, `src/effects/counter.ts`) →
       `tests/fixtures/counter/`; move the demo effect registrations
       (`counter-increment`, `add-counter`) out of
-      `src/effects/dispatch.ts:89-96` into the fixture module, exported
-      as an effect map the fixture's app installs (no import-time
-      global registration).
+      `src/effects/dispatch.ts:89-96` into the fixture module. The
+      fixture KEEPS its `defeffect` calls for now — the per-app
+      effect-map install mechanism lands in `move-app-state-into-app`
+      (task 1.3 converts this fixture); what moves here is only the
+      registrations' home, out of the dispatcher module.
 - [ ] 2.3 Update importing tests (`example-counter`, `typing-strict`,
       `ui-mobile-touch`, `tambor-core`, `tambor-examples`); the suite
       stays green with no assertion edits.
@@ -75,3 +77,13 @@
       `openspec validate separate-library-from-apps --strict` green.
 - [ ] 6.4 `just guards` green (pack allowlist, layer rule, version
       check).
+- [ ] 6.5 Archive: merge the REMOVED `counter_effects` delta into
+      `openspec/specs/effect-dispatch/spec.md` (delete the constraint
+      row, the `p_counter_effects` property row and its mirror
+      scenario) and the ADDED delta into
+      `openspec/specs/example-counter/spec.md` (constraint row +
+      property row + mirror scenario, same VERIFIES link) until
+      `openspec archive separate-library-from-apps` accepts. The
+      example-counter import-purity scenario holds only once
+      `move-app-state-into-app` lands — merge the example-counter side
+      after that change.

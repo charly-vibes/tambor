@@ -71,6 +71,12 @@
       `p_strict`/`p_typescript` flake ruling noted; tests must be
       deterministic after the delete).
 - [ ] 5.3 `spk lint openspec/specs && spk graph openspec/specs` green.
+- [ ] 5.4 Archive: merge the MODIFIED `coords_translated` delta (new
+      constraint-row text) and the three ADDED requirements into
+      `openspec/specs/event-model/spec.md` (property rows + mirror
+      scenarios with VERIFIES links where they re-verify corpus
+      properties) until `openspec archive close-view-protocol`
+      accepts.
 
 ## 6. Verification
 

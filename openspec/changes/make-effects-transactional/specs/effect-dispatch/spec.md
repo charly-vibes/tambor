@@ -83,9 +83,10 @@ SHALL be scheduled, and the error SHALL be re-thrown.
 
 An effect context SHALL expose `later(effects)` applying the effects as
 a fresh top-level dispatch (own commit, own repaint) in FIFO order per
-app after the current dispatch completes. There SHALL be no internal
-dispatch: state-changing effect application outside a running
-top-level dispatch SHALL go through `later`.
+app after the current dispatch completes. Deferred effects queued
+during a dispatch that does not commit SHALL be discarded. There SHALL
+be no internal dispatch: state-changing effect application outside a
+running top-level dispatch SHALL go through `later`.
 
 #### Scenario: async reply is observed
 
@@ -93,6 +94,22 @@ top-level dispatch SHALL go through `later`.
   `ctx.later` and the deferral runs
 - **THEN** a new commit with increasing sequence is published and
   exactly one repaint is scheduled
+
+#### Scenario: later queued during a rolled-back dispatch is cancelled
+
+- **WHEN** a registered effect calls `ctx.later(X)` synchronously and
+  a later effect of the SAME batch throws
+- **THEN** the batch rolls back and `X` is dropped — the deferred
+  queue created during a dispatch flushes only if that dispatch
+  commits (a worker reply arriving after a completed dispatch is
+  unaffected and runs normally)
+
+#### Scenario: lane writes ride the transaction
+
+- **WHEN** a batch mixes a lane effect and a state effect and the
+  state effect throws
+- **THEN** the state is rolled back AND the lane write of that batch
+  is discarded — no interaction residue survives a failed dispatch
 
 #### Scenario: later after dispose is inert
 
