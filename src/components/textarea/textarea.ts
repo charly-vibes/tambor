@@ -19,7 +19,9 @@
 //   positions are additionally clamped to the label box, so a drawn
 //   overlay can never grow the root (the only overhang is the 1-unit
 //   caret width at the box's right edge, absorbed by the border
-//   padding). At corpus cell geometry the clamp is a no-op.
+//   padding; the light variant has no padding, so there the caret can
+//   extend the root by 1 unit). At corpus cell geometry the clamp is a
+//   no-op.
 //   Overlay geometry (tambor-av7k, resolved fork: measure-driven, not
 //   backend-painted text-selection/text-cursor shapes — those are
 //   outside the Elem union, so bounds() could not see them, and every
@@ -109,7 +111,11 @@ export interface TextareaProps {
    * the measure-driven overlay geometry (tambor-av7k): the cursor and
    * selection rects are placed by measure(line prefix) and
    * lineIndex * lineHeight; omitted, overlays use the cell geometry
-   * (1 char = 1 unit on one whole-text line)
+   * (1 char = 1 unit on one whole-text line). Must agree with the
+   * label measure's line geometry (same line pitch and per-line
+   * widths): the label box comes from the configured label measure
+   * while overlay rows come from this value, and a disagreeing pitch
+   * makes rows clamp onto shared y positions (stacked, bounded paint)
    */
   readonly overlayMetrics?: Metrics;
 }
@@ -186,7 +192,8 @@ function cursorOverlay(g: OverlayGeometry, cursor: number): Elem {
 // The selection overlay: one one-unit-tall rect per line the range
 // touches, each spanning that line's selected measured range. A line is
 // touched when the range intersects the text the line owns (its content
-// plus a consumed hard break).
+// plus a consumed hard break). An intersection with zero measured width
+// (an empty line, or a break-only range) emits no rect.
 function selectionOverlays(g: OverlayGeometry, start: number, end: number): Elem[] {
   const out: Elem[] = [];
   g.spans.forEach((span, i) => {
@@ -194,6 +201,7 @@ function selectionOverlays(g: OverlayGeometry, start: number, end: number): Elem
     if (!(start < reach && end > span.start)) return;
     const x0 = spanX(g, span, start);
     const x1 = spanX(g, span, end);
+    if (x1 === x0) return;
     out.push(translate(x0, lineY(g, i), withColor(SELECTION_HIGHLIGHT, rectangle(x1 - x0, 1))));
   });
   return out;

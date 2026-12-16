@@ -69,4 +69,11 @@ describe("cell geometry is unchanged", () => {
       translate(4, 0, withColor(CURSOR_COLOR, rectangle(1, 1))),
     ]);
   });
+
+  it("a focused end-cursor frame is exactly the text box, no caret overhang", () => {
+    configureLabelMeasure(defaultMeasure);
+    const state = harnessState("hello", { cursor: 5 }, TEXT_PATH);
+    const [w, h] = bounds(label("hello"));
+    expect(bounds(textarea(propsOf(state)))).toEqual([w + 10, h + 4]);
+  });
 });

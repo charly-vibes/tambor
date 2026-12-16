@@ -111,6 +111,12 @@ describe("selection", () => {
   it("a selection ending at a line start does not touch that line", () => {
     expect(sel(3, 14)).toHaveLength(2);
   });
+
+  it("an empty line crossed by a selection emits no zero-width rect", () => {
+    const rects = rectsOf(body({ cursor: 4, "select-cursor": 0 }, METRICS, "a\n\nb"), SELECTION_HIGHLIGHT);
+    expect(rects).toHaveLength(2);
+    for (const r of rects) expect(r.w).toBeGreaterThan(0);
+  });
 });
 
 describe("overlays stay inside the label box", () => {
