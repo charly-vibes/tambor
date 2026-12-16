@@ -13,7 +13,15 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { CURSOR_COLOR, SELECTION_HIGHLIGHT, textareaBody } from "../src/components/textarea/textarea.ts";
 import type { Metrics } from "../src/components/textarea/buffer.ts";
-import { children, isGroup, type Color, type Elem, type Vec2 } from "../src/views/model.ts";
+import {
+  children,
+  isGroup,
+  type Color,
+  type Elem,
+  type Rectangle,
+  type TranslateNode,
+  type Vec2,
+} from "../src/views/model.ts";
 import { configureLabelMeasure, defaultMeasure } from "../src/views/nodes.ts";
 import { harnessState, propsOf, TEXT_PATH } from "./helpers/textarea.ts";
 
@@ -36,18 +44,30 @@ interface Rect {
   readonly h: number;
 }
 
+function coloredDrawable(elem: TranslateNode, color: Color): Elem | null {
+  const inner = elem.drawable;
+  if (inner == null || isGroup(inner)) return null;
+  if (inner.type !== "with-color" || JSON.stringify(inner.color) !== JSON.stringify(color)) return null;
+  return inner;
+}
+
+function asRectangle(elem: Elem): Rectangle | null {
+  if (elem == null || isGroup(elem) || elem.type !== "rectangle") return null;
+  return elem;
+}
+
+function rectOf(elem: TranslateNode, color: Color): Rect[] {
+  const colored = coloredDrawable(elem, color);
+  if (colored == null) return [];
+  const rect = asRectangle(children(colored)[0]);
+  if (rect == null) return [];
+  return [{ x: elem.x, y: elem.y, w: rect.width, h: rect.height }];
+}
+
 function rectsOf(elem: Elem, color: Color): Rect[] {
   if (elem == null) return [];
   if (isGroup(elem)) return elem.flatMap((e) => rectsOf(e, color));
-  if (elem.type === "translate") {
-    const inner = elem.drawable;
-    const colored = inner != null && !isGroup(inner) && inner.type === "with-color" ? inner : null;
-    const rect = colored === null ? null : children(colored)[0];
-    const matches = colored !== null && JSON.stringify(colored.color) === JSON.stringify(color);
-    return matches && rect != null && !isGroup(rect) && rect.type === "rectangle"
-      ? [{ x: elem.x, y: elem.y, w: rect.width, h: rect.height }]
-      : [];
-  }
+  if (elem.type === "translate") return rectOf(elem, color);
   return children(elem).flatMap((e) => rectsOf(e, color));
 }
 
