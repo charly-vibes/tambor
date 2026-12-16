@@ -5,13 +5,36 @@
 //   light value is the 0.65 gray; the light variant has no border and
 //   a 0.97 gray fill; a selection draws a highlight
 //   over its range; a focused textarea draws a translucent gray
-//   cursor), and the event handlers that return the editing intents:
+//   cursor), the frame that wraps the TEXT box, and the event handlers
+//   that return the editing intents:
 //   a pointer down inside yields request-focus followed by the cursor
 //   effects (pointer_down_cursor), a pointer move with down-pos set
 //   stores mpos (drag_tracks), key-press maps the named keys and
 //   inserts any string while focused (key_map), and clipboard events
 //   copy, cut and paste while focused (clipboard rules).
 // Rationale: openspec/specs/components-textarea/spec.md is the design authority.
+//   Frame contract (tambor-8xq7): the frame wraps the TEXT box — it is
+//   sized from bounds([label(text)]), never from the cursor/selection
+//   overlays, because overlay geometry is paint, not layout. Overlay
+//   positions are additionally clamped to the label box, so a drawn
+//   overlay can never grow the root (the only overhang is the 1-unit
+//   caret width at the box's right edge, absorbed by the border
+//   padding). At corpus cell geometry the clamp is a no-op.
+//   Overlay geometry (tambor-av7k, resolved fork: measure-driven, not
+//   backend-painted text-selection/text-cursor shapes — those are
+//   outside the Elem union, so bounds() could not see them, and every
+//   backend would have to re-derive line layout): with the optional
+//   `overlayMetrics` prop ({ measure, lineHeight }, the same shape the
+//   buffer's Metrics carries) the cursor sits at x = measure(prefix of
+//   its line), y = lineIndex * lineHeight, and a selection renders one
+//   one-unit-tall rect per touched line, each spanning that line's
+//   selected pixel range. Lines come from a LineLayout (a text -> line
+//   spans function); the newline layout is the only one today and the
+//   soft-wrap change (tambor-3i9) substitutes its wrap points there
+//   without touching the segment math. Without `overlayMetrics` the
+//   layout is one whole-text span with the cell measure (1 char = 1
+//   unit), which is exactly the historical index-space output
+//   (selection_drawn, focus_by_path unchanged).
 //   Focus is a path: the textarea is focused exactly when the context
 //   focus deep-equals its text path (focus_by_path). Editing state is
 //   split: text and focus are app state; cursor, select-cursor,
@@ -82,6 +105,98 @@ export interface TextareaProps {
   readonly profile?: TextareaProfile;
   /** the injected geometry for the buffer's goal-column moves (design D3) */
   readonly metrics?: Metrics;
+  /**
+   * the measure-driven overlay geometry (tambor-av7k): the cursor and
+   * selection rects are placed by measure(line prefix) and
+   * lineIndex * lineHeight; omitted, overlays use the cell geometry
+   * (1 char = 1 unit on one whole-text line)
+   */
+  readonly overlayMetrics?: Metrics;
+}
+
+// One laid-out line: the text index range [start, end) of its content.
+// Lines are consecutive; a line's reach (the text it owns, including a
+// consumed hard break) ends where the next line starts.
+export interface LineSpan {
+  readonly start: number;
+  readonly end: number;
+}
+
+// A line layout: text -> ordered line spans. The substitution point for
+// soft-wrap (tambor-3i9): wrap points become span boundaries.
+export type LineLayout = (text: string) => readonly LineSpan[];
+
+// Cell geometry: the whole text is one span (historical index space).
+const wholeTextLayout: LineLayout = (text) => [{ start: 0, end: text.length }];
+
+// Hard breaks only: one span per '\n'-separated line.
+const newlineLayout: LineLayout = (text) => {
+  const spans: LineSpan[] = [];
+  let start = 0;
+  for (let nl = text.indexOf("\n"); nl !== -1; nl = text.indexOf("\n", start)) {
+    spans.push({ start, end: nl });
+    start = nl + 1;
+  }
+  spans.push({ start, end: text.length });
+  return spans;
+};
+
+// Cell metrics: 1 char = 1 unit, unit line pitch.
+const cellMetrics: Metrics = { measure: (text) => text.length, lineHeight: 1 };
+
+// The inputs every overlay shares: the layout, the metrics and the
+// label box [width, height] the overlays are clamped to.
+interface OverlayGeometry {
+  readonly text: string;
+  readonly spans: readonly LineSpan[];
+  readonly metrics: Metrics;
+  readonly box: Vec2;
+}
+
+function clamp(v: number, lo: number, hi: number): number {
+  return Math.max(lo, Math.min(hi, v));
+}
+
+// The x of text index `index` within span `span`: the measure of the
+// line prefix, clamped to the label box.
+function spanX(g: OverlayGeometry, span: LineSpan, index: number): number {
+  const at = clamp(index, span.start, span.end);
+  return clamp(g.metrics.measure(g.text.slice(span.start, at)), 0, g.box[0]);
+}
+
+// The y of line `lineIndex`, clamped so a one-unit rect stays in the box.
+function lineY(g: OverlayGeometry, lineIndex: number): number {
+  return clamp(lineIndex * g.metrics.lineHeight, 0, Math.max(0, g.box[1] - 1));
+}
+
+// The index of the line holding text index `index`: the last span
+// starting at or before it.
+function lineIndexOf(spans: readonly LineSpan[], index: number): number {
+  let found = 0;
+  for (let i = 1; i < spans.length && (spans[i] as LineSpan).start <= index; i += 1) found = i;
+  return found;
+}
+
+// The cursor overlay: a 1x1 rect at the cursor's measured position.
+function cursorOverlay(g: OverlayGeometry, cursor: number): Elem {
+  const i = lineIndexOf(g.spans, cursor);
+  return translate(spanX(g, g.spans[i] as LineSpan, cursor), lineY(g, i), withColor(CURSOR_COLOR, rectangle(1, 1)));
+}
+
+// The selection overlay: one one-unit-tall rect per line the range
+// touches, each spanning that line's selected measured range. A line is
+// touched when the range intersects the text the line owns (its content
+// plus a consumed hard break).
+function selectionOverlays(g: OverlayGeometry, start: number, end: number): Elem[] {
+  const out: Elem[] = [];
+  g.spans.forEach((span, i) => {
+    const reach = g.spans[i + 1]?.start ?? span.end;
+    if (!(start < reach && end > span.start)) return;
+    const x0 = spanX(g, span, start);
+    const x1 = spanX(g, span, end);
+    out.push(translate(x0, lineY(g, i), withColor(SELECTION_HIGHLIGHT, rectangle(x1 - x0, 1))));
+  });
+  return out;
 }
 
 // Deep equality for path values (focus_by_path: context focus
@@ -100,29 +215,39 @@ export function isFocused(focus: unknown, textPath: Path): boolean {
   return deepEqual(focus, textPath);
 }
 
-// The drawn content: highlight (when a selection is present), the text
-// label, and the cursor (when focused). Geometry uses the default
-// one-cell-per-character measure, so glyph positions are character
-// indices; multiline layout is the backend's drawing concern.
-export function textareaBody(props: TextareaProps): Elem {
+// The drawn body and its text box: highlight (when a selection is
+// present), the text label, and the cursor (when focused). `box` is the
+// label's measured [width, height] — the size the frame wraps and the
+// overlays are clamped to.
+function buildBody(props: TextareaProps): { readonly body: Elem; readonly box: Vec2 } {
   const t = props.text ?? "";
   const extra = props.state;
-  const focused = isFocused(props.focus, props.textPath);
+  const text = label(t);
+  const box = bounds(text);
+  const measured = props.overlayMetrics !== undefined;
+  const g: OverlayGeometry = {
+    text: t,
+    spans: (measured ? newlineLayout : wholeTextLayout)(t),
+    metrics: props.overlayMetrics ?? cellMetrics,
+    box,
+  };
   const nodes: Elem[] = [];
   const range = selectionRange(extra);
-  if (range) {
-    const [start, end] = range;
-    nodes.push(translate(start, 0, withColor(SELECTION_HIGHLIGHT, rectangle(end - start, 1))));
-  }
-  nodes.push(label(t));
-  if (focused) {
-    nodes.push(translate(extra.cursor, 0, withColor(CURSOR_COLOR, rectangle(1, 1))));
-  }
-  return nodes;
+  if (range) nodes.push(...selectionOverlays(g, range[0], range[1]));
+  nodes.push(text);
+  if (isFocused(props.focus, props.textPath)) nodes.push(cursorOverlay(g, extra.cursor));
+  return { body: nodes, box };
 }
 
-// border_default: the bordered variant strokes the body's bounds with
-// border padding; the light variant fills the bounds with no padding.
+// The drawn content (see buildBody). Without overlayMetrics the overlay
+// geometry is the cell measure, so glyph positions are character
+// indices; multiline layout is then the backend's drawing concern.
+export function textareaBody(props: TextareaProps): Elem {
+  return buildBody(props).body;
+}
+
+// border_default: the bordered variant strokes the text box with border
+// padding; the light variant fills the text box with no padding.
 function textareaFrame(
   variant: TextareaVariant | undefined,
   body: Elem,
@@ -143,8 +268,8 @@ export function textarea(props: TextareaProps): Elem {
   const padX = props.variant === "light" ? 0 : 5;
   const padY = props.variant === "light" ? 0 : 2;
 
-  const body = textareaBody(props);
-  const [bw, bh] = bounds(body);
+  // the frame wraps the text box, not the overlays (tambor-8xq7)
+  const { body, box: [bw, bh] } = buildBody(props);
   const frame = textareaFrame(props.variant, body, bw, bh, padX, padY);
 
   const c: TextareaCtx = {

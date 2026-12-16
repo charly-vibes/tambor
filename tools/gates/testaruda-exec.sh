@@ -25,6 +25,13 @@
 # calibration output fails loud. testaruda upstream (PR #85) makes the
 # engine print the vacuous pass itself; this wrapper keeps the guarantee
 # for the pre-release engine too.
+#
+# Retry (tambor-1eq): the store can flip uncalibrated between invocations
+# (a CI ingest invalidates it; the next run re-calibrates), so a first
+# exit 10 that is NOT the vacuous case (no "Actual failures: 0") is
+# re-run ONCE — the first run's recalibration makes the second
+# deterministic — and the second result decides. The pipeline oracle
+# (.wai/resources/oracles/tests-pass.sh) delegates here.
 
 set -eu
 
@@ -32,12 +39,20 @@ code=0
 tmp=$(mktemp /tmp/testaruda-exec.XXXXXX.log)
 trap 'rm -f "$tmp"' EXIT INT TERM
 
-if testaruda exec >"$tmp" 2>&1; then
-  code=0
-else
-  code=$?
+run_exec() {
+  if testaruda exec >"$tmp" 2>&1; then
+    code=0
+  else
+    code=$?
+  fi
+  cat "$tmp"
+}
+
+run_exec
+if [ "$code" -eq 10 ] && ! grep -q "Actual failures: 0" "$tmp"; then
+  echo "testaruda: exit 10 without vacuous evidence — re-running once (store may have recalibrated, tambor-1eq)"
+  run_exec
 fi
-cat "$tmp"
 
 if [ "$code" -eq 0 ] || [ "$code" -eq 10 ] || [ "$code" -eq 20 ]; then
   if grep -q "NOT CALIBRATED" "$tmp"; then

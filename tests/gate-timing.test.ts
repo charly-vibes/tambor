@@ -50,15 +50,19 @@ describe("gate-timing.sh", () => {
     const dir = tmpDir();
     const log = logPath(dir);
     const r = run("pretender-gate-full", ["sleep", "0.05"], dir);
-    expect(r.status).toBe(0);
-    expect(existsSync(log)).toBe(true);
+    // tambor-zps: one CI-only flake left no assertion detail (JUnit-only
+    // ingest); every assertion carries the raw wrapper output and log so a
+    // recurrence names the failing field.
+    const detail = `status=${r.status} stdout=${JSON.stringify(r.stdout)} stderr=${JSON.stringify(r.stderr)} log=${existsSync(log) ? JSON.stringify(readFileSync(log, "utf8")) : "<missing>"}`;
+    expect(r.status, detail).toBe(0);
+    expect(existsSync(log), detail).toBe(true);
     const [header, row] = rows(log);
-    expect(header).toBe("ts,gate,exit,duration_ms");
+    expect(header, detail).toBe("ts,gate,exit,duration_ms");
     const [ts, gate, exit, ms] = row!.split(",");
-    expect(gate).toBe("pretender-gate-full");
-    expect(exit).toBe("0");
-    expect(Number(ms)).toBeGreaterThan(0);
-    expect(Number.isNaN(Date.parse(ts!))).toBe(false);
+    expect(gate, detail).toBe("pretender-gate-full");
+    expect(exit, detail).toBe("0");
+    expect(Number(ms), detail).toBeGreaterThan(0);
+    expect(Number.isNaN(Date.parse(ts!)), detail).toBe(false);
   });
 
   it("p_gate_timing_propagates_exit: failing command propagates its exit code and logs it", () => {
