@@ -4,6 +4,36 @@ All notable changes to `@charly-vibes/tambor` are documented here.
 The package is 0.x: minor bumps may ship features and adjustments;
 breaking renames would call a minor bump too (0.x semver convention).
 
+## [0.2.1] — 2026-12-16
+
+Textarea overlay fixes at pixel metrics, first surfaced by the
+dangerous-writing jam (which carried a local vendor patch that this
+release lets it drop).
+
+### Fixed
+
+- **Textarea frame no longer grows on every keystroke at pixel
+  metrics** (tambor-8xq7): the frame wraps the TEXT box — sized from
+  `bounds([label(text)])` — and the cursor/selection overlays are
+  clamped to it; previously a focused cursor's character index leaked
+  into the drawn root's width.
+- **Textarea cursor/selection paint geometry is measure-driven**
+  (tambor-av7k): new optional `overlayMetrics` prop
+  (`{ measure, lineHeight }`); the cursor sits at
+  `x = measure(prefix of its line), y = lineIndex * lineHeight` and a
+  selection renders one rect per touched line, each spanning that
+  line's selected pixel range. Without the prop the historical cell
+  geometry (1 char = 1 unit on one whole-text line) is unchanged.
+  `overlayMetrics` must agree with the label measure's line geometry.
+
+### Changed
+
+- A focused cursor at the very end of the text no longer adds 1 to the
+  textarea frame width — the frame is now exactly the text box (side
+  effect of the tambor-8xq7 fix; the light variant's root can be 1
+  unit wider than the text box while the caret sits at the right
+  edge, since it has no padding to absorb the 1-unit caret).
+
 ## [0.2.0] — 2026-11-24
 
 Five weeks of corpus work since 0.1.0: keyed DOM reconciliation, the
