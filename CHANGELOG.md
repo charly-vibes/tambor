@@ -4,6 +4,34 @@ All notable changes to `@charly-vibes/tambor` are documented here.
 The package is 0.x: minor bumps may ship features and adjustments;
 breaking renames would call a minor bump too (0.x semver convention).
 
+## [Unreleased]
+
+### Added
+
+- The DOM backend draws box corner radius and stroke width, `rotate`,
+  `scale`, `scissor`, image pixels and the checkbox, as the canvas
+  backend does.
+- Both backends deliver `mouse-move-global`, and pointer events carry
+  `pointerType`.
+
+### Changed
+
+- A hovered select row uses the new `hover` and `on-accent` theme
+  tokens. The hover button's fill follows the `hover` token in dark.
+
+### Fixed
+
+- A DOM redraw now matches a fresh draw: hovering a select row no longer
+  removes the other rows, later content is layered on top, and a new
+  first keyed row no longer empties the one below.
+- Component props that differ only as `NaN`/`null`, `-0`/`0`, or by the
+  content of a `Map` or `Set` no longer share a cached render. A
+  `BigInt` prop no longer throws.
+- Clicks reach content at negative offsets in groups of 64 or more.
+- Routing no longer throws on `image` and `scissor` nodes.
+- Slider dragging works, and releasing off the track ends it.
+- `on-hover` and the hover button respond to real pointer events.
+
 ## [0.2.1] — 2026-12-16
 
 Textarea overlay fixes at pixel metrics, first surfaced by the

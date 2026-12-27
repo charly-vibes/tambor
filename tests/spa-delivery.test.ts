@@ -75,8 +75,11 @@ import {
 // publication + App.subscribe in the shared effects chunk, +454 B); again
 // to 158409 B for §3/§4 (short-circuit + per-child reuse + counters in the
 // shared dom chunk, +674 B); again to 162934 B for the RO5U fixes (throw
-// isolation, deployed-spec plumbing, counter miss-only semantics, +4525 B).
-const BASELINE_GZIP_BYTES = 162_934;
+// isolation, deployed-spec plumbing, counter miss-only semantics, +4525 B);
+// again to 165302 B on 2026-12-27 for the DOM parity painters and their PNG
+// encoder, global pointer moves, the redraw fix and the looks row (+2368 B,
+// measured under node 24).
+const BASELINE_GZIP_BYTES = 165_302;
 
 let heavyRelease: HeavyRelease | undefined;
 

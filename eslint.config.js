@@ -50,4 +50,33 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // Components take colors from the theme (through a look where one
+    // exists), never from a literal: a literal has one value for both
+    // schemes (add-component-looks D5).
+    files: ["src/components/**/*.ts"],
+    // Existing literals. Remove an entry when its component is converted;
+    // do not add one.
+    ignores: ["src/components/hover/hover.ts", "src/components/textarea/textarea.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "VariableDeclarator[id.typeAnnotation.typeAnnotation.typeName.name='Color'] > ArrayExpression",
+          message: "Use a theme token (ambientColor / tokenValue), not a literal color.",
+        },
+        {
+          selector: "CallExpression[callee.name='withColor'] > ArrayExpression",
+          message: "Use a theme token (ambientColor / tokenValue), not a literal color.",
+        },
+        {
+          // an untyped or cast RGB(A) literal: three or four elements,
+          // the first three plain numbers
+          selector:
+            "ArrayExpression[elements.length>=3][elements.length<=4][elements.0.raw=/^[0-9.]+$/][elements.1.raw=/^[0-9.]+$/][elements.2.raw=/^[0-9.]+$/]",
+          message: "Use a theme token (ambientColor / tokenValue), not a literal color.",
+        },
+      ],
+    },
+  },
 );

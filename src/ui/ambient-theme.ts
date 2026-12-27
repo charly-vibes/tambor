@@ -1,6 +1,6 @@
 // Purpose: the demos' theme seam (add-demo-visual-polish task 6.1) —
 //   maps the demo color roles (background, foreground, accent, border,
-//   danger, muted) onto ui/theme.ts tokens and resolves them per scheme
+//   danger, muted, hover, on-accent) onto ui/theme.ts tokens and resolves them per scheme
 //   through colorSchemePref's injected matcher.
 // Responsibilities: ThemeRole — the semantic color vocabulary demo
 //   views may speak; THEME_ROLES — the complete role list; ROLE_TOKEN —
@@ -49,7 +49,9 @@ export type ThemeRole =
   | "accent"
   | "border"
   | "danger"
-  | "muted";
+  | "muted"
+  | "hover"
+  | "on-accent";
 
 export const THEME_ROLES: readonly ThemeRole[] = [
   "background",
@@ -58,6 +60,8 @@ export const THEME_ROLES: readonly ThemeRole[] = [
   "border",
   "danger",
   "muted",
+  "hover",
+  "on-accent",
 ];
 
 // The ui token each demo role consumes (D6: tokens only — a role
@@ -69,6 +73,8 @@ export const ROLE_TOKEN: Readonly<Record<ThemeRole, string>> = {
   border: "border",
   danger: "danger",
   muted: "muted",
+  hover: "hover",
+  "on-accent": "on-accent",
 };
 
 // The role colors the host's ambient scheme resolves to: the matcher
@@ -157,7 +163,7 @@ export function ambientColor(role: ThemeRole): Color {
 // the host reports late (or never reports as a change event) still paints
 // the right ink — the timing-proof fix for the dark-scheme audit (the
 // per-call resolve cannot win when the render cache replays a string).
-// Two roles are excluded ON PURPOSE:
+// Three roles are excluded ON PURPOSE:
 // - `danger`: the todo delete-X stroke is painted through an svg
 //   ATTRIBUTE (stroke="..."), and attribute-painted colors cannot carry
 //   var() — the corpus pin (example.todo.delete_x_geometry, [1, 0, 0])
@@ -166,7 +172,9 @@ export function ambientColor(role: ThemeRole): Color {
 //   label's white [1, 1, 1] is background-light, and mapping it would
 //   paint that label dark in the dark scheme (dark ink on the accent
 //   fill). White stays literal white in both schemes.
-const INK_ROLES: readonly ThemeRole[] = ["foreground", "muted", "accent", "border"];
+// - `on-accent`: that same white, equal in both schemes, so a literal is
+//   already right at paint time.
+const INK_ROLES: readonly ThemeRole[] = ["foreground", "muted", "accent", "border", "hover"];
 
 export function cssVarColor(color: Color): string | null {
   for (const role of INK_ROLES) {

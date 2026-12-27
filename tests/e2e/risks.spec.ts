@@ -148,17 +148,14 @@ test.describe("risk: slider touch tap (works)", () => {
 });
 
 test.describe("risk: slider drag tracking", () => {
-  // FINDING (recorded, expected-fail): mid-drag tracking is dead in the
-  // browser — the slider's move handler listens on mouse-move-global,
-  // but normalizeDOMEvent delivers browser pointermove as plain
-  // mouse-move, which never matches a global handler. Worse, every
-  // value update re-derives the logo world, shifting the layout under
-  // the pointer mid-drag (the corpus's touch capture —
-  // slider_pointer_capture — cannot compensate through this wire).
+  // Every value update re-derives the logo world, shifting the layout
+  // under the pointer mid-drag. Tracking survives it: the surface
+  // captures the pointer, and the backend follows each pointermove with
+  // a mouse-move-global, which reaches the slider wherever the track
+  // has moved to (slider_pointer_capture) and is mapped by x alone.
   test("a full pointer drag tracks the value to its endpoint", async ({
     page,
   }) => {
-    test.fail(true, "browser wire never delivers mouse-move-global: drag tracking dead");
     await open(page);
     await page.getByRole("button", { name: "logo" }).click();
     for (let i = 0; i < 3; i++) {

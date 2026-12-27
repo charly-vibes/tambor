@@ -20,7 +20,7 @@ Port of `counter` and `number-slider`. The counter is a "-" button, a centred la
 | counter_label_width | invariant | the label is padded on both sides so the centred area is at least 20 wide | [[components.numeric]] |
 | counter_buttons | invariant | the minus and plus buttons are basic buttons whose on-click returns the dec and inc effects with the path and the limit | [[components.numeric]] |
 | slider_mapping | invariant | the value is min + (x / maxWidth) * (max - min), truncated toward zero when integer? is true, then clamped to [min, max] | [[components.numeric]] |
-| slider_gesture | invariant | pointer down sets mdown? true and updates, pointer move updates only while mdown? is true, and pointer up sets mdown? false and updates | [[components.numeric]] |
+| slider_gesture | invariant | pointer down sets mdown? true and updates, pointer move updates only while mdown? is true, and pointer up sets mdown? false and updates; a move reporting the button released (the pointer went up outside the track) sets mdown? false without updating | [[components.numeric]] |
 | slider_label | invariant | the label shows num itself when integer? and num with two decimals otherwise | [[components.numeric]] |
 | slider_fill | invariant | the filled width is maxWidth * (num - min) / (max - min) | [[components.numeric]] |
 | slider_max_width_default | invariant | maxWidth defaults to 100 | [[components.numeric]] |

@@ -289,15 +289,20 @@ function hasHandler(elem: EventElem, kind: string): boolean {
   return search !== undefined && search(elem, kind);
 }
 
+// A handler or wrap node answers for its own eventType and for any
+// descendant's.
+function ownOrDescendant(elem: EventElem, kind: string): boolean {
+  const node = elem as { eventType: string; drawables: readonly EventElem[] };
+  return node.eventType === kind || node.drawables.some((child) => hasHandler(child, kind));
+}
+
 // Where a node kind can carry a handler of the event kind: the handler
-// node itself (matching eventType), the wrappers that pass through, and
-// the checkbox draw traversed like a group. Buttons and leaves hold
+// and wrap nodes (matching eventType), the wrappers that pass through,
+// and the checkbox draw traversed like a group. Buttons and leaves hold
 // none.
 const HANDLER_SEARCH: Readonly<Record<string, (elem: EventElem, kind: string) => boolean>> = {
-  "handler": (elem, kind) => {
-    const node = elem as { eventType: string; drawables: readonly EventElem[] };
-    return node.eventType === kind || node.drawables.some((child) => hasHandler(child, kind));
-  },
+  "handler": ownOrDescendant,
+  "wrap": ownOrDescendant,
   "translate": (elem, kind) => hasHandler((elem as { drawable: EventElem }).drawable, kind),
   "with-color": (elem, kind) =>
     (elem as { drawables: readonly EventElem[] }).drawables.some((child) => hasHandler(child, kind)),

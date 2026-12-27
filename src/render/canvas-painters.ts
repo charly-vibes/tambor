@@ -222,7 +222,7 @@ export const PAINTERS: Readonly<Record<string, CanvasPainter>> = {
 
 
 // The image pattern for an image primitive without pixel data.
-function checkerboard(width: number, height: number): ImageBuffer {
+export function checkerboard(width: number, height: number): ImageBuffer {
   const buf = new ImageBuffer(width, height);
   const white = toRGBA([1, 1, 1]);
   for (let y = 0; y < buf.height; y++) {

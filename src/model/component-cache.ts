@@ -15,8 +15,10 @@ import type { ComponentCall } from "./component.ts";
 // undefined for object/symbol which continue to the object walk below.
 function canonicalScalar(value: unknown): string | null | undefined {
   switch (typeof value) {
-    case "string":
     case "number":
+      // JSON writes NaN and the infinities as null, and -0 as 0
+      return Object.is(value, -0) ? "-0" : String(value);
+    case "string":
     case "boolean":
       return JSON.stringify(value);
     case "undefined":
@@ -24,11 +26,18 @@ function canonicalScalar(value: unknown): string | null | undefined {
     case "bigint":
       return `${value.toString()}n`;
     case "function":
+    case "symbol":
       return null;
     case "object":
-    case "symbol":
       return undefined;
   }
+}
+
+// These hold their content in slots Object.entries cannot see: every
+// Map would serialize as {} and share one cached render.
+function hidesContent(obj: object): boolean {
+  return obj instanceof Map || obj instanceof Set || obj instanceof Date || obj instanceof RegExp ||
+    obj instanceof WeakMap || obj instanceof WeakSet || obj instanceof Promise;
 }
 
 function canonical(value: unknown, seen: Set<object>): string | null {
@@ -36,6 +45,7 @@ function canonical(value: unknown, seen: Set<object>): string | null {
   const scalar = canonicalScalar(value);
   if (scalar !== undefined) return scalar;
   const obj = value as object;
+  if (hidesContent(obj)) return null;
   if (seen.has(obj)) return '"<cycle>"';
   seen.add(obj);
   const out = Array.isArray(obj)

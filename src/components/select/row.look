@@ -1,0 +1,8 @@
+// background and foreground mean "leave the shell's colors showing".
+bg = background
+bg @ hover = hover
+bg @ selected = accent
+bg @ selected hover = accent
+
+fg = foreground
+fg @ selected = on-accent

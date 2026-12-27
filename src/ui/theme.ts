@@ -27,6 +27,8 @@ export const TOKENS: readonly string[] = [
   "border",
   "danger",
   "muted",
+  "hover",
+  "on-accent",
 ];
 
 // The explicit per-theme values. The accent reuses the corpus's
@@ -42,6 +44,10 @@ export const TOKENS: readonly string[] = [
 // unselected options, the select header's no-selection text): light
 // [0.45, 0.45, 0.45] is 4.75:1 on white, dark [0.75, 0.75, 0.75] is
 // ~9:1 on the dark background — the 4.5:1 floor in both schemes.
+// The hover tone is the hovered row fill: light is the corpus's light
+// gray (components.select row_visuals); dark is its own raised gray,
+// because the light one under the dark foreground is 1.06:1.
+// on-accent is the ink of text on an accent fill: white in both schemes.
 const VALUES: Readonly<Record<string, Readonly<Record<Scheme, Color>>>> = {
   background: { light: [1, 1, 1], dark: [0.12, 0.12, 0.14] },
   foreground: { light: [0.1, 0.1, 0.1], dark: [0.95, 0.95, 0.95] },
@@ -49,6 +55,8 @@ const VALUES: Readonly<Record<string, Readonly<Record<Scheme, Color>>>> = {
   border: { light: [0.65, 0.65, 0.65], dark: [0.35, 0.35, 0.35] },
   danger: { light: [1, 0, 0], dark: [1, 0.35, 0.35] },
   muted: { light: [0.45, 0.45, 0.45], dark: [0.75, 0.75, 0.75] },
+  hover: { light: [0.976, 0.976, 0.976], dark: [0.2, 0.2, 0.23] },
+  "on-accent": { light: [1, 1, 1], dark: [1, 1, 1] },
 };
 
 // The value of a token in a scheme; every token resolves in every

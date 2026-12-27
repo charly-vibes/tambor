@@ -203,12 +203,9 @@ test.describe("logo", () => {
       .locator('#demo div[style*="width: 150px"]')
       .last();
     // pointer down on the track's left third rewinds the cursor to the
-    // mapped value (35/150 of [0..3] → 0): 3/3 → 0/3. The full drag
-    // gesture is asserted as far as the wire supports it — see
-    // risks.spec.ts: the browser wire never delivers mouse-move-global,
-    // so mid-drag tracking (slider_gesture's move updates) is dead and
-    // every value update re-derives the world, shifting the layout
-    // under the pointer (recorded findings, HITL review).
+    // mapped value (35/150 of [0..3] → 0): 3/3 → 0/3. Clicks only here;
+    // mid-drag tracking over mouse-move-global (slider_gesture) is
+    // covered by risks.spec.ts "risk: slider drag tracking".
     await track.scrollIntoViewIfNeeded();
     const box = await track.boundingBox();
     if (box === null) throw new Error("slider track has no box");

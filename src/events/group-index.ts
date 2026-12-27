@@ -58,6 +58,27 @@ function subtreeSynthesizes(elem: EventElem): boolean {
   return children(elem as Elem).some(subtreeSynthesizes);
 }
 
+// The lowest coordinates at which a pointer can still reach a handler
+// below elem. bounds() measures from the origin outwards, so content moved
+// to negative offsets is outside it — but the linear walk still hits it.
+function reach(elem: Elem): readonly [number, number] {
+  if (elem == null) return [0, 0];
+  const node = elem as { type?: string; x?: number; y?: number; drawable?: Elem };
+  if (node.type === "handler") return [0, 0]; // gated by its own bounds
+  if (node.type === "translate") {
+    const [x, y] = reach(node.drawable);
+    return [node.x! + x, node.y! + y];
+  }
+  let x = 0;
+  let y = 0;
+  for (const child of children(elem)) {
+    const [cx, cy] = reach(child);
+    x = Math.min(x, cx);
+    y = Math.min(y, cy);
+  }
+  return [x, y];
+}
+
 function groupChildIndex(elems: readonly EventElem[]): GroupIndex {
   const cached = GROUP_INDEXES.get(elems);
   if (cached !== undefined) return cached;
@@ -72,7 +93,10 @@ function groupChildIndex(elems: readonly EventElem[]): GroupIndex {
     const child = elem as Elem;
     const [ox, oy] = origin(child);
     const [w, h] = bounds(child);
-    items.push({ x: ox, y: oy, w, h, elem });
+    const [rx, ry] = reach(child);
+    const x = Math.min(ox, rx);
+    const y = Math.min(oy, ry);
+    items.push({ x, y, w: ox + w - x, h: oy + h - y, elem });
   }
   const built: GroupIndex = { index: synthesized ? null : buildHitIndex(items, GROUP_INDEX_CELL) };
   GROUP_INDEXES.set(elems, built);

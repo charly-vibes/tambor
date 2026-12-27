@@ -1,9 +1,11 @@
 // Purpose: the real-DOM painters — one builder per drawable type, emitting
 //   elements whose compositing matches the canvas backend (tambor-0rp).
 // Responsibilities: element construction for label, button, rectangle,
-//   rounded rectangle, translate, rotate/scale/scissor, with-color,
-//   with-style, with-stroke-width, handler, text-selection, text-cursor,
-//   image, arc and path; per-child identity reuse and the keyed
+//   rounded rectangle, translate, with-color, with-style,
+//   with-stroke-width, handler, text-selection and text-cursor
+//   (rotate/scale/scissor live in dom-painters-transform.ts, image and
+//   checkbox in dom-painters-leaf.ts, arc and path in
+//   dom-painters-svg.ts); per-child identity reuse and the keyed
 //   reconcile plan (dom-reuse.ts re-export, add-keyed-dom-reconciliation);
 //   plus the at-origin helper every emission uses and the fill extent a
 //   with-color wrapper paints.
@@ -27,10 +29,11 @@
 //   selected-row accent never painted).
 
 import type { ElementLike } from "./domsim.ts";
+import type { ImageBuffer } from "./image.ts";
 import type { AnyDraw } from "./primitives.ts";
 import type { Color } from "../views/model.ts";
 import { buttonBounds } from "../views/geometry.ts";
-import { currentLabelMeasure } from "../views/nodes.ts";
+import { currentLabelMeasure, keyedInner } from "../views/nodes.ts";
 import { cssVarColor } from "../ui/ambient-theme.ts";
 import { buildChildWithReuse, withKeyedSegment, type ReuseCtx } from "./dom-reuse.ts";
 // Public surface kept: the reuse machinery lives in dom-reuse.ts, the
@@ -79,6 +82,9 @@ export interface DomNode {
   start?: number;
   end?: number;
   strokeWidth?: number;
+  theta?: number;
+  checked?: boolean;
+  data?: ImageBuffer;
 }
 
 export type DomBuilder = (view: AnyDraw, parent: ElementLike) => void;
@@ -103,6 +109,10 @@ export interface BuildCtx extends ReuseCtx {
   // so selected-row blue, hover gray and gray no-selection text show on
   // the DOM backend too.
   ink?: string | undefined;
+  // The with-color paint a box applies to ITSELF: set where the wrapper's
+  // own box cannot carry it because a transform below moves or clips the
+  // content (see holdsTransform).
+  boxInk?: string | undefined;
   // The fill wrappers awaiting their extent (settleFillExtents): a
   // percentage size cannot resolve while the tree is still detached —
   // builders append bottom-up, so every wrapper is measured after the
@@ -132,6 +142,13 @@ export function buildChildrenOf(ctx: BuildCtx, node: DomNode, parent: ElementLik
   for (let i = 0; i < drawables.length; i++)
     withKeyedSegment(ctx, i, () => buildChildWithReuse(ctx, drawables[i]!, el, i));
   parent.appendChild(el);
+}
+
+// A wrapper's drawables, each under its own keyed segment.
+export function buildInto(ctx: BuildCtx, node: DomNode, el: ElementLike): void {
+  const drawables = node.drawables ?? [];
+  for (let i = 0; i < drawables.length; i++)
+    withKeyedSegment(ctx, i, () => ctx.build(drawables[i]!, el));
 }
 
 export function buildLabel(ctx: BuildCtx, node: DomNode, parent: ElementLike): void {
@@ -196,15 +213,22 @@ export function buildRectangle(ctx: BuildCtx, node: DomNode, parent: ElementLike
   el.style["width"] = `${node.width ?? 0}px`;
   el.style["height"] = `${node.height ?? 0}px`;
   const color = nodeColor(node);
+  const paint = color ? cssColor(node.color!, color) : ctx.boxInk;
   const style = ctx.style ?? "fill";
-  if (color && style !== "stroke") el.style["background"] = cssColor(node.color!, color);
-  if (style === "stroke" || style === "stroke-and-fill") {
-    // a stroked rectangle outlines its box (canvas stroke semantics);
-    // stroke mode with no color draws the default ink
-    el.style["border"] = `1px solid ${cssColor(node.color!, color ?? "currentColor")}`;
-    el.style["box-sizing"] = "border-box";
-  }
+  if (paint && style !== "stroke") el.style["background"] = paint;
+  // a stroked rectangle outlines its box (canvas stroke semantics);
+  // stroke mode with no color draws the default ink
+  if (style === "stroke" || style === "stroke-and-fill")
+    strokeBorder(ctx, el, paint ?? "currentColor");
+  if (node.radius !== undefined) el.style["border-radius"] = `${node.radius}px`;
   parent.appendChild(el);
+}
+
+// The border stands for the canvas stroke at the inherited width;
+// border-box keeps the box size.
+function strokeBorder(ctx: BuildCtx, el: ElementLike, ink: string): void {
+  el.style["border"] = `${ctx.strokeWidth ?? 1}px solid ${ink}`;
+  el.style["box-sizing"] = "border-box";
 }
 
 export function buildTranslate(ctx: BuildCtx, node: DomNode, parent: ElementLike): void {
@@ -219,8 +243,6 @@ export function buildTranslate(ctx: BuildCtx, node: DomNode, parent: ElementLike
   parent.appendChild(el);
 }
 
-// rotate/scale/scissor contribute an (empty) box; the color paints the
-// wrapper's background over the full extent (tambor-2jz).
 // with-style: the mode governs how DESCENDANTS paint (canvas setStyle
 // semantics) — thread it through the mutable ctx for the subtree.
 export function buildWithStyle(ctx: BuildCtx, node: DomNode, parent: ElementLike): void {
@@ -228,11 +250,7 @@ export function buildWithStyle(ctx: BuildCtx, node: DomNode, parent: ElementLike
   ctx.style = (node.style ?? "fill") as string;
   const el = ctx.make("div");
   atOrigin(el);
-  const styled = node.drawables ?? [];
-  for (let i = 0; i < styled.length; i++) {
-    const child = styled[i]!;
-    withKeyedSegment(ctx, i, () => ctx.build(child, el));
-  }
+  buildInto(ctx, node, el);
   parent.appendChild(el);
   ctx.style = prev;
 }
@@ -241,45 +259,64 @@ export function buildWithStyle(ctx: BuildCtx, node: DomNode, parent: ElementLike
 // color was threaded): the background covers the full extent — an
 // auto-sized wrapper has zero extent, so the background would paint
 // nothing (tambor-2jz audit); the stroke border carries the stroke ink.
-function applyWrapperPaint(el: ElementLike, node: DomNode, color: string, style: string, fills: boolean): void {
+function applyWrapperPaint(ctx: BuildCtx, el: ElementLike, fills: boolean): void {
   if (fills) {
-    el.style["background"] = cssColor(node.color!, color);
+    el.style["background"] = ctx.ink!;
     el.style["width"] = "100%";
     el.style["height"] = "100%";
   }
-  if (style === "stroke" || style === "stroke-and-fill") {
-    el.style["border"] = `1px solid ${cssColor(node.color!, color)}`;
-    el.style["box-sizing"] = "border-box";
-  }
+  if (ctx.style === "stroke" || ctx.style === "stroke-and-fill")
+    strokeBorder(ctx, el, ctx.ink!);
+}
+
+const TRANSFORM_TYPES: Readonly<Record<string, true>> = {
+  "rotate": true,
+  "scale": true,
+  "scissor": true,
+};
+
+// Whether a transform or clip sits anywhere below: a box painted on the
+// wrapper around it would neither rotate, scale nor clip with the content.
+function holdsTransform(drawable: AnyDraw): boolean {
+  if (Array.isArray(drawable)) return drawable.some(holdsTransform);
+  const node = keyedInner(drawable) as DomNode | null | undefined;
+  if (node == null) return false;
+  return TRANSFORM_TYPES[node.type] === true || holdsTransform(node.drawables ?? node.drawable);
+}
+
+// Thread the with-color paint into ctx for the subtree and paint the
+// wrapper's own box unless a transform below takes it over (boxInk);
+// returns whether the wrapper carries a fill. The caller restores ctx.
+function threadColor(ctx: BuildCtx, node: DomNode, el: ElementLike, color: string): boolean {
+  // the stroke ink threads LITERAL for the subtree (svg path/arc paint
+  // it through a stroke ATTRIBUTE, which cannot carry var() and whose
+  // corpus pins stay byte-stable); the text ink threads the var() form
+  // so spans resolve per scheme at paint time
+  ctx.stroke = color;
+  ctx.ink = cssColor(node.color!, color);
+  const delegates = holdsTransform(node.drawables);
+  ctx.boxInk = delegates ? ctx.ink : undefined;
+  if (delegates) return false;
+  const fills = ctx.style !== "stroke";
+  applyWrapperPaint(ctx, el, fills);
+  return fills;
 }
 
 export function buildWrapperWithColor(ctx: BuildCtx, node: DomNode, parent: ElementLike): void {
   const el = ctx.make("div");
   atOrigin(el);
   const color = nodeColor(node);
-  const style = ctx.style ?? "fill";
-  const fills = color !== undefined && style !== "stroke";
   // the stroke ink threads for the subtree (svg path/arc read it) and the
   // text ink threads to spans (tambor-2jz) — the canvas counterpart is
   // setStyle: with-color sets the fill and stroke color
   const prevStroke = ctx.stroke;
   const prevInk = ctx.ink;
-  if (color) {
-    // the stroke ink threads LITERAL for the subtree (svg path/arc paint
-    // it through a stroke ATTRIBUTE, which cannot carry var() and whose
-    // corpus pins stay byte-stable); the text ink threads the var() form
-    // so spans resolve per scheme at paint time
-    ctx.stroke = color;
-    ctx.ink = cssColor(node.color!, color);
-  }
-  if (color) applyWrapperPaint(el, node, color, style, fills);
-  const inked = node.drawables ?? [];
-  for (let i = 0; i < inked.length; i++) {
-    const child = inked[i]!;
-    withKeyedSegment(ctx, i, () => ctx.build(child, el));
-  }
+  const prevBoxInk = ctx.boxInk;
+  const fills = color ? threadColor(ctx, node, el, color) : false;
+  buildInto(ctx, node, el);
   ctx.stroke = prevStroke;
   ctx.ink = prevInk;
+  ctx.boxInk = prevBoxInk;
   parent.appendChild(el);
   // settle once the whole tree is attached (a detached element has no
   // box, so the percentage cannot be read here); wrappers without a fill
@@ -297,11 +334,7 @@ export function buildWrapperWithStrokeWidth(ctx: BuildCtx, node: DomNode, parent
   ctx.strokeWidth = node.strokeWidth ?? prev;
   const el = ctx.make("div");
   atOrigin(el);
-  const stroked = node.drawables ?? [];
-  for (let i = 0; i < stroked.length; i++) {
-    const child = stroked[i]!;
-    withKeyedSegment(ctx, i, () => ctx.build(child, el));
-  }
+  buildInto(ctx, node, el);
   ctx.strokeWidth = prev;
   parent.appendChild(el);
 }
@@ -318,14 +351,6 @@ export function buildTextCursor(_ctx: BuildCtx, node: DomNode, parent: ElementLi
   atOrigin(el);
   el.style["width"] = "1px";
   el.style["height"] = `${node.height ?? 0}px`;
-  parent.appendChild(el);
-}
-
-export function buildImage(_ctx: BuildCtx, node: DomNode, parent: ElementLike): void {
-  const el = _ctx.make("img");
-  atOrigin(el);
-  el.attrs["width"] = node.width ?? 0;
-  el.attrs["height"] = node.height ?? 0;
   parent.appendChild(el);
 }
 

@@ -17,11 +17,10 @@
 //   presence in the tree is what "the list is part of the view" reads
 //   as. Each row draws a spacer at its full extent so the row is
 //   clickable across its width without inventing fills for plain rows.
-//   The corpus pins the selected blue, the hovered light gray
-//   [0.976, 0.976, 0.976] and the white label. The blue is not a literal
-//   here: the drawn fill is the ambient accent role resolved at render
-//   time (add-demo-visual-polish D6), and SELECTED_FILL names the light
-//   accent token the corpus and the bombadil carve-out pin.
+//   Row colors are not decided here: row.look says which token each
+//   state uses, rowLook looks it up, and the ambient role resolves it at
+//   render time (add-demo-visual-polish D6, add-component-looks). The
+//   exported fills name the light tokens the corpus pins.
 
 import { defineComponent, type Props } from "../../model/component.ts";
 import type { Path } from "../../effects/paths.ts";
@@ -42,13 +41,13 @@ import {
 } from "../../views/model.ts";
 import type { Options } from "./types.ts";
 import { hoverFlag, hoverKey } from "./hover.ts";
+import { rowLook, type RowState } from "./row-look_generated.ts";
 
-// row_visuals colors, pinned by the corpus. SELECTED_FILL is the light
-// accent token (the corpus value); the drawn fill reads the ambient
-// accent role at render time (D6).
+// row_visuals colors in the light scheme, pinned by the corpus. The
+// drawn colors come from rowLook through the ambient theme.
 export const SELECTED_FILL: Color = tokenValue("accent", "light");
-export const HOVER_FILL: Color = [0.976, 0.976, 0.976];
-export const WHITE: Color = [1, 1, 1];
+export const HOVER_FILL: Color = tokenValue("hover", "light");
+export const WHITE: Color = tokenValue("on-accent", "light");
 
 // list_geometry: the row width is the widest label plus 24, a row is
 // label height plus 4 tall, the box has 8 padding on y and rounded
@@ -57,6 +56,18 @@ export const ROW_PAD_X = 24;
 export const ROW_PAD_Y = 4;
 export const BOX_PAD_Y = 8;
 export const BOX_RADIUS = 4;
+
+// row_visuals: the row's fill and label for its state. The background and
+// foreground tokens are the shell's own colors, so they draw nothing
+// extra: the surface shows through and the label inherits its ink.
+function rowVisuals(state: RowState, text: string, width: number, height: number): Elem[] {
+  const { bg, fg } = rowLook(state);
+  const labelElem = labelNode(text);
+  const visuals: Elem[] = [spacer(width, height)];
+  if (bg !== "background") visuals.push(withColor(ambientColor(bg), rectangle(width, height)));
+  visuals.push(fg === "foreground" ? labelElem : withColor(ambientColor(fg), labelElem));
+  return visuals;
+}
 
 export const dropdownList = defineComponent(
   "dropdown-list",
@@ -93,18 +104,7 @@ export const dropdownList = defineComponent(
       const isSelected = value === selected;
       const hoverPath: Path = [...$extra, ["keypath", hoverKey(value)]];
 
-      // row_visuals: the selected row has the ambient accent fill with
-      // a white label; a hovered row has a light gray fill
-      const visuals: Elem[] = [spacer(rowWidth, rowHeight)];
-      if (isSelected) {
-        visuals.push(withColor(ambientColor("accent"), rectangle(rowWidth, rowHeight)));
-        visuals.push(withColor(WHITE, labelNode(text)));
-      } else if (hovered) {
-        visuals.push(withColor(HOVER_FILL, rectangle(rowWidth, rowHeight)));
-        visuals.push(labelNode(text));
-      } else {
-        visuals.push(labelNode(text));
-      }
+      const visuals = rowVisuals({ selected: isSelected, hover: hovered }, text, rowWidth, rowHeight);
 
       // hover shapes from components.hover: entering sets the flag true
       // on a mouse-move over the body, leaving sets it false on a

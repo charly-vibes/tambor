@@ -36,6 +36,7 @@ import {
   type Style,
   type Vec2,
 } from "./nodes.ts";
+import type { AnyDraw, ScissorNode } from "../render/primitives.ts";
 
 type Handler1 = (n: AnyNode) => Vec2;
 
@@ -60,6 +61,10 @@ const ORIGINS: Readonly<Record<string, Handler1>> = {
   "button": atZero,
   "handler": atZero,
   "checkbox": atZero,
+  // backend-side primitives (backend.render): scissor's x/y place the
+  // clip rect, not its children, so its origin stays [0, 0].
+  "image": atZero,
+  "scissor": atZero,
   // keyed wrapper (add-keyed-dom-reconciliation): transparent — the
   // key is metadata, origin reads through to the inner node.
   "keyed": (n) => origin(keyedInner(n) as Elem),
@@ -118,6 +123,12 @@ const SIZES: Readonly<Record<string, SizeFn>> = {
   "rounded-rectangle": (n) => [(n as { width: number }).width, (n as { height: number }).height],
   "path": pathBounds,
   "spacer": (n) => [(n as { x: number }).x, (n as { y: number }).y],
+  "image": (n) => [(n as { width: number }).width, (n as { height: number }).height],
+  // the far corner of the clip rect: children are clipped to it
+  "scissor": (n) => {
+    const { x, y, width, height } = n as AnyDraw as ScissorNode;
+    return [Math.max(0, x + width), Math.max(0, y + height)];
+  },
   "translate": (n) => {
     // child-bounds: origin plus bounds of the drawable.
     const d = (n as { drawable: Elem }).drawable;
@@ -182,9 +193,9 @@ export function bounds(elem: Elem): Vec2 {
 
 // Type guard for the corpus Elem union (tambor#1): true exactly for the
 // trees bounds() is total over — the node types SIZES covers, and
-// (possibly nested) arrays of them. The backend-only render shapes
-// (text-selection, text-cursor) and unknown foreign nodes are excluded;
-// bounds() throws on those.
+// (possibly nested) arrays of them. Backend-only render shapes SIZES
+// does not list (text-selection, text-cursor, arc, rotate, scale) and
+// unknown foreign nodes are excluded; bounds() throws on those.
 export function isElem(view: unknown): view is Elem {
   if (Array.isArray(view)) return view.every(isElem);
   return isElemNode(view);
@@ -214,6 +225,8 @@ const CHILDREN: Readonly<Record<string, ChildrenFn>> = {
   "path": () => [],
   "spacer": () => [],
   "button": () => [],
+  "image": () => [],
+  "scissor": (n) => (n as { drawables: readonly Elem[] }).drawables,
   "translate": (n) => [(n as { drawable: Elem }).drawable],
   "with-color": (n) => (n as { drawables: readonly Elem[] }).drawables,
   "with-style": (n) => (n as { drawables: readonly Elem[] }).drawables,
@@ -300,6 +313,9 @@ const REBUILDERS: Readonly<Record<string, Rebuilder>> = {
   "path": leaf,
   "spacer": leaf,
   "button": leaf,
+  "image": leaf,
+  // the clip rect carries over; only the children are replaced
+  "scissor": (e, cs) => deepFreeze({ ...e, drawables: [...cs] }) as unknown as Elem,
   // keyed wrapper: rebuild through the constructor so the fresh node
   // stays frozen plain data (make_node_roundtrip).
   "keyed": (e, cs) => {

@@ -1,0 +1,13 @@
+// The dropdown row: which states and slots exist, and what must hold.
+// Owned by people. Agents edit row.look, not this file.
+component row
+
+flag selected
+flag hover
+
+slot bg
+slot fg
+
+// components.select.row_visuals: every row label meets WCAG AA for text,
+// in every state and both color schemes.
+require contrast fg bg 4.5

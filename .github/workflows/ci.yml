@@ -228,6 +228,28 @@ jobs:
         # no-unnecessary-condition. Same command as `just lint`.
         run: npx eslint .
 
+      - name: looks check (add-component-looks)
+        # Same command as the pre-commit looks-check job.
+        run: node tools/looks/cli.mjs check
+
+      - name: looks gate (pull requests)
+        # Look and law changes must be covered by a looks.scope file that
+        # this pull request adds or edits; review that file like a law. The
+        # gate itself runs from the base branch once it exists there, so a
+        # pull request cannot loosen the tool that judges it.
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_REF"
+          gate=tools/looks
+          if git cat-file -e FETCH_HEAD:tools/looks/cli.mjs 2>/dev/null; then
+            gate="$RUNNER_TEMP/base/tools/looks"
+            mkdir -p "$RUNNER_TEMP/base"
+            git archive FETCH_HEAD tools/looks | tar -x -C "$RUNNER_TEMP/base"
+          fi
+          node "$gate/cli.mjs" gate --base FETCH_HEAD
+
       - name: docs content check + external link verification (add-docs-site 9.2)
         # Curated guides resolve every typed id against the registry + other
         # guides, and the external http(s) URLs they declare are verified live

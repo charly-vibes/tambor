@@ -39,6 +39,11 @@ pre-commit:
       # CI mode: report derived-contract drift without writing.
       run: ah sync --check
 
+    - name: looks-check
+      # Component looks: every state resolves to one token, contrast holds
+      # in both schemes, generated files are current (add-component-looks).
+      run: node tools/looks/cli.mjs check
+
 pre-push:
   commands:
 # sad:managed:start

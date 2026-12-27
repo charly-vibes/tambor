@@ -29,7 +29,8 @@ export interface SimRect {
 // threads them onto the corpus event's mods/down so components can
 // tell Ctrl+A from plain a and drag from hover.
 export interface SimEvent {
-  type: "pointerdown" | "pointermove" | "pointerup" | "keydown" | "paste";
+  type: "pointerdown" | "pointermove" | "pointerup" | "pointerleave" | "keydown" | "paste";
+  pointerType?: string | undefined;
   clientX?: number | undefined;
   clientY?: number | undefined;
   key?: string | undefined;

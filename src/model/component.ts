@@ -8,7 +8,8 @@
 //   call-site fill for literal and non-literal maps, per-call-site extra
 //   scratch keyed by the sorted explicit prop paths, memoized rendering
 //   keyed by component name plus props (reset when any component is
-//   redefined), and setWidth/setHeight by assoc.
+//   redefined). setWidth/setHeight and the stretch flags live in
+//   component-sizing.ts and are re-exported here.
 // Rationale: openspec/specs/component-model/spec.md is the design authority — never
 //   improvise semantics beyond its constraint rows. It ports membrane's
 //   defui (component.cljc) as exercised by defui_test.clj: extra is the
@@ -180,7 +181,13 @@ function extraKeyOf(
     : Object.keys(args)
         .sort()
         .map((k) => [k, args[k]]);
-  return JSON.stringify(entries);
+  try {
+    return JSON.stringify(entries);
+  } catch {
+    // a BigInt anywhere in the args; kept off the common path, where a
+    // replacer would run for every value. A cycle throws again here.
+    return JSON.stringify(entries, (_key, v: unknown) => (typeof v === "bigint" ? `${v}n` : v));
+  }
 }
 
 // A component call: the child's props map is filled from the call site
@@ -368,33 +375,4 @@ function resolveObject(obj: Record<string, unknown>, seen: Set<object>): { value
   return { value: changed ? outObj : obj, changed };
 }
 
-// setWidth/setHeight (sizing_props): a component declaring width or
-// height as props supports setWidth and setHeight by assoc — the call
-// is rebuilt with the new prop, the paths untouched.
-export function setWidth(c: ComponentCall, newWidth: number): ComponentCall {
-  if (!c.component.keys.includes("width")) {
-    throw new Error("can't set width — the component does not declare width");
-  }
-  return assocProp(c, "width", newWidth);
-}
-
-export function setHeight(c: ComponentCall, newHeight: number): ComponentCall {
-  if (!c.component.keys.includes("height")) {
-    throw new Error("can't set height — the component does not declare height");
-  }
-  return assocProp(c, "height", newHeight);
-}
-
-function assocProp(c: ComponentCall, key: string, value: number): ComponentCall {
-  return { type: "tambor/component", component: c.component, props: { ...c.props, [key]: value } };
-}
-
-// The stretch flags are read from the component's stretch props
-// (sizing_props).
-export function stretchWidth(c: ComponentCall): boolean {
-  return c.props["stretch-width"] === true;
-}
-
-export function stretchHeight(c: ComponentCall): boolean {
-  return c.props["stretch-height"] === true;
-}
+export { setHeight, setWidth, stretchHeight, stretchWidth } from "./component-sizing.ts";

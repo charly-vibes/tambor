@@ -16,9 +16,10 @@ import {
   clipboard,
   mouseUp,
   scroll,
+  type PointerType,
   type TamborEvent,
 } from "../events/event.ts";
-import { MODIFIER_KEYS, normalizeKey } from "../render/input.ts";
+import { MODIFIER_KEYS, normalizeKey, pointerTypeOf } from "../render/input.ts";
 import {
   registerSpaFocus,
   setFocusSurface,
@@ -85,6 +86,27 @@ function wireKeyGuard(surface: RealDomElement): void {
   });
 }
 
+// The raw pointer event fields the capture wiring reads.
+interface RawPointer {
+  clientX?: number;
+  clientY?: number;
+  pointerId?: unknown;
+  pointerType?: unknown;
+}
+
+// Capture the pointer when the host can.
+function capturePointer(host: RealDomElement["host"], pointerId: unknown): void {
+  try {
+    if (typeof (host as { setPointerCapture?: unknown }).setPointerCapture === "function"
+      && typeof pointerId === "number"
+    ) {
+      (host as unknown as { setPointerCapture(id: number): void }).setPointerCapture(pointerId);
+    }
+  } catch {
+    // a capture failure must not break the pointer flow
+  }
+}
+
 // Pointer capture and cancel (tambor-hyw): a pointerdown captures the
 // pointer when the host can (so a drag leaving the surface keeps its
 // moves), and every way a gesture can die without a pointerup —
@@ -98,27 +120,22 @@ function wirePointerCapture(surface: RealDomElement, deliver: (ev: TamborEvent) 
   const host = surface.host;
   let mdown = false;
   let lastPos: Vec2 = [0, 0];
+  // the gesture's device, so a touch's synthetic mouse-up stays a touch
+  let pointerType: PointerType = "mouse";
   const release = (): void => {
     if (!mdown) return;
     mdown = false;
-    deliver(mouseUp(lastPos));
+    deliver(mouseUp(lastPos, { pointerType }));
   };
   host.addEventListener("pointerdown", (raw) => {
-    const e = raw as { clientX?: number; clientY?: number; pointerId?: unknown };
+    const e = raw as RawPointer;
     mdown = true;
+    pointerType = pointerTypeOf(e);
     lastPos = viewPos(surface, e);
-    try {
-      if (typeof (host as { setPointerCapture?: unknown }).setPointerCapture === "function"
-        && typeof e.pointerId === "number"
-      ) {
-        (host as unknown as { setPointerCapture(id: number): void }).setPointerCapture(e.pointerId);
-      }
-    } catch {
-      // a capture failure must not break the pointer flow
-    }
+    capturePointer(host, e.pointerId);
   });
   host.addEventListener("pointermove", (raw) => {
-    lastPos = viewPos(surface, raw as { clientX?: number; clientY?: number });
+    lastPos = viewPos(surface, raw as RawPointer);
   });
   host.addEventListener("pointerup", () => {
     mdown = false;

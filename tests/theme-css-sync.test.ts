@@ -57,7 +57,7 @@ function cssColor(token: string, scheme: Scheme): string {
 // The --tambor-* declarations a block carries, keyed by property name.
 function declarations(body: string): Map<string, string> {
   const out = new Map<string, string>();
-  for (const m of body.matchAll(/(--tambor-[a-z]+)\s*:\s*([^;]+);/g)) {
+  for (const m of body.matchAll(/(--tambor-[a-z-]+)\s*:\s*([^;]+);/g)) {
     const name = m[1];
     const value = m[2];
     if (name !== undefined && value !== undefined) out.set(name, value.trim());

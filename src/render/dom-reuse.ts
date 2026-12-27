@@ -45,7 +45,7 @@ export interface FrameHint {
 // recursive traversal, plus the per-frame reuse maps — and the keyed
 // containers (add-keyed-dom-reconciliation §2): keyedPrev/keyedNext
 // swap whole-structure per build alongside reusePrev/reuseNext, keyed
-// by container index-path; keyedPath/keyedEnterIndex are the mutable
+// by container index-path; keyedPath is the mutable
 // index-path stack (pushed on entering the array build branch, popped
 // on leaving) so a key never matches across containers.
 export interface ReuseCtx {
@@ -63,7 +63,11 @@ export interface ReuseCtx {
   keyedPrev?: Map<string, KeyedRecord> | undefined;
   keyedNext: Map<string, KeyedRecord>;
   keyedPath: number[];
-  keyedEnterIndex: number;
+  // the range being built (its nested ranges and boxes record it as owner)
+  owner?: BuiltRange | undefined;
+  // the box the last array build produced: a kept box is already in its
+  // parent, so "what did this build append" cannot see it
+  lastBox?: ElementLike | undefined;
   // containers a matching keyed path KEPT this frame (§5.1): the draw
   // swap removes the previous frame's top-level children except these
   keptContainers: Set<ElementLike>;
@@ -80,6 +84,8 @@ export interface KeyedRecord {
   // re-parenting a focused element drops focus (Chrome), reordering
   // in place keeps it; undefined for sim-built records
   readonly box?: ElementLike;
+  // the range this container was built inside (see canTake)
+  readonly owner?: BuiltRange | undefined;
 }
 
 // One child's built elements: its position in the parent's child list
@@ -87,7 +93,34 @@ export interface KeyedRecord {
 // splice). The map holds built ranges, never commits.
 export interface BuiltRange {
   readonly index: number;
-  readonly els: readonly ElementLike[];
+  els: readonly ElementLike[];
+  // the enclosing range at build time (see canTake)
+  owner?: BuiltRange | undefined;
+  // something inside was taken by another build: never splice this again
+  torn?: boolean;
+}
+
+// A previous element may be taken only while the range around it has not
+// itself been spliced whole this frame: taking it would tear a hole in
+// output that is already placed.
+function canTake(ctx: ReuseCtx, owner: BuiltRange | undefined): boolean {
+  for (let o = owner; o !== undefined; o = o.owner)
+    if (ctx.reuseUsed.has(o)) return false;
+  return true;
+}
+
+// The converse: once something inside is taken, the ranges around it are
+// incomplete and must rebuild instead of splicing.
+function tear(owner: BuiltRange | undefined): void {
+  for (let o = owner; o !== undefined && o.torn !== true; o = o.owner) o.torn = true;
+}
+
+// Splice a previous range into the frame being built.
+function take(ctx: ReuseCtx, range: BuiltRange, parent: ElementLike): void {
+  tear(range.owner);
+  for (const el of range.els) adoptOrAppend(parent, el);
+  range.owner = ctx.owner;
+  ctx.reuseUsed.add(range);
 }
 
 // The index-path scoping for keyed container records (the mutable stack
@@ -136,30 +169,39 @@ export function buildChildWithReuse(
   index: number,
   keyedPrevInner?: AnyDraw,
 ): readonly ElementLike[] {
-  // the index-path segment this child occupies (an array child's build
-  // branch reads it to derive its own container path)
-  ctx.keyedEnterIndex = index;
   const inner = keyedInner(child);
   if (keyedPrevInner !== undefined) {
     const keyed = spliceKeyed(ctx, keyedPrevInner, inner, parent);
-      if (keyed !== undefined) return keyed.els;
+    if (keyed !== undefined) return keyed.els;
   }
-  const prev = ctx.reusePrev?.get(child as object);
-  if (
-    prev !== undefined &&
-    prev.index === index &&
-    !ctx.reuseUsed.has(prev)
-  ) {
-    for (const el of prev.els) adoptOrAppend(parent, el);
-    ctx.reuseUsed.add(prev);
-    ctx.reuseNext.set(inner as object, prev);
-    return prev.els;
-  }
+  const prev = splicePositional(ctx, child, inner, parent, index);
+  if (prev !== undefined) return prev.els;
+  const range: BuiltRange = { index, els: [], owner: ctx.owner };
   const start = parent.children.length;
+  ctx.owner = range;
   ctx.build(child, parent);
-  const els = parent.children.slice(start);
-  recordRange(ctx, child, inner, index, parent, start);
-  return els;
+  ctx.owner = range.owner;
+  range.els = Array.isArray(child) ? [ctx.lastBox!] : parent.children.slice(start);
+  recordRange(ctx, child, inner, range);
+  return range.els;
+}
+
+// The positional splice: the previous frame's range for this exact child
+// object at this same position, still whole and not yet donated. Returns
+// undefined on any miss: the child builds fresh.
+function splicePositional(
+  ctx: ReuseCtx,
+  child: AnyDraw,
+  inner: AnyDraw,
+  parent: ElementLike,
+  index: number,
+): BuiltRange | undefined {
+  const prev = ctx.reusePrev?.get(child as object);
+  if (prev === undefined || prev.index !== index || prev.torn === true) return undefined;
+  if (ctx.reuseUsed.has(prev) || !canTake(ctx, prev.owner)) return undefined;
+  take(ctx, prev, parent);
+  ctx.reuseNext.set(inner as object, prev);
+  return prev;
 }
 
 // Record a freshly built child's range: under the CHILD object (the
@@ -173,12 +215,9 @@ function recordRange(
   ctx: ReuseCtx,
   child: AnyDraw,
   inner: AnyDraw,
-  index: number,
-  parent: ElementLike,
-  start: number,
+  range: BuiltRange,
 ): void {
   if (child === null || typeof child !== "object") return;
-  const range: BuiltRange = { index, els: parent.children.slice(start) };
   ctx.reuseNext.set(child as object, range);
   if (inner === null || typeof inner !== "object" || inner === (child as unknown))
     return;
@@ -200,10 +239,10 @@ function spliceKeyed(
 ): BuiltRange | undefined {
   if (ctx.reusePrev === undefined) return undefined;
   const keyed = ctx.reusePrev.get(keyedPrevInner as object);
-  if (keyed === undefined || ctx.reuseUsed.has(keyed)) return undefined;
-  for (const el of keyed.els) adoptOrAppend(parent, el);
+  if (keyed === undefined || keyed.torn === true || ctx.reuseUsed.has(keyed)) return undefined;
+  if (!canTake(ctx, keyed.owner)) return undefined;
+  take(ctx, keyed, parent);
   refreshKeyedPos(keyed.els[0], inner);
-  ctx.reuseUsed.add(keyed);
   ctx.reuseNext.set(inner as object, keyed);
   return keyed;
 }
@@ -216,9 +255,32 @@ function spliceKeyed(
 // the whole point).
 function refreshKeyedPos(el: ElementLike | undefined, inner: AnyDraw): void {
   if (el === undefined || inner === null || typeof inner !== "object") return;
-  const pos = inner as { x?: number; y?: number };
+  const pos = inner as { type?: string; x?: number; y?: number };
+  // only translate's x/y are a position (scale's are factors, scissor's
+  // the clip); every other wrapper stays where it was built
+  if (pos.type !== "translate") return;
   el.style["left"] = `${pos.x ?? 0}px`;
   el.style["top"] = `${pos.y ?? 0}px`;
+}
+
+// Container identity (§5.1): a matching path keeps the SAME box so
+// splices reorder within one parent — re-parenting the focused element
+// drops focus; a fresh box (first frame, gate closed) builds everything
+// fresh as before. The box is composited at the containing origin
+// (atOrigin semantics of dom-painters, inlined here to keep the painter
+// split acyclic).
+function containerBox(ctx: ReuseCtx, record: KeyedRecord | undefined): ElementLike {
+  let box = record?.box;
+  if (box === undefined) {
+    box = ctx.make("div");
+  } else {
+    tear(record!.owner);
+    ctx.keptContainers.add(box);
+  }
+  box.style["position"] = "absolute";
+  box.style["left"] = "0px";
+  box.style["top"] = "0px";
+  return box;
 }
 
 // The sequence/array build branch (moved from dom.ts for the keyed
@@ -232,30 +294,20 @@ export function buildArrayChildren(
   parent: ElementLike,
 ): void {
   // a bare sequence superimposes its children at the current origin
-  // (canvas semantics) — the box anchors them (tambor-0rp); atOrigin
-  // semantics (dom-painters), inlined here to keep the painter split
-  // acyclic. The box itself may be the previous frame's container (see
-  // the container-identity note below). The array's own index-path
-  // segment is ctx.keyedEnterIndex, set by the buildChildWithReuse /
-  // painter wrapper that entered this array.
-  return withKeyedSegment(ctx, ctx.keyedEnterIndex, () => {
-    const pathKey = ctx.keyedPath.join(".");
-    const record = ctx.keyedPrev?.get(pathKey);
-    // container identity (§5.1): a matching path keeps the SAME box so
-    // splices reorder within one parent — re-parenting the focused
-    // element drops focus; a fresh box (first frame, gate closed) builds
-    // everything fresh as before
-    const prevBox = record?.box;
-    const box = prevBox !== undefined ? prevBox : ctx.make("div");
-    if (prevBox !== undefined) ctx.keptContainers.add(box);
-    box.style["position"] = "absolute";
-    box.style["left"] = "0px";
-    box.style["top"] = "0px";
-    const prevInners = keyedPlan(record, children);
-    ctx.keyedNext.set(pathKey, { children, box });
-    placeKeyedChildren(ctx, children, box, prevInners);
-    adoptOrAppend(parent, box);
-  });
+  // (canvas semantics) — the box anchors them (tambor-0rp). The box
+  // itself may be the previous frame's container (see containerBox). The
+  // path is the position in the tree: every edge above pushed exactly one
+  // segment, so no two containers of a frame can share it.
+  const pathKey = ctx.keyedPath.join(".");
+  const found = ctx.keyedPrev?.get(pathKey);
+  // the box may sit inside a range already spliced elsewhere this frame
+  const record = found !== undefined && canTake(ctx, found.owner) ? found : undefined;
+  const box = containerBox(ctx, record);
+  const prevInners = keyedPlan(record, children);
+  ctx.keyedNext.set(pathKey, { children, box, owner: ctx.owner });
+  placeKeyedChildren(ctx, children, box, prevInners);
+  adoptOrAppend(parent, box);
+  ctx.lastBox = box;
 }
 
 // The per-container placement: build/splice each child into the box,
@@ -270,15 +322,15 @@ function placeKeyedChildren(
   const placed = new Set<ElementLike>();
   const placedOrder: ElementLike[] = [];
   for (let i = 0; i < children.length; i++)
-    for (const el of buildChildWithReuse(ctx, children[i]!, box, i, prevInners[i])) {
+    for (const el of withKeyedSegment(ctx, i, () =>
+      buildChildWithReuse(ctx, children[i]!, box, i, prevInners[i]))) {
       placed.add(el);
       placedOrder.push(el);
     }
-  // identity sweep, not a tail-count: a KEPT nested keyed box (§5.1)
-  // moved within this box adds nothing new to slice, so placed alone
-  // under-counts — kept containers are never orphans by definition
+  // identity sweep, not a tail-count: a range names its elements even
+  // when a kept nested box was already here, so placed is exact
   for (const el of [...box.children])
-    if (!placed.has(el) && !ctx.keptContainers.has(el)) box.removeChild(el);
+    if (!placed.has(el)) box.removeChild(el);
   // order pass: childList order must equal the view order (the §2 pin —
   // a keyed draw builds identically to the unkeyed shape) while moving
   // only misplaced elements (the B2 target: a swap moves 2, an

@@ -9,7 +9,8 @@
 //   label shows num itself when integer? and num with two decimals
 //   otherwise (slider_label); pointer down sets mdown? true and
 //   updates, pointer move updates only while mdown? is true, and
-//   pointer up sets mdown? false and updates (slider_gesture); on
+//   pointer up sets mdown? false and updates, and a move with the
+//   button released sets mdown? false only (slider_gesture); on
 //   touch the slider keeps receiving moves after the finger leaves its
 //   bounds until release (slider_pointer_capture).
 // Rationale: openspec/specs/components-numeric/spec.md is the design authority —
@@ -25,6 +26,7 @@
 
 import type { IntentList } from "../../events/bubble.ts";
 import { onPairs } from "../../events/bubble.ts";
+import type { TamborEvent } from "../../events/event.ts";
 import { defineComponent, type Props } from "../../model/component.ts";
 import type { Path } from "../../effects/paths.ts";
 import { verticalLayout } from "../../views/layout.ts";
@@ -73,6 +75,41 @@ export function fillWidth(
   return (maxWidth * (num - min)) / (max - min);
 }
 
+// The gesture handlers (slider_gesture). Pointer handlers receive the
+// node-local position; the global move handler also receives the event.
+// The move handler exists only in the pressed render, and being global it
+// keeps arriving after the finger leaves the bounds until release
+// (slider_pointer_capture). mouse-up is bounds-gated, so a release off
+// the track is first seen as a move with the button up: it disarms
+// without updating.
+function gesturePairs(
+  mdown: boolean,
+  $num: Path,
+  $mdown: Path,
+  mapX: (pos: Vec2) => number,
+): readonly (readonly [string, Handler])[] {
+  const update = (pos: Vec2) => ["update", $num, () => mapX(pos)] as const;
+  // pointer down sets mdown? true and updates
+  const onDown: Handler = (...args: readonly unknown[]): IntentList => [
+    update(args[0] as Vec2),
+    ["set", $mdown, true],
+  ];
+  // pointer up sets mdown? false and updates
+  const onUp: Handler = (...args: readonly unknown[]): IntentList => [
+    update(args[0] as Vec2),
+    ["set", $mdown, false],
+  ];
+  // pointer move updates only while mdown? is true (slider_gesture)
+  const onMove: Handler = (...args: readonly unknown[]): IntentList =>
+    (args[1] as TamborEvent).down === false
+      ? [["set", $mdown, false]]
+      : [update(args[0] as Vec2)];
+
+  return mdown
+    ? [["mouse-down", onDown], ["mouse-move-global", onMove], ["mouse-up", onUp]]
+    : [["mouse-down", onDown], ["mouse-up", onUp]];
+}
+
 // The number-slider: a track with its fill and the value's label; the
 // gesture handlers update num and track mdown? in the call-site
 // scratch (slider_gesture).
@@ -96,36 +133,7 @@ export const slider = defineComponent(
 
     const mapX = (pos: Vec2): number => mapValue(pos[0], min, max, maxWidth, integer);
 
-    // pointer handlers receive the node-local position
-    const posOf = (...args: readonly unknown[]): Vec2 => args[0] as Vec2;
-
-    // pointer down sets mdown? true and updates (slider_gesture)
-    const onDown: Handler = (...args: readonly unknown[]): IntentList => {
-      const pos = posOf(...args);
-      return [
-        ["update", $num, () => mapX(pos)],
-        ["set", $mdown, true],
-      ];
-    };
-    // pointer move updates only while mdown? is true (slider_gesture):
-    // the handler exists only in the pressed render, and being global
-    // it keeps arriving after the finger leaves the bounds until
-    // release (slider_pointer_capture)
-    const onMove: Handler = (...args: readonly unknown[]): IntentList => [
-      ["update", $num, () => mapX(posOf(...args))],
-    ];
-    // pointer up sets mdown? false and updates (slider_gesture)
-    const onUp: Handler = (...args: readonly unknown[]): IntentList => {
-      const pos = posOf(...args);
-      return [
-        ["update", $num, () => mapX(pos)],
-        ["set", $mdown, false],
-      ];
-    };
-
-    const pairs: readonly (readonly [string, Handler])[] = mdown
-      ? [["mouse-down", onDown], ["mouse-move-global", onMove], ["mouse-up", onUp]]
-      : [["mouse-down", onDown], ["mouse-up", onUp]];
+    const pairs = gesturePairs(mdown, $num, $mdown, mapX);
 
     // the track is the full max-width; the fill is the filled width
     // (slider_fill) drawn over it

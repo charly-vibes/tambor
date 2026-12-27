@@ -2,9 +2,11 @@
 //   normalisation and raw DOM event to TamborEvent conversion.
 // Responsibilities: normalizeKey (printable keys become one-character
 //   strings, Enter/Backspace/arrows become the named keys, modifiers
-//   alone produce nothing) and normalizeDOMEvent (pointer events
-//   become mouse events at the position minus the canvas origin with
-//   the pressed modifiers and button-down state threaded on, key
+//   alone produce nothing), globalMove (the mouse-move-global that
+//   follows a pointer move or stands for the pointer leaving) and
+//   normalizeDOMEvent (pointer events become mouse events at the
+//   position minus the canvas origin with the pressed modifiers,
+//   button-down state and pointerType threaded on, key
 //   events forward their normalised key with the mods — ctrl/cmd+c/x
 //   become the clipboard copy/cut sentinels and multi-char IME keys
 //   become paste-like clipboard insertions — paste becomes a clipboard
@@ -18,11 +20,16 @@
 //   coordinates in view space"). The event shapes are
 //   src/events/event.ts's (pointer_unified); the position here is
 //   view space: the device position minus the canvas bounding-rect
-//   origin. No behavior beyond the corpus.
+//   origin. Global moves follow openspec/specs/event-model
+//   (global_move_all, capability_queries) and components-hover, which
+//   detects leaving by them. No behavior beyond the corpus.
 
-import type { Mods, TamborEvent } from "../events/event.ts";
+import type { EventElem } from "../events/bubble.ts";
+import { hasMouseMoveGlobal } from "../events/dispatch.ts";
+import type { Mods, PointerType, TamborEvent } from "../events/event.ts";
 import type { Vec2 } from "../views/model.ts";
 import type { SimEvent } from "./domsim.ts";
+import type { AnyDraw } from "./primitives.ts";
 
 // The modifier keys: pressed alone they produce nothing
 // (key_normalisation). Exported so the SPA's key guard can exclude
@@ -88,20 +95,63 @@ export function normalizeDOMEvent(raw: SimEvent, origin: Vec2): TamborEvent | nu
   }
 }
 
+// The device behind a raw pointer event. Sources that name none
+// (synthetic events, unknown hardware) count as the mouse.
+export function pointerTypeOf(raw: { readonly pointerType?: unknown }): PointerType {
+  return raw.pointerType === "touch" || raw.pointerType === "pen" ? raw.pointerType : "mouse";
+}
+
+// Where a pointer that left the surface is reported: outside every
+// node, however far a translate has moved it.
+const OUTSIDE: Vec2 = [-1e9, -1e9];
+
+// The mouse-move-global a raw pointer event adds, or null. A
+// pointermove repeats its position as a global move; a pointerleave
+// sends one from outside every node so hover clears (hover_leave).
+// While a button is held a leave keeps its true position: the gesture
+// is still running and a drag must not jump to a far corner. view is
+// the tree the move will be routed against; delivery is skipped when
+// nothing in it listens (capability_queries), except while a button is
+// held, because the press may have armed a handler (the slider's) that
+// no frame has drawn yet.
+export function globalMove(raw: SimEvent, origin: Vec2, view: () => AnyDraw): TamborEvent | null {
+  if (raw.type !== "pointermove" && raw.type !== "pointerleave") return null;
+  const held = (raw.buttons ?? 0) > 0;
+  if (!held && !hasMouseMoveGlobal(view() as EventElem)) return null;
+  const pos = raw.type === "pointerleave" && !held ? OUTSIDE : viewPos(raw, origin);
+  return pointerEvent("mouse-move-global", raw, pos, held);
+}
+
+function viewPos(raw: SimEvent, origin: Vec2): Vec2 {
+  return [(raw.clientX ?? 0) - origin[0], (raw.clientY ?? 0) - origin[1]];
+}
+
+function pointerEvent(
+  type: TamborEvent["type"],
+  raw: SimEvent,
+  pos: Vec2,
+  down: boolean,
+): TamborEvent {
+  return deepFreeze({
+    type,
+    pos,
+    button: 0,
+    down,
+    mods: modsOf(raw),
+    pointerType: pointerTypeOf(raw),
+  });
+}
+
 // Pointer events become mouse events at the position minus the canvas
 // origin (input_forwarded).
 function normalizePointer(raw: SimEvent, origin: Vec2): TamborEvent {
-  const pos: Vec2 = [
-    (raw.clientX ?? 0) - origin[0],
-    (raw.clientY ?? 0) - origin[1],
-  ];
   const type =
     raw.type === "pointerdown" ? "mouse-down" : raw.type === "pointerup" ? "mouse-up" : "mouse-move";
   // the button-down state rides on pointermove too (tambor-hyw):
   // the router can distinguish a drag (buttons held) from a hover
   const down =
     raw.type === "pointerdown" ? true : raw.type === "pointerup" ? false : (raw.buttons ?? 0) > 0;
-  return deepFreeze({ type, pos, button: 0, down, mods: modsOf(raw) });
+  return pointerEvent(type, raw, viewPos(raw, origin), down);
 }
 
 // Keydown forwarding: clipboard shortcuts first (tambor-hyw), then the

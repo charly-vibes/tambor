@@ -40,7 +40,7 @@ import {
 } from "./backend.ts";
 import { ImageBuffer, IDENTITY, Painter, matScale } from "./image.ts";
 import { type SimCanvas, type SimEvent } from "./domsim.ts";
-import { normalizeDOMEvent } from "./input.ts";
+import { globalMove, normalizeDOMEvent } from "./input.ts";
 import { phaseTimers } from "../events/phase-timers.ts";
 import { accessibilityTree, type A11yNode } from "./a11y.ts";
 import type { AnyDraw } from "./primitives.ts";
@@ -225,13 +225,21 @@ export class CanvasBackend implements BackendContract {
       const r = surface.getBoundingClientRect();
       return [r.x, r.y];
     };
+    // the tree a global move will be routed against: the runtime's,
+    // else (a subscriber routes) the last one drawn
+    const view = (): AnyDraw => (this.runtime ? this.runtime.render() : this.last);
     const forward = (raw: SimEvent): void => {
-      const ev = normalizeDOMEvent(raw, origin());
+      const at = origin();
+      const ev = normalizeDOMEvent(raw, at);
       if (ev) this.deliver(ev);
+      // asked after the move is delivered, so it sees the move's effects
+      const global = globalMove(raw, at, view);
+      if (global) this.deliver(global);
     };
     surface.addEventListener("pointerdown", forward);
     surface.addEventListener("pointermove", forward);
     surface.addEventListener("pointerup", forward);
+    surface.addEventListener("pointerleave", forward);
     surface.addEventListener("keydown", forward);
     surface.addEventListener("paste", forward);
   }

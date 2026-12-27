@@ -104,11 +104,11 @@ it("p_mapping: 12, 5 and 20", () => {
   expect(state["slider-args"]["num"]).toBe(12);
 
   // move to x -10: 4.5 truncates to 4, clamped back to min 5
-  state = step(state, sliderView(state), mouseMoveGlobal([-10, 5]));
+  state = step(state, sliderView(state), mouseMoveGlobal([-10, 5], { down: true }));
   expect(state["slider-args"]["num"]).toBe(5);
 
   // move to x 400: 25, clamped to max 20
-  state = step(state, sliderView(state), mouseMoveGlobal([400, 5]));
+  state = step(state, sliderView(state), mouseMoveGlobal([400, 5], { down: true }));
   expect(state["slider-args"]["num"]).toBe(20);
 
   // property: the mapped value always lands in [min, max], integral
@@ -139,7 +139,7 @@ it("p_gesture: only the second updates", () => {
   let state = sliderState(5);
 
   // a move before any pointer down: no intents, num unchanged
-  expect(dispatchEvent(sliderView(state), mouseMoveGlobal([160, 5]))).toEqual([]);
+  expect(dispatchEvent(sliderView(state), mouseMoveGlobal([160, 5], { down: true }))).toEqual([]);
   expect(state["slider-args"]["num"]).toBe(5);
 
   // the down updates (12, per the mapping) and arms the gesture
@@ -147,7 +147,7 @@ it("p_gesture: only the second updates", () => {
   expect(state["slider-args"]["num"]).toBe(12);
 
   // after down: the move updates (5 + (160/300)*15 = 13)
-  state = step(state, sliderView(state), mouseMoveGlobal([160, 5]));
+  state = step(state, sliderView(state), mouseMoveGlobal([160, 5], { down: true }));
   expect(state["slider-args"]["num"]).toBe(13);
 });
 
@@ -160,9 +160,9 @@ it("p_capture: updates continue until release", () => {
 
   // dragging outside the track bounds: the global touch moves keep
   // updating while pressed, clamped by the mapping
-  state = step(state, sliderView(state), mouseMoveGlobal([-10, 5]));
+  state = step(state, sliderView(state), mouseMoveGlobal([-10, 5], { down: true }));
   expect(state["slider-args"]["num"]).toBe(5);
-  state = step(state, sliderView(state), mouseMoveGlobal([400, 5]));
+  state = step(state, sliderView(state), mouseMoveGlobal([400, 5], { down: true }));
   expect(state["slider-args"]["num"]).toBe(20);
 
   // release: the up updates (5 + (50/300)*15 = 7.5 → 7) and disarms
@@ -170,7 +170,7 @@ it("p_capture: updates continue until release", () => {
   expect(state["slider-args"]["num"]).toBe(7);
 
   // ...and moves stop updating after release
-  const intents = dispatchEvent(sliderView(state), mouseMoveGlobal([150, 5]));
+  const intents = dispatchEvent(sliderView(state), mouseMoveGlobal([150, 5], { down: true }));
   expect(intents).toEqual([]);
   expect(state["slider-args"]["num"]).toBe(7);
 });

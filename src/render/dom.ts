@@ -4,8 +4,8 @@
 // Responsibilities: the BackendContract services, draw(view) building
 //   an element tree under its root element with the whole-view identity
 //   short-circuit and the per-frame render hint (add-runtime-invalidation),
-//   attach(surface) wiring the same listeners, resize redrawing, and the
-//   runtime wire. draw() bumps the opt-in §4.0 counters: draw on every
+//   attach(surface) wiring the same listeners (dom-attach.ts), resize
+//   redrawing, and the runtime wire. draw() bumps the opt-in §4.0 counters: draw on every
 //   draw, rebuild only when the element tree is rebuilt.
 // Rationale: openspec/specs/backend-render/spec.md is the design authority. The dom
 //   backend draws "accessible, selectable text": labels become text
@@ -30,14 +30,16 @@ import {
   type RuntimeOptions,
   Subscriptions,
 } from "./backend.ts";
-import { SimElement, type ElementLike, type SimEvent } from "./domsim.ts";
+import { SimElement, type ElementLike } from "./domsim.ts";
 import { isKeyed, keyedInner } from "../views/nodes.ts";
-import { normalizeDOMEvent } from "./input.ts";
+import { wireDomSurface } from "./dom-attach.ts";
 import { phaseTimers } from "../events/phase-timers.ts";
 import { ambientScheme } from "../ui/ambient-theme.ts";
 import type { AnyDraw } from "./primitives.ts";
 import { type FrameHint, buildArrayChildren, type KeyedRecord } from "./dom-reuse.ts";
 import { buildArc, buildPath } from "./dom-painters-svg.ts";
+import { buildCheckbox, buildImage } from "./dom-painters-leaf.ts";
+import { buildRotate, buildScale, buildScissor } from "./dom-painters-transform.ts";
 import {
   type BuildCtx,
   type BuiltRange,
@@ -45,7 +47,6 @@ import {
   type DomPainter,
   buildButton,
   buildChildrenOf,
-  buildImage,
   buildLabel,
   buildRectangle,
   buildTextCursor,
@@ -68,21 +69,6 @@ function clampCell(el: ElementLike, tag: string): ElementLike {
     el.style["background"] = "transparent";
   }
   return el;
-}
-
-// Pointer positions arrive in real px (the scaled surface's rect is
-// bounds×k) and routing is in unit space — divide the coordinates back;
-// wheel deltas are also device px per tick, so they divide too. Events
-// without coordinates (keyboard, clipboard) pass through untouched.
-function unscaleEvent(ev: TamborEvent, k: number): TamborEvent {
-  if (ev.pos === undefined && ev.delta === undefined) return ev;
-  return {
-    ...ev,
-    ...(ev.pos !== undefined ? { pos: [ev.pos[0] / k, ev.pos[1] / k] } : {}),
-    ...(ev.delta !== undefined
-      ? { delta: [ev.delta[0] / k, ev.delta[1] / k] }
-      : {}),
-  };
 }
 
 export interface DomBackendOptions extends RuntimeOptions {
@@ -295,26 +281,25 @@ export class DomBackend implements BackendContract {
 
   // attach: the same raw-event wiring the canvas backend mounts.
   attach(surface: ElementLike): void {
-    const origin = (): Vec2 => {
-      const r = surface.getBoundingClientRect();
-      return [r.x, r.y];
-    };
-    const forward = (raw: SimEvent): void => {
-      const ev = normalizeDOMEvent(raw, origin());
-      if (ev) this.deliver(this.cellScale === 1 ? ev : unscaleEvent(ev, this.cellScale));
-    };
-    surface.addEventListener("pointerdown", forward);
-    surface.addEventListener("pointermove", forward);
-    surface.addEventListener("pointerup", forward);
-    surface.addEventListener("keydown", forward);
-    surface.addEventListener("paste", forward);
+    wireDomSurface(surface, {
+      cellScale: this.cellScale,
+      // the tree a global move will be routed against: the runtime's,
+      // else (a subscriber routes) the last one drawn
+      view: () => (this.runtime ? this.runtime.render() : this.lastView),
+      route: (ev) => this.route(ev),
+      redraw: () => this.drawView(),
+    });
   }
 
   // One forwarded event: subscribers see it, the runtime routes it.
   deliver(event: TamborEvent): void {
+    this.route(event);
+    if (this.runtime) this.drawView();
+  }
+
+  private route(event: TamborEvent): void {
     this.subs.emit(event);
     this.runtime?.send(event);
-    if (this.runtime) this.drawView();
   }
 
   // The element-building traversal (primitive_set): one builder per
@@ -337,7 +322,7 @@ export class DomBackend implements BackendContract {
       reuseNext: new WeakMap<object, BuiltRange>(),
       reuseUsed: new Set<BuiltRange>(),
       keyedPrev: this.reuseDisabled ? undefined : this.keyedPrev,
-      keyedNext: new Map<string, KeyedRecord>(), keyedPath: [], keyedEnterIndex: 0,
+      keyedNext: new Map<string, KeyedRecord>(), keyedPath: [],
       keptContainers: this.keptContainers,
     };
     this.buildWith(ctx, view, parent);
@@ -372,11 +357,9 @@ export class DomBackend implements BackendContract {
   }
 }
 
-// One builder per drawable type; the pass-through types (with-style,
-// with-stroke-width, handler) just build their children. The painters live
-// in dom-painters.ts (tambor-0rp split): every emission is absolutely
-// positioned at its containing origin so the DOM composites like the canvas
-// backend (bare groups superimpose; translate carries the coordinates).
+// One builder per drawable type. The painters live in dom-painters*.ts
+// (tambor-0rp split): every emission is absolutely positioned at its
+// containing origin so the DOM composites like the canvas backend.
 const BUILDERS: Readonly<Record<string, DomPainter>> = {
   label: buildLabel,
   button: buildButton,
@@ -384,9 +367,10 @@ const BUILDERS: Readonly<Record<string, DomPainter>> = {
   "rounded-rectangle": buildRectangle,
   translate: buildTranslate,
   spacer: () => {},
-  rotate: buildWrapperWithColor,
-  scale: buildWrapperWithColor,
-  scissor: buildWrapperWithColor,
+  rotate: buildRotate,
+  scale: buildScale,
+  scissor: buildScissor,
+  checkbox: buildCheckbox,
   "with-color": buildWrapperWithColor,
   "with-style": buildWithStyle,
   "with-stroke-width": buildWrapperWithStrokeWidth,

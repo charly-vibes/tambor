@@ -101,6 +101,7 @@ interface RawDomEvent {
   shiftKey?: unknown;
   altKey?: unknown;
   buttons?: unknown;
+  pointerType?: unknown;
   clipboardData?: { getData(type: string): string } | null;
 }
 
@@ -116,19 +117,20 @@ function bool(v: unknown): boolean | undefined {
   return typeof v === "boolean" ? v : undefined;
 }
 
+// The event types attach() registers.
+const SIM_TYPES: Readonly<Record<string, true>> = {
+  "pointerdown": true,
+  "pointermove": true,
+  "pointerup": true,
+  "pointerleave": true,
+  "keydown": true,
+  "paste": true,
+};
+
 // Narrow a real event's type string to the SimEvent union — the
-// fallback is safe because attach() only registers the five known types.
+// fallback is safe because attach() only registers the six known types.
 function simType(v: string | undefined, fallback: string): SimEvent["type"] {
-  if (
-    v === "pointerdown" ||
-    v === "pointermove" ||
-    v === "pointerup" ||
-    v === "keydown" ||
-    v === "paste"
-  ) {
-    return v;
-  }
-  return fallback as SimEvent["type"];
+  return (v !== undefined && SIM_TYPES[v] === true ? v : fallback) as SimEvent["type"];
 }
 
 // camelCase → kebab-case so style writes land in real CSS.
@@ -288,6 +290,7 @@ export class RealDomElement {
         shiftKey: bool(ev.shiftKey),
         altKey: bool(ev.altKey),
         buttons: num(ev.buttons),
+        pointerType: str(ev.pointerType),
         ...(ev.clipboardData ? { text: ev.clipboardData.getData("text") } : {}),
       });
     };
