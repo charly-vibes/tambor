@@ -51,6 +51,12 @@ pre-push:
       run: sad check
 # sad:managed:end
   jobs:
+    - name: version-check
+      # Installed gate tools match versions.ddl.toml (same script as CI).
+      # Advisory here while local tools and pins disagree (user decision
+      # 2026-12-27); CI and `just guards` enforce it.
+      run: tools/gate-timing.sh version-check tools/check-versions.sh || echo "WARN version skew; see versions.ddl.toml"
+
     - name: espectacular-contracts
       # Timing wrapped for the gate-cost distribution (tambor-j44).
       run: tools/gate-timing.sh espectacular-contracts ah check --run-tests

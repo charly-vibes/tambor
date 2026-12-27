@@ -6,6 +6,25 @@
 // unions are exactly where exhaustiveness pays.
 import eslint from "@eslint/js";
 import tseslint from "typescript-eslint";
+import { moduleStateProcessor, moduleStateSelectors } from "./tools/module-state-lint.mjs";
+
+const literalColorSelectors = [
+  {
+    selector: "VariableDeclarator[id.typeAnnotation.typeAnnotation.typeName.name='Color'] > ArrayExpression",
+    message: "Use a theme token (ambientColor / tokenValue), not a literal color.",
+  },
+  {
+    selector: "CallExpression[callee.name='withColor'] > ArrayExpression",
+    message: "Use a theme token (ambientColor / tokenValue), not a literal color.",
+  },
+  {
+    // an untyped or cast RGB(A) literal: three or four elements,
+    // the first three plain numbers
+    selector:
+      "ArrayExpression[elements.length>=3][elements.length<=4][elements.0.raw=/^[0-9.]+$/][elements.1.raw=/^[0-9.]+$/][elements.2.raw=/^[0-9.]+$/]",
+    message: "Use a theme token (ambientColor / tokenValue), not a literal color.",
+  },
+];
 
 export default tseslint.config(
   {
@@ -19,6 +38,7 @@ export default tseslint.config(
       "experiments/",
       "bombadil/",
       "**/*.mjs",
+      "**/*.cjs",
       "eslint.config.js",
       "vitest.config.ts",
     ],
@@ -51,6 +71,17 @@ export default tseslint.config(
     },
   },
   {
+    // Library code holds no module-level mutable state
+    // (add-architecture-guards §4). Known sites are listed in
+    // tools/module-state-baseline.json and only warn.
+    files: ["src/**/*.ts"],
+    ignores: ["src/examples/**", "src/docs/**", "src/spa/gallery*"],
+    processor: moduleStateProcessor,
+    rules: {
+      "no-restricted-syntax": ["error", ...moduleStateSelectors],
+    },
+  },
+  {
     // Components take colors from the theme (through a look where one
     // exists), never from a literal: a literal has one value for both
     // schemes (add-component-looks D5).
@@ -59,24 +90,9 @@ export default tseslint.config(
     // do not add one.
     ignores: ["src/components/hover/hover.ts", "src/components/textarea/textarea.ts"],
     rules: {
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector: "VariableDeclarator[id.typeAnnotation.typeAnnotation.typeName.name='Color'] > ArrayExpression",
-          message: "Use a theme token (ambientColor / tokenValue), not a literal color.",
-        },
-        {
-          selector: "CallExpression[callee.name='withColor'] > ArrayExpression",
-          message: "Use a theme token (ambientColor / tokenValue), not a literal color.",
-        },
-        {
-          // an untyped or cast RGB(A) literal: three or four elements,
-          // the first three plain numbers
-          selector:
-            "ArrayExpression[elements.length>=3][elements.length<=4][elements.0.raw=/^[0-9.]+$/][elements.1.raw=/^[0-9.]+$/][elements.2.raw=/^[0-9.]+$/]",
-          message: "Use a theme token (ambientColor / tokenValue), not a literal color.",
-        },
-      ],
+      // one rule, one option list: repeat the module-state selectors or
+      // this block would replace them
+      "no-restricted-syntax": ["error", ...moduleStateSelectors, ...literalColorSelectors],
     },
   },
 );

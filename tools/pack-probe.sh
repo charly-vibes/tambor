@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
-# Purpose: distribution.packaging gate — pack, clean-install and ESM-import
-#   probe for the publishable tambor package (brief tambor-y9d.1).
+# Purpose: distribution.packaging gate — pack, allowlist diff, clean-install
+#   and ESM-import probe for the publishable tambor package (brief
+#   tambor-y9d.1, tambor-ap6).
 # Responsibilities: build nothing itself beyond npm's prepack hook; pack the
-#   tarball, install it into a pristine project, and assert the clean-project
-#   import contract: root entry yields >=5 named exports and the DOM-free
-#   ./core subpath resolves.
-# Rationale: openspec/changes/add-distribution-packaging is the design
-#   authority; a clean-room install is the only honest check that the
-#   exports map, files allowlist and emitted declarations survive npm.
+#   tarball into a temp dir, fail on any file outside or missing from
+#   tools/pack-allowlist.txt, install it into a pristine project, and assert
+#   the clean-project import contract: root entry yields >=5 named exports
+#   and the DOM-free ./core subpath resolves.
+# Rationale: openspec/changes/add-distribution-packaging and
+#   add-architecture-guards are the design authority; a clean-room install is
+#   the only honest check that the exports map, files allowlist and emitted
+#   declarations survive npm.
 
 set -euo pipefail
 
@@ -18,12 +21,28 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
 echo "== npm pack =="
-TARBALL="$(cd "$REPO_ROOT" && npm pack --silent | tail -n1)"
-TARBALL_PATH="$REPO_ROOT/$TARBALL"
+TARBALL="$(cd "$REPO_ROOT" && npm pack --silent --pack-destination "$WORK" | tail -n1)"
+TARBALL_PATH="$WORK/$TARBALL"
 echo "packed: $TARBALL_PATH"
 
+echo "== tarball allowlist =="
+tar -tzf "$TARBALL_PATH" | sed 's|^package/||' | LC_ALL=C sort >"$WORK/packed.txt"
+grep -v '^#' "$REPO_ROOT/tools/pack-allowlist.txt" | LC_ALL=C sort >"$WORK/allowed.txt"
+EXTRA="$(LC_ALL=C comm -23 "$WORK/packed.txt" "$WORK/allowed.txt")"
+MISSING="$(LC_ALL=C comm -13 "$WORK/packed.txt" "$WORK/allowed.txt")"
+if [ -n "$EXTRA" ]; then
+  echo "FAIL: packed but not in tools/pack-allowlist.txt (stale build output in dist/?):" >&2
+  echo "$EXTRA" >&2
+fi
+if [ -n "$MISSING" ]; then
+  echo "FAIL: in tools/pack-allowlist.txt but not packed (remove the stale entry):" >&2
+  echo "$MISSING" >&2
+fi
+[ -z "$EXTRA$MISSING" ] || exit 1
+
 echo "== clean project install =="
-cd "$WORK"
+mkdir "$WORK/project"
+cd "$WORK/project"
 npm init -y >/dev/null
 npm i --no-save --silent "$TARBALL_PATH" >/dev/null
 

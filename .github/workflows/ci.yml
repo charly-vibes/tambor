@@ -16,8 +16,12 @@
 #                               run (p-declarations / p-core-split contract
 #                               tests) include only src/** — tests/** and
 #                               vitest.config.ts are typechecked by nobody else.
+#   5. npx vitest run         — the full suite, no test selection
+#   6. sad check              — documentation gate (scopes to changed files)
+#   7. tools/layers-check.sh  — import-layer ratchet
+#   8. tools/check-versions.sh — installed tools match versions.ddl.toml
 # Non-blocking report:
-#   5. tools/scaffold-debt.sh — todo_predicate! scaffold count (always exit 0)
+#   9. tools/scaffold-debt.sh — todo_predicate! scaffold count (always exit 0)
 
 name: CI
 
@@ -162,6 +166,16 @@ jobs:
           tar -xzf "$spk_tgz" -C "$CARGO_HOME/bin" spk
           spk --version
 
+      - name: Install sad — pinned 0.2.0, DDL §4
+        # Same channel as spk: release tarball with checksum verification.
+        run: |
+          sad_tgz="/tmp/sad_0.2.0_linux_amd64.tar.gz"
+          curl -fsSL "https://github.com/charly-vibes/sad/releases/download/v0.2.0/sad_0.2.0_linux_amd64.tar.gz" -o "$sad_tgz"
+          curl -fsSL "https://github.com/charly-vibes/sad/releases/download/v0.2.0/checksums.txt" -o /tmp/sad-checksums.txt
+          grep -- sad_0.2.0_linux_amd64.tar.gz /tmp/sad-checksums.txt | (cd /tmp && sha256sum -c -)
+          tar -xzf "$sad_tgz" -C "$CARGO_HOME/bin" sad
+          sad --version
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -189,8 +203,20 @@ jobs:
 
       # --- Gates (mirror lefthook pre-push) --------------------------------
 
+      - name: tool versions match versions.ddl.toml
+        run: tools/check-versions.sh
+
       - name: espectacular contracts (ah check --run-tests)
         run: ah check --run-tests
+
+      - name: full vitest suite
+        run: npx vitest run
+
+      - name: sad check
+        run: sad check
+
+      - name: import-layer ratchet (same command as `just guards`)
+        run: tools/layers-check.sh
 
       - name: pretender gate (gate mode — tambor-272)
         run: pretender check --mode gate

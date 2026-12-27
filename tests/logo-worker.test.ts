@@ -19,10 +19,16 @@
 //   precedent); workers exist in node >= 12, so a real Worker is preferred
 //   over any jsdom mock.
 
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 // test-only node access (tsconfig types:[vitest/globals] by design)
 // @ts-expect-error node builtin
 import { execSync } from "node:child_process";
+// @ts-expect-error node builtin
+import { mkdtempSync, rmSync } from "node:fs";
+// @ts-expect-error node builtin
+import { tmpdir } from "node:os";
+// @ts-expect-error node builtin
+import { join } from "node:path";
 // @ts-expect-error node builtin
 import { Worker } from "node:worker_threads";
 
@@ -53,7 +59,8 @@ import { scanOf } from "./helpers/scan.ts";
 
 // The node worker harness bundle (built in beforeAll — a child process:
 // esbuild's node code cannot load inside the vitest environment).
-const BUNDLE = "./dist/logo-worker-node.test.mjs";
+const BUNDLE_DIR: string = mkdtempSync(join(tmpdir(), "logo-worker-"));
+const BUNDLE: string = join(BUNDLE_DIR, "logo-worker-node.test.mjs");
 
 // The timer globals reached structurally (the ES2022 lib has no timer
 // declarations; tsconfig types exclude node).
@@ -102,6 +109,8 @@ beforeAll(() => {
     { stdio: "pipe" },
   );
 });
+
+afterAll(() => rmSync(BUNDLE_DIR, { recursive: true, force: true }));
 
 describe("logo worker — the killable run boundary", () => {
   it("an infinite-loop command is killable: terminate() stops the worker mid-flight", async () => {

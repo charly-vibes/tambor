@@ -1,12 +1,12 @@
 # tambor — dev commands
 #
-# Gates live in lefthook.yml (pre-push: ah check --run-tests, pretender gate,
-# testaruda exec, scaffold-debt report) — this justfile is the dev loop, not
-# the gate. DDL test-runner standard (recorded in the dulce-de-leche repo):
-# `just test` is the most obvious entry — the testaruda exec loop for the
-# TDD red→green cycle; `just test-full` is the plain vitest suite (gate
-# parity, CI's `npm test`). Selection is for fast feedback, never a gate
-# substitute.
+# Gates live in lefthook.yml (pre-push: version check, ah check --run-tests,
+# pretender gate, testaruda exec, tsc, eslint, scaffold-debt report) — this
+# justfile is the dev loop, not the gate. DDL test-runner standard (recorded in
+# the dulce-de-leche repo): `just test` is the most obvious entry — the
+# testaruda exec loop for the TDD red→green cycle; `just test-full` is the
+# plain vitest suite (the same `npx vitest run` CI runs). Selection is for fast
+# feedback, never a gate substitute.
 #
 # House standard: dulce-de-leche justfile structure; testaruda exit-code
 # contract (0 = ran and passed, 10 = store uncalibrated, 20 = nothing
@@ -44,7 +44,7 @@ test:
     esac
 
 # Full suite, no selection (plain vitest — slowest, complete signal).
-# CI parity: .github/workflows/ci.yml runs npm test + testaruda exec.
+# CI parity: .github/workflows/ci.yml runs this same command + testaruda exec.
 test-full:
     npx vitest run
 
@@ -85,6 +85,14 @@ bombadil demo:
     tools/bombadil-run.sh {{demo}}
 
 # === Health Commands ===
+
+# Architecture guards: tarball allowlist, import layers, tool version pins
+# (the layer and version scripts are the ones CI runs; CI reaches the pack
+# probe through its contract test).
+guards:
+    tools/pack-probe.sh
+    tools/layers-check.sh
+    tools/check-versions.sh
 
 # testaruda config/store validation (same check pre-commit runs)
 testaruda-doctor:

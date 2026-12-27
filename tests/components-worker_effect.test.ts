@@ -17,10 +17,16 @@
 //   scope decision (BZ6) holds: terminate is optional and scoped to
 //   the spawned worker, nothing universal.
 
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 // test-only node access (tsconfig types:[vitest/globals] by design)
 // @ts-expect-error node builtin
 import { execSync } from "node:child_process";
+// @ts-expect-error node builtin
+import { mkdtempSync, rmSync } from "node:fs";
+// @ts-expect-error node builtin
+import { tmpdir } from "node:os";
+// @ts-expect-error node builtin
+import { join } from "node:path";
 // @ts-expect-error node builtin
 import { Worker } from "node:worker_threads";
 
@@ -40,7 +46,8 @@ import type { DispatchInput, Effect } from "../src/effects/dispatch.ts";
 
 // The node worker harness bundle (built in beforeAll — a child process:
 // esbuild's node code cannot load inside the vitest environment).
-const BUNDLE = "./dist/worker-effect-node.test.mjs";
+const BUNDLE_DIR: string = mkdtempSync(join(tmpdir(), "worker-effect-"));
+const BUNDLE: string = join(BUNDLE_DIR, "worker-effect-node.test.mjs");
 
 // The timer globals reached structurally (the ES2022 lib has no timer
 // declarations; tsconfig types exclude node).
@@ -135,6 +142,8 @@ beforeAll(() => {
     { stdio: "pipe" },
   );
 });
+
+afterAll(() => rmSync(BUNDLE_DIR, { recursive: true, force: true }));
 
 describe("worker effect — the responsiveness contract (real worker)", () => {
   it("p_wire: long compute off-thread keeps the main wire responsive; the blocking equivalent stalls it", async () => {

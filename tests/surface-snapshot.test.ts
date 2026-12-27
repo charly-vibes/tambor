@@ -1,0 +1,184 @@
+// Purpose: pin the public runtime surface of the package (tambor-2g2) — the
+//   exact exported names of every `exports` entry of package.json.
+// Responsibilities: emit tsconfig.build.json into a temp dir (never the repo
+//   dist/), import each entry there in bare Node, and fail naming the entry
+//   and the added or removed export. An intentional surface change edits
+//   SURFACE in the same commit.
+// Rationale: openspec/changes/add-architecture-guards — the snapshot reads
+//   the emitted build, not the source barrels, because the emitted surface
+//   is what consumers import.
+
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+/** Node builtins are typed at the use site: @types/node is not a dependency. */
+// @ts-expect-error node builtin
+import { execFileSync } from "node:child_process";
+// @ts-expect-error node builtin
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+// @ts-expect-error node builtin
+import { tmpdir } from "node:os";
+// @ts-expect-error node builtin
+import { join } from "node:path";
+
+type Surface = Record<string, readonly string[]>;
+
+/** Expected export names per `exports` key, in Array#sort order. */
+const SURFACE: Surface = {
+  ".": [
+    "TERMINATED_MESSAGE",
+    "appendSeries",
+    "boundedSeries",
+    "bufferEquals",
+    "cachedRaster",
+    "canvasLayer",
+    "concatPath",
+    "createSelector",
+    "defui",
+    "dispatch",
+    "each",
+    "events",
+    "filterNav",
+    "foldSeries",
+    "interDispatch",
+    "jsOps",
+    "label",
+    "layout",
+    "makeOpsApp",
+    "makeRegistry",
+    "makeWorkerEffect",
+    "makeWorkerEffectRunner",
+    "memo",
+    "newestSeries",
+    "nthNav",
+    "paths",
+    "rasterize",
+    "runWorkerEffect",
+    "seamDelete",
+    "seamSelect",
+    "seamSet",
+    "seamUpdate",
+    "timers",
+    "views",
+    "vstack",
+    "workerEffectHandler",
+  ],
+  "./core": [
+    "ALL",
+    "CONTAINER_SIZE_KEY",
+    "END",
+    "FIRST",
+    "LAST",
+    "MAP_VALS",
+    "META",
+    "bounds",
+    "button",
+    "cell",
+    "center",
+    "checkbox",
+    "children",
+    "currentLabelMeasure",
+    "defaultHandler",
+    "defaultMeasure",
+    "defeffect",
+    "deletePath",
+    "height",
+    "horizontalLayout",
+    "isCell",
+    "isElem",
+    "isGroup",
+    "isNavigator",
+    "isSpecial",
+    "keyed",
+    "keywordPred",
+    "label",
+    "lookupEffect",
+    "makeApp",
+    "makeNode",
+    "normalize",
+    "on",
+    "onBubble",
+    "onPairs",
+    "origin",
+    "path",
+    "rectangle",
+    "resolveStretch",
+    "roundedRectangle",
+    "select",
+    "setHeight",
+    "setPath",
+    "setWidth",
+    "spacer",
+    "tableLayout",
+    "translate",
+    "updatePath",
+    "verticalLayout",
+    "width",
+    "withColor",
+    "withStrokeWidth",
+    "withStyle",
+    "wrapOn",
+  ],
+  "./spa": ["domMeasure", "drawnSchemeIs", "mountDemo", "whenHostFontsReady"],
+  "./dom": [
+    "DomBackend",
+    "RealDomElement",
+    "SimCanvas",
+    "SimElement",
+    "computedStyle",
+    "createCanvas",
+    "realDomFactory",
+  ],
+};
+
+/** `exports` entries that resolve to a module (package.json itself does not). */
+function moduleEntries(): [string, string][] {
+  const pkg = JSON.parse(readFileSync("package.json", "utf8")) as {
+    exports: Record<string, string | { import: string }>;
+  };
+  return Object.entries(pkg.exports).flatMap(([key, target]): [string, string][] =>
+    typeof target === "string" ? [] : [[key, target.import]],
+  );
+}
+
+/** Import every entry of the build in `outDir` in one bare-Node ESM process; the
+ *  import is dynamic because the files exist only once the temp build has run. */
+function emittedSurface(outDir: string): Surface {
+  const files = moduleEntries().map(([key, target]) => [key, join(outDir, target.replace("./dist/", ""))]);
+  const script =
+    "const out = {};" +
+    "for (const [key, file] of JSON.parse(process.argv[1])) out[key] = Object.keys(await import(file)).sort();" +
+    "console.log(JSON.stringify(out));";
+  const stdout = execFileSync("node", ["--input-type=module", "-e", script, JSON.stringify(files)], {
+    encoding: "utf8",
+  }) as string;
+  return JSON.parse(stdout) as Surface;
+}
+
+/** One line per difference, e.g. `./core: added foo`. */
+function drift(entry: string, actual: readonly string[], expected: readonly string[]): string[] {
+  return [
+    ...actual.filter((name) => !expected.includes(name)).map((name) => `${entry}: added ${name}`),
+    ...expected.filter((name) => !actual.includes(name)).map((name) => `${entry}: removed ${name}`),
+  ];
+}
+
+const OUT_DIR: string = mkdtempSync(join(tmpdir(), "surface-snapshot-"));
+let actual: Surface;
+
+beforeAll(() => {
+  execFileSync("npx", ["tsc", "-p", "tsconfig.build.json", "--outDir", OUT_DIR], { stdio: "pipe" });
+  /** The temp dir sits outside the package, so mark its .js output as ESM. */
+  writeFileSync(join(OUT_DIR, "package.json"), '{"type":"module"}');
+  actual = emittedSurface(OUT_DIR);
+}, 120_000);
+
+afterAll(() => rmSync(OUT_DIR, { recursive: true, force: true }));
+
+describe("public surface snapshot", () => {
+  it("covers exactly the module entries of the exports map", () => {
+    expect(moduleEntries().map(([key]) => key)).toEqual(Object.keys(SURFACE));
+  });
+
+  it.each(Object.entries(SURFACE))("%s exports exactly the pinned names", (entry, expected) => {
+    expect(drift(entry, actual[entry] ?? [], expected)).toEqual([]);
+  });
+});

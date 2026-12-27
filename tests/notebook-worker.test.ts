@@ -20,10 +20,16 @@
 //   never freezes the caller, and the kill is a round trip, not
 //   end-of-life.
 
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 // test-only node access (tsconfig types:[vitest/globals] by design)
 // @ts-expect-error node builtin
 import { execSync } from "node:child_process";
+// @ts-expect-error node builtin
+import { mkdtempSync, rmSync } from "node:fs";
+// @ts-expect-error node builtin
+import { tmpdir } from "node:os";
+// @ts-expect-error node builtin
+import { join } from "node:path";
 // @ts-expect-error node builtin
 import { Worker } from "node:worker_threads";
 
@@ -41,7 +47,8 @@ import {
 
 // The node worker harness bundle (built in beforeAll — a child process:
 // esbuild's node code cannot load inside the vitest environment).
-const BUNDLE = "./dist/notebook-worker-node.test.mjs";
+const BUNDLE_DIR: string = mkdtempSync(join(tmpdir(), "notebook-worker-"));
+const BUNDLE: string = join(BUNDLE_DIR, "notebook-worker-node.test.mjs");
 
 // The timer globals reached structurally (the ES2022 lib has no timer
 // declarations; tsconfig types exclude node).
@@ -102,6 +109,8 @@ beforeAll(() => {
     { stdio: "pipe" },
   );
 });
+
+afterAll(() => rmSync(BUNDLE_DIR, { recursive: true, force: true }));
 
 describe("notebook worker — the killable evaluation boundary", () => {
   it("a heavy run is killable: terminate() stops the worker mid-flight", async () => {

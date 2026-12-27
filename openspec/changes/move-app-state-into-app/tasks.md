@@ -64,6 +64,11 @@
 - [ ] 5.2 Flip the module-state lint to `error`; the
       distribution-packaging module-state requirement is MODIFIED by
       this change's delta (WeakMap memos exempt, hard error).
+      Acceptance criterion inherited from `add-architecture-guards`
+      task 4.2: the warn-downgrade of baselined sites
+      (`tools/module-state-lint.mjs`) is gone, `npx eslint .` reports no
+      module-state warnings, any new site is an error, and only the 5.1
+      carve-outs are exempt.
 - [ ] 5.3 Update `tests/effect-dispatch.test.ts`, spa-mount tests and
       every test that called `defeffect` to install effect maps.
 

@@ -1,0 +1,14 @@
+[
+  {
+    "from": "src/views/fit.ts",
+    "to": "src/spa/viewport.ts"
+  },
+  {
+    "from": "src/views/geometry.ts",
+    "to": "src/render/primitives.ts"
+  },
+  {
+    "from": "src/views/nodes.ts",
+    "to": "src/render/primitives.ts"
+  }
+]
