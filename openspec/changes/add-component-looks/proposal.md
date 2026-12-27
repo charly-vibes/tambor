@@ -2,65 +2,54 @@
 
 ## Why
 
-Component colours are literals the theme cannot reach and gates cannot see.
+Which color a component uses in which state is decided by `if / else`
+order inside each component. Nothing lists the states, so nothing checks
+them all.
 
-- `HOVER_FILL` in `src/components/select/list.ts:50` is a fixed
-  `[0.976, 0.976, 0.976]`. In the dark scheme the hovered row paints a
-  near-white fill under the theme-following label — measured 1.06:1 in the
-  running demo (2026-12-25 probe). The deployed `row_visuals` requirement
-  (`openspec/specs/components-select/spec.md:23`) pins that literal, so the
-  fix requires a spec change by construction.
-- `buildButton` ignores ink entirely (`src/render/dom-painters.ts:162-186`,
-  `_ctx` unused — `tambor-xtc`), and `tambor-pz6` records that the
-  `src/ui/theme.ts` token table has zero consumers in components.
-- `cssVarColor` guesses tokens back from raw colours
-  (`src/ui/ambient-theme.ts:171`), which only works while no two tokens
-  share a value, and its own comment excludes `background`.
-- Nothing rejects a new literal: an agent (or a refactor) can introduce
-  colours that bypass both the theme and every visual audit, which only
-  samples rendered screens and never hovers.
-
-A per-component look — a total table from slot × context to token, checked
-for totality, ambiguity and contrast, compiled to plain TypeScript that
-names tokens only — closes the gap for the first component and gives
-coding agents a language they cannot drift out of.
+- A hovered dropdown row paints the fixed light gray
+  [0.976, 0.976, 0.976] in both schemes while its label follows the
+  scheme. In dark the pair measured 1.06:1 in the built gallery (rgb(242,
+  242, 242) on rgb(249, 249, 249)); WCAG AA asks 4.5:1.
+- The visual audit runs the dark scheme but never hovers
+  (`tests/e2e/visual-audit.spec.ts`), so it cannot see this.
+- `components.select.row_visuals` pins that gray as a literal, with no
+  scheme.
+- Part of `tambor-pz6`: select and textarea already read theme roles, but
+  the hover fills in `select/list.ts` and `hover/hover.ts` and three
+  colors in `textarea/textarea.ts` are still literals.
 
 ## What Changes
 
-- `tools/looks`: `.law` files (slots, context axes, tokens, invariants —
-  human-owned) + `.look` files (the table — agent-editable). A checker
-  rejects unknown slots/tokens, partial tables, ambiguous most-specific
-  regions, and contrast below 4.5:1 in either scheme. A compiler emits a
-  typed `rowLook({ selected, hovered })` function returning token names
-  only.
-- Two new theme tokens: a hover fill with its own dark value, and
-  `onAccent` for the selected-row label (the two colours `cssVarColor`
-  currently cannot name).
-- The select dropdown row converts first: `row.law` + `row.look`, and
-  `list.ts` consumes the generated look. Light-mode output is unchanged;
-  dark hover is fixed. `SELECTED_FILL`'s hardcoded `"light"` scheme read
-  (`list.ts:49`) is corrected to the ambient scheme in the same pass.
-- Gates: pre-commit `looks check`; an ESLint rule rejecting colour
-  literals in `src/components` (select `hover.ts` and `textarea.ts` are
-  exempt until converted); a per-PR `looks.scope` file listing the changed
-  cells a PR is allowed to touch.
-- `row_visuals` re-pinned from literals to floors: rows follow their look
-  and meet 4.5:1 in both schemes.
+- **Looks tool** (`tools/looks`): a law names a component's states, slots
+  and contrast floors; a look says which token each slot uses in each
+  state. Every state must resolve to exactly one token. The tool generates
+  a typed lookup that is committed and compared exactly.
+- **Select row** is the first user: `row.law`, `row.look` and the
+  generated `row-look_generated.ts` replace the color branches in `list.ts`.
+- **Two tokens**: `hover` (light as pinned, dark [0.2, 0.2, 0.23]) and
+  `on-accent` (white in both).
+- **Gates**: `looks check` in pre-commit and CI; `looks gate` on pull
+  requests; an ESLint rule against color literals in `src/components`.
 
-## Dependencies
+## Non-goals
 
-- The dropdown redraw defect (rows vanishing on hover, tracked as its own
-  bead) must land first so the converted row is reliably testable.
-- The button conversion waits on `tambor-xtc` (`buildButton` must read
-  ink first).
+- No runtime dependency, no CSS framework, no change to layout, handlers
+  or hover state.
+- Buttons wait for `tambor-xtc`: `buildButton` ignores the threaded ink.
+- `withColor` still takes a color value, not a token.
 
 ## Impact
 
-- Affected specs: `components-select` (`row_visuals` MODIFIED — floors
-  replace literals).
-- Affected code: new `tools/looks/`; `src/ui/theme.ts` and
-  `src/ui/ambient-theme.ts` (two tokens); `src/components/select/list.ts`;
-  ESLint config; pre-commit hook; CI gate.
-- Bundle budget: generated looks add bytes to any consuming shell; the
-  docs-shell ratchet is re-stamped per the `tools/gates` procedure only if
-  the docs bundle consumes a look (not expected for the select row).
+- **Affected specs**: `components-select` (`row_visuals`), MODIFIED.
+- **Affected code**: `src/components/select/list.ts`, `src/ui/theme.ts`,
+  `src/ui/ambient-theme.ts`, both palette pages, `eslint.config.js`,
+  `lefthook.yml`, `.github/workflows/ci.yml`.
+- **Light scheme**: unchanged. **Dark scheme**: the hovered row fill.
+- **Requires** Node 22.18+ for the tool (it loads `theme.ts` directly).
+- **Order**: the readable row (tasks section 1) stands alone and lands
+  first. The browser check (4.1) needs `tambor-col3`, because hovering
+  currently removes every row but the last.
+- **Prior work**: patches 0002 and 0003 of catitas conversation
+  `fc611661` implement the tool and gates. They stack on patch 0001. The
+  docs size constant in `tests/helpers/docs-delivery-budget.ts` conflicts
+  if another patch has re-recorded it; measure and record it again.

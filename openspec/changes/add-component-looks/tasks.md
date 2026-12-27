@@ -1,58 +1,43 @@
 # Tasks: add-component-looks
 
-## 1. Law/look schema + checker
+A working implementation of sections 2 and 3 exists as patches 0002 and
+0003 of catitas conversation `fc611661` (`catitas locate fc611661`, then
+`artifacts/`). Nothing from it is on `main`; every box below is open.
 
-- [ ] 1.1 Red: a `.look` with two incomparable most-specific regions for one
-      slot is rejected as AMBIGUOUS (never tie-broken).
-- [ ] 1.2 Red: a `.look` cell naming an unknown slot or token is rejected.
-- [ ] 1.3 Red: a partial table (a reachable cell with no value) is rejected
-      as not total.
-- [ ] 1.4 Red: a fg/bg pair below 4.5:1 in either scheme is rejected with
-      the measured ratio in the error.
-- [ ] 1.5 Green: the checker passes a well-formed `row.law` + `row.look`
-      and prints the cell count.
+## 1. Readable row in both schemes
 
-## 2. Compiler
+- [ ] 1.1 Red: a hovered, unselected row's label and fill meet 4.5:1 in
+      light and dark (today 1.06:1 in dark).
+- [ ] 1.2 Tokens `hover` (light as pinned, dark [0.2, 0.2, 0.23]) and
+      `on-accent` (white in both), mirrored in `index.html` and
+      `tests/e2e/gallery.html`.
+- [ ] 1.3 Green: `list.ts` reads both through `ambientColor`; the
+      `HOVER_FILL` and `WHITE` literals are gone. Light output unchanged.
 
-- [ ] 2.1 Emit a typed `rowLook(context)` function returning token names
-      only (no raw colours, no CSS).
-- [ ] 2.2 Equal looks compile to identical output (pure refactor = zero
-      byte diff) — pin with a test.
+## 2. Looks tool, with the select row as first user
 
-## 3. Theme tokens
+- [ ] 2.1 Red→Green: order independence, ambiguity, undefined states and
+      contrast (`tests/looks.test.ts`).
+- [ ] 2.2 Typed generator and committed `row-look_generated.ts`.
+- [ ] 2.3 `row.law` and `row.look` replace the color branches in
+      `list.ts`; the drawn colors equal those of section 1.
 
-- [ ] 3.1 Add `hoverFill` (own dark value) and `onAccent` to
-      `src/ui/theme.ts` and `src/ui/ambient-theme.ts`.
-- [ ] 3.2 Both HTML demo pages carry the new CSS variables
-      (`theme-css-sync` exact match).
+## 3. Gates
 
-## 4. Select row conversion
+- [ ] 3.1 `looks check` in pre-commit and CI.
+- [ ] 3.2 `looks gate` on pull requests, tested in a scratch git repo.
+- [ ] 3.3 ESLint rule against color literals in `src/components`.
+      Exceptions until converted: `src/components/hover/hover.ts` and
+      `src/components/textarea/textarea.ts`.
 
-- [ ] 4.1 `row.law` + `row.look` for the dropdown row (selected, hovered).
-- [ ] 4.2 `list.ts` consumes the generated look; the `HOVER_FILL` literal
-      is deleted.
-- [ ] 4.3 `SELECTED_FILL` reads the ambient scheme instead of hardcoded
-      `"light"` (`list.ts:49`).
-- [ ] 4.4 Light-mode golden contracts unchanged; dark-hover pixels fixed
-      (regenerate goldens deliberately where the dark fix changes them).
+## 4. Verification and archive
 
-## 5. Spec re-pin
-
-- [ ] 5.1 `row_visuals` floors replace literals (delta in this change).
-
-## 6. Gates
-
-- [ ] 6.1 Pre-commit `looks check` wired into the hook chain.
-- [ ] 6.2 ESLint: no colour literals in `src/components`
-      (`select/hover.ts`, `textarea.ts` exempt until converted).
-- [ ] 6.3 `looks.scope` PR gate: each changed colour state needs a scope
-      line; CI compares the PR diff against it.
-- [ ] 6.4 CODEOWNERS (or equivalent review rule) on `*.law`, `*.look`
-      scope files and `tools/looks/`.
-
-## 7. Verification
-
-- [ ] 7.1 Browser probe: contrast ≥ 4.5:1 for hovered and selected rows in
-      both schemes; hover/leave cycles leave all rows visible.
-- [ ] 7.2 Unit suite, types, lint, pretender green; visual audit green
-      (or failing only on pre-existing main failures).
+- [ ] 4.1 Browser: in both schemes, hovering each row of the open
+      dropdown keeps every row visible and its label at 4.5:1 or better
+      (needs the row-loss fix, `tambor-col3`).
+- [ ] 4.2 `ah check`, `ah sync --check` and
+      `openspec validate add-component-looks --strict`.
+- [ ] 4.3 Require human review of `*.law`, `looks.scope`, `tools/looks/`.
+- [ ] 4.4 Decide whether to convert the next component (button, after
+      `tambor-xtc`).
+- [ ] 4.5 On archive: sync `row_visuals` and refresh its contract.

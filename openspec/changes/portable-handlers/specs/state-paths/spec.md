@@ -1,20 +1,32 @@
 ## ADDED Requirements
 
-### Requirement: portable_views_address_rows_by_key
+### Requirement: Filter predicates may be refs
 
-Handlers in a portable (saved or transmitted) view SHALL address list
-rows through the `by-key` path step, never by position, so a stale view
-applies to the intended row or stops.
+The `filter` navigator SHALL accept a ref in place of its predicate. Two
+paths that differ only in object identity of equal refs SHALL compare
+equal.
 
-#### Scenario: stale view deletes the right row
+#### Scenario: equal filtered paths
 
-- **WHEN** a portable view captured before a deletion dispatches its
-  delete intent against the filtered list
-- **THEN** the row matching the captured key is deleted, and a neighbour
-  is never touched
+- **WHEN** a view is derived twice from the same state and each builds a
+  path through the same filter ref
+- **THEN** the two paths compare equal and select the same element
 
-#### Scenario: missing key stops cleanly
+### Requirement: Stale views cannot change another item
 
-- **WHEN** the row matching a captured key no longer exists
-- **THEN** the batch stops with a `keyed-not-found` error and — once
-  effects are transactional — no effect in that batch has been applied
+Shipped components and examples SHALL address rows that carry an id with
+the `by-key` navigator. An intent from a received view whose row no
+longer exists SHALL leave the state unchanged and SHALL be reported to
+the host.
+
+#### Scenario: the list changed after the view was made
+
+- **WHEN** a view shows rows 1, 2 and 3, row 1 is then removed, and the
+  delete button of row 2 in that view is pressed
+- **THEN** row 2 is removed and row 3 remains
+
+#### Scenario: the row is gone
+
+- **WHEN** the delete button of a row that was already removed is pressed
+- **THEN** the state is unchanged and the host is told which row was
+  missing

@@ -1,58 +1,55 @@
-# Tasks: portable-handlers
+# Tasks: portable handlers
 
-## 1. Refs and registry
+## 1. The ref
 
-- [ ] 1.1 Red: `defref(name, fn)` + `{ ref, with }` node dispatches with
-      the same intents as the equivalent closure for a slider drag.
-- [ ] 1.2 Red: an unregistered ref name fails loudly at dispatch (never a
-      silent no-op).
-- [ ] 1.3 Per-app registry; two apps on one page resolve their own refs.
+- [ ] 1.1 Red→Green: `ref`, `defref` and `fnOf`: closure, list and ref
+      forms; an unknown name throws and names itself.
+- [ ] 1.2 Red→Green: `makeApp({ refs })`: per-app registry, duplicate
+      names throw, two apps may give one name different meanings.
+- [ ] 1.3 Red→Green: `env` carries `inner`, `measure` and `now`.
 
-## 2. Portability safety
+## 2. Accept refs everywhere
 
-- [ ] 2.1 Red: the serialization check flags a closure, a `Map`/`Set`
-      prop, a `BigInt` prop and a live object (function-free but
-      JSON-visible loss) — not functions alone.
-- [ ] 2.2 `portable: true` fails early and names the offending path.
+- [ ] 2.1 Red→Green: router: handler, button, wrap, bubble, intercept.
+      A ref that returns nothing lets the event fall through.
+- [ ] 2.2 Red→Green: `update` and `filter`; path equality compares refs
+      by value.
+- [ ] 2.3 Red→Green: `start-scroll`; scroll-state survives
+      `structuredClone` in the middle of a drag.
 
-## 3. Component conversion
+## 3. Convert the components
 
-- [ ] 3.1 Parity harness: 36,000 random events per converted app, view
-      JSON-round-tripped before each event, states equal to the closure
-      build.
-- [ ] 3.2 Convert slider, hover, checkbox, select, scrollview, counter,
-      virtual_list, textarea (extended mode keeps its app-lent measure).
-- [ ] 3.3 Red→green: textarea interpreter handles the `set` op
-      (`edit.ts` table gains it; externalization stays for genuinely
-      foreign intents).
+- [ ] 3.1 Counter, checkbox, hover, select, slider. Rewrite the tests
+      that call intent functions so they assert the resulting state.
+- [ ] 3.2 Scrollview, scrollbars, virtual list.
+- [ ] 3.3 Teach `applyTextareaIntents` `set` first. Then the textarea,
+      both profiles; one shared `with` per textarea.
+- [ ] 3.4 Todo example, file selector.
+- [ ] 3.5 Red→Green: every component in `src/components` renders with no
+      closure of its own. The test lists the directory, so a new
+      component without a case fails.
+- [ ] 3.6 Red→Green: named canvas layer: the node is JSON-safe, the host
+      redraws it, and unchanged data is not rasterized again.
 
-## 4. canvas_layer
+## 4. Carry and check
 
-- [ ] 4.1 Named layer travels as { name, size, dataId }; receiver redraws
-      from the id; unnamed layers reported non-portable, not broken.
+- [ ] 4.1 Red→Green: `closures(view)` and `makeApp({ portable: true })`.
+- [ ] 4.2 Red→Green: `toJson` and `fromJson` with lent measures, an allow
+      list for refs and effects, and `check(data)`.
+- [ ] 4.3 Parity property: for every converted component, random events
+      through a JSON round trip end in the same state as without it.
+      Require a minimum number of state changes, so that a run in which
+      nothing happens fails.
 
-## 5. by-key addressing
+## 5. Views older than the state
 
-- [ ] 5.1 List-bearing converted components address rows via
-      `by-key` (delete/update a row whose key is gone stops with
-      `keyed-not-found` — never edits a neighbour).
-- [ ] 5.2 Missing-key batch refusal (needs `make-effects-transactional`):
-      no partial application before the stop. Blocked-by:
-      make-effects-transactional execution.
+- [ ] 5.1 Give todo rows an id and address them with `by-key`.
+- [ ] 5.2 Red→Green: property: remove or reorder rows after a view was
+      made, then send it an event. Only the row it showed may change.
+- [ ] 5.3 Red→Green: an intent for a missing row changes nothing and is
+      reported (after `make-effects-transactional`).
 
-## 6. Shipped-portable rule
+## 6. Close out
 
-- [ ] 6.1 Enforcement test walks every `src/components/*` view and fails
-      if a component leaves its own closure when the caller passed none.
-
-## 7. App-state closures removed
-
-- [ ] 7.1 `top.ts` scroll drag: `ScrollState.scrollf` closure replaced by
-      a ref; saved mid-drag state serializes.
-
-## 8. Verification
-
-- [ ] 8.1 Parity harness green for all converted components.
-- [ ] 8.2 Full suite, types, lint, pretender green; docs bundle ratchet
-      re-stamped per procedure if exceeded (todo view previously ~37 kB
-      without payload sharing).
+- [ ] 6.1 Raise the docs shell ceiling with the measured size.
+- [ ] 6.2 Guide page: closure or ref, and how to store a view.
