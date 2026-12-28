@@ -13,8 +13,9 @@
 //   design authority; the mount shape mirrors createTodoDemo in
 //   apps/gallery/gallery.ts).
 
+import { textareaRefs } from "../../../src/components/textarea/textarea.ts";
 import { makeApp, type App } from "../../../src/effects/dispatch.ts";
-import { todoApp, todoEffects, type TodoItem, type TodoState } from "../../examples/todo/todo.ts";
+import { todoApp, todoRefs, todoEffects, type TodoItem, type TodoState } from "../../examples/todo/todo.ts";
 import { VIEWPORT } from "../../../src/spa/viewport.ts";
 
 // The todo item the bench seeds: "todo <n>", every fifth complete.
@@ -47,6 +48,7 @@ export function createTodoBenchApp(): App {
     /** the textarea's edit intents have no effect here: membrane
      * reports and skips them */
     profile: "membrane",
+    refs: [todoRefs, textareaRefs],
     view: (state, context) =>
       todoApp(state as TodoState, context as { focus?: unknown }),
     state: todoBenchState(),

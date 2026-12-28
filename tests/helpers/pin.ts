@@ -25,6 +25,7 @@ import {
   type Vec2,
 } from "../../src/views/model.ts";
 import { call, render } from "../../src/model/component.ts";
+import { scrollbarRefs } from "../../src/components/scrollview/scrollbar.ts";
 import { scrollview } from "../../src/components/scrollview/scrollview.ts";
 import { pin } from "../../src/scrollytelling/pin.ts";
 import { makeHeadlessApp, type HeadlessApp } from "../../src/app/app.ts";
@@ -205,6 +206,7 @@ export function pinApp(spec: {
   const $pin: Path = [["keypath", "pin_state"]];
   const body: Elem = [button("next"), rectangle(marker, 30)];
   const app = makeHeadlessApp({
+    refs: scrollbarRefs,
     state: { pin_state: "unpinned", offset: [spec.ox, spec.oy] as Vec2 },
     view: (s) => {
       const st = s as { pin_state: string; offset: Vec2 };

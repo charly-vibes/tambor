@@ -14,7 +14,7 @@
 //   behavior beyond the corpus.
 
 import type { AnyDraw, RenderNode } from "./transforms.ts";
-import { currentLabelMeasure } from "../label.ts";
+import { BUTTON_MEASURE, currentLabelMeasure } from "../label.ts";
 import type { Ref } from "../refs.ts";
 
 export type Vec2 = readonly [number, number];
@@ -92,11 +92,6 @@ export interface WithStrokeWidthNode {
   readonly drawables: readonly Elem[];
 }
 
-/** Where a button keeps the measure it was built under: symbol-keyed, so
- * the node's string keys stay the corpus' type, text and onClick, and
- * registered, so the node stays plain data (interop.model). */
-const BUTTON_MEASURE: unique symbol = Symbol.for("tambor/button-measure");
-
 export interface ButtonNode {
   readonly type: "button";
   readonly text: string;
@@ -115,6 +110,19 @@ export interface HandlerNode {
   readonly type: "handler";
   readonly eventType: string;
   readonly handler: Handler;
+  readonly drawables: readonly Elem[];
+}
+
+/**
+ * Several input events answered by refs over one shared `with`, so the
+ * data is written once however many events it serves. Behaves as `on`
+ * for each listed event; intent interception still needs `on`.
+ */
+export interface HandlersNode {
+  readonly type: "handlers";
+  /** event type to ref; a ref here has no data of its own */
+  readonly handlers: Readonly<Record<string, Ref>>;
+  readonly with: unknown;
   readonly drawables: readonly Elem[];
 }
 
@@ -161,6 +169,7 @@ export type Node =
   | WithStrokeWidthNode
   | ButtonNode
   | HandlerNode
+  | HandlersNode
   | CheckboxNode
   | BubbleNode
   | WrapNode
@@ -244,6 +253,22 @@ export function on(
   ...drawables: readonly Elem[]
 ): HandlerNode {
   return deepFreeze({ type: "handler", eventType, handler, drawables });
+}
+
+export function onShared(
+  data: unknown,
+  handlers: Readonly<Record<string, Ref>>,
+  ...drawables: readonly Elem[]
+): HandlersNode {
+  return deepFreeze({ type: "handlers", handlers, with: data, drawables });
+}
+
+/** The `on` node a shared node is for one event. An unlisted event gets
+ * its first pair, which that event does not match, so it forwards. */
+export function handlerFor(node: HandlersNode, type: string): HandlerNode {
+  const eventType = Object.hasOwn(node.handlers, type) ? type : Object.keys(node.handlers)[0]!;
+  const handler = { ref: node.handlers[eventType]!.ref, with: node.with };
+  return { type: "handler", eventType, handler, drawables: node.drawables };
 }
 
 export function checkbox(checked: boolean): CheckboxNode {

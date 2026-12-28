@@ -75,7 +75,7 @@ traces_to = "[[typing.model]]"
 [[constraints]]
 id = "effect_union"
 kind = "invariant"
-expr = "Effect is a discriminated tuple union whose built-ins update, set, get and delete carry typed paths, and applications register custom effects by extending an EffectMap interface"
+expr = "Effect is a discriminated tuple union whose built-ins update, set, get and delete carry typed paths, and applications register custom effects in the EffectMap they give makeApp, whose argument types join that app's union"
 traces_to = "[[typing.model]]"
 
 [[constraints]]

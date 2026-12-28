@@ -28,10 +28,14 @@ import {
 } from "../../../src/views/model.ts";
 import { horizontalLayout } from "../../../src/views/layout.ts";
 import type { Path } from "../../../src/effects/paths.ts";
+import { defref } from "../../../src/refs.ts";
 import { textarea } from "../../../src/components/textarea/textarea.ts";
 import { initialTextareaExtra } from "../../../src/components/textarea/edit.ts";
 import type { TodoItem } from "./todo.ts";
 import { ambientColor } from "../../../src/render/ambient-theme.ts";
+
+/** The checkbox's update of the complete flag. */
+export const negate = defref("todo/not", () => (flag: unknown) => flag !== true);
 
 export function deleteX(): Elem {
   const danger = ambientColor("danger");
@@ -64,11 +68,11 @@ const ROW_EXTRA_PATH: Path = [
 // spacer, and the textarea bound to the description — the binding
 // paths run through the todo path.
 export function todoItem(todo: TodoItem, $todo: Path, extraPath: Path = ROW_EXTRA_PATH): Elem {
-  const del = on("mouse-down", () => [["delete", $todo]], deleteX());
+  const del = on("mouse-down", [["delete", $todo]], deleteX());
   const complete: Path = [...$todo, ["keypath", "complete?"]];
   const cb = on(
     "mouse-down",
-    () => [["update", complete, (flag: unknown) => !(flag as boolean)]],
+    [["update", complete, negate()]],
     checkbox(todo["complete?"] === true),
   );
   const ta = textarea({
@@ -78,7 +82,6 @@ export function todoItem(todo: TodoItem, $todo: Path, extraPath: Path = ROW_EXTR
     focus: null,
     state: initialTextareaExtra(),
     font: null,
-    indexForPosition: () => 0,
     now: 0,
   });
   // the checkbox draws 12 wide, so the 10 px spacer follows at its
@@ -112,7 +115,7 @@ export function toggle(
       out.push(labelNode(opt));
     } else {
       out.push(
-        on("mouse-down", () => [["set", $selected, opt]], withColor(muted, labelNode(opt))),
+        on("mouse-down", [["set", $selected, opt]], withColor(muted, labelNode(opt))),
       );
     }
   });

@@ -35,10 +35,12 @@ import {
   type ButtonNode,
   type Elem,
   type HandlerNode,
+  type HandlersNode,
   type Node,
   type Vec2,
 } from "../views/model.ts";
 import { dispatch, rejectTag, type RouterProfile } from "../events/dispatch.ts";
+import { handlerFor } from "../views/nodes.ts";
 import { fnOf, type RefHost } from "../refs.ts";
 import { insideClip, intoFrame, outOfFrame, type FrameNode } from "../events/frames.ts";
 import type { IntentList } from "../events/bubble.ts";
@@ -63,7 +65,7 @@ const POINTER_KINDS: readonly string[] = [
 // [0, 0] lands on screen, and the transform and clip wrappers above it,
 // outermost first.
 export interface TouchTarget {
-  readonly node: ButtonNode | HandlerNode;
+  readonly node: ButtonNode | HandlerNode | HandlersNode;
   readonly origin: Vec2;
   readonly frames: readonly FrameNode[];
 }
@@ -114,7 +116,7 @@ export function touchTargets(
       rejectTag(String((e as { type?: unknown }).type), profile);
       return;
     }
-    if (node.type === "button" || node.type === "handler") {
+    if (node.type === "button" || node.type === "handler" || node.type === "handlers") {
       out.push({ node, origin: toScreen(frames, [0, 0]), frames });
     }
     const below = isFrame(node) ? [...frames, node] : frames;
@@ -227,7 +229,7 @@ function deliver(
 ): IntentList {
   // pickTarget only returns targets the position reaches
   const local = toLocal(target.frames, event.pos ?? [0, 0])!;
-  const { node } = target;
+  const node = target.node.type === "handlers" ? handlerFor(target.node, event.type) : target.node;
   if (node.type === "button") {
     return node.onClick ? ((fnOf(node.onClick, refs)(local) as IntentList | undefined) ?? []) : [];
   }

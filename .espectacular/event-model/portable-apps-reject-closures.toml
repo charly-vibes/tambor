@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "it throws an error naming the closure's place in the view"
+falsifiability_class = "safety"
+id = "portable-apps-reject-closures"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=portable.apps.reject.closures"

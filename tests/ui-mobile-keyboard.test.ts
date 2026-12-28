@@ -9,6 +9,7 @@
 //   tests/ui-mobile.test.ts — test names are byte-identical contract
 //   bindings.
 
+import { refHost } from "../src/refs.ts";
 import { expect, it } from "vitest";
 import fc from "fast-check";
 
@@ -21,7 +22,7 @@ import {
   initialTextareaExtra,
   type TextareaExtra,
 } from "../src/components/textarea/edit.ts";
-import { textarea } from "../src/components/textarea/textarea.ts";
+import { textarea, textareaRefs } from "../src/components/textarea/textarea.ts";
 
 // The ui-mobile layer under test (src/ui/).
 import { bridgeEvents, makeKeyboardBridge } from "../src/ui/keyboard.ts";
@@ -70,7 +71,7 @@ it("p_keyboard_bridge: insert, backspace and enter effects are emitted", () => {
   // Input events become key-press events; the textarea emits the
   // insert, backspace and enter effects.
   const run = (events: ReturnType<typeof bridgeEvents>): IntentList =>
-    events.flatMap((e) => dispatch(view(), e));
+    events.flatMap((e) => dispatch(view(), e, "strict", refHost(textareaRefs)));
   const inserts = run(bridgeEvents({ kind: "input", data: "a" }));
   expect(inserts).toEqual([["insert-text", "a", TEXT_PATH, EXTRA_PATH]]);
   const backspaces = run(bridgeEvents({ kind: "keydown", key: "Backspace" }));

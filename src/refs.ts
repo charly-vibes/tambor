@@ -30,7 +30,13 @@ export interface RefEnv {
 }
 
 /** What a name means: the captured data and the env in, the function out. */
-export type RefMake = (data: never, env: RefEnv) => (...args: never[]) => unknown;
+export type RefMake = {
+  (data: never, env: RefEnv): (...args: never[]) => unknown;
+  /** validates the data of a received ref (fromJson) */
+  readonly check?: RefCheck | undefined;
+};
+/** Is this data one the ref can be given? */
+export type RefCheck = (data: unknown) => boolean;
 /** Name to meaning: the shape components export and apps install. */
 export type RefMap = Readonly<Record<string, RefMake>>;
 /** What makeApp takes as refs: one map, or maps it composes. */
@@ -56,9 +62,12 @@ export function ref(name: string, data?: unknown): Ref {
 export function defref<D, A extends unknown[], R>(
   name: string,
   make: (data: D, env: RefEnv) => (...args: A) => R,
+  check?: RefCheck,
 ): RefDef<D> {
   const construct = (data?: D): Ref => ref(name, data);
-  return Object.assign(construct, { refs: { [name]: make as unknown as RefMake } }) as RefDef<D>;
+  /** a checked entry wraps make, so the caller's function is not written to */
+  const entry = check === undefined ? make : Object.assign((data: D, env: RefEnv) => make(data, env), { check });
+  return Object.assign(construct, { refs: { [name]: entry as unknown as RefMake } }) as RefDef<D>;
 }
 
 export function refHost(maps: Refs = [], now: () => number = Date.now): RefHost {

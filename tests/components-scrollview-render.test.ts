@@ -14,7 +14,8 @@
 import { expect, it } from "vitest";
 import fc from "fast-check";
 
-import { scrollview, wheelIntents } from "../src/components/scrollview/scrollview.ts";
+import { wheelIntents } from "../src/components/scrollview/gates.ts";
+import { scrollview } from "../src/components/scrollview/scrollview.ts";
 import { clampScalar, scrollMax } from "../src/components/scrollview/geometry.ts";
 import { call } from "../src/model/component.ts";
 import { label, rectangle, type Elem, type TranslateNode, type Vec2 } from "../src/views/model.ts";

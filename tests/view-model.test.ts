@@ -15,6 +15,7 @@ import {
   label,
   makeNode,
   on,
+  onShared,
   origin,
   rectangle,
   roundedRectangle,
@@ -111,6 +112,7 @@ it("p_frozen: assigning to a node throws or is ignored", () => {
   /** one node of every tag, with a field to assign to; always run */
   const SAMPLES: Record<Node["type"], readonly [string, Node]> = {
     label: ["text", label("a", stubMeasure)],
+    handlers: ["with", onShared(1, { "mouse-down": { ref: "a/b" } }, box)],
     rectangle: ["width", box],
     "rounded-rectangle": ["width", roundedRectangle(1, 1, 1)],
     path: ["points", path([0, 0])],

@@ -19,12 +19,12 @@
 
 ## 3. Convert the components
 
-- [ ] 3.1 Counter, checkbox, hover, select, slider. Rewrite the tests
+- [x] 3.1 Counter, checkbox, hover, select, slider. Rewrite the tests
       that call intent functions so they assert the resulting state.
-- [ ] 3.2 Scrollview, scrollbars, virtual list.
-- [ ] 3.3 Teach `applyTextareaIntents` `set` first. Then the textarea,
+- [x] 3.2 Scrollview, scrollbars, virtual list.
+- [x] 3.3 Teach `applyTextareaIntents` `set` first. Then the textarea,
       both profiles; one shared `with` per textarea.
-- [ ] 3.4 Todo example, file selector.
+- [x] 3.4 Todo example, file selector.
 - [ ] 3.5 Red→Green: every component in `src/components` renders with no
       closure of its own. The test lists the directory, so a new
       component without a case fails.
@@ -33,8 +33,8 @@
 
 ## 4. Carry and check
 
-- [ ] 4.1 Red→Green: `closures(view)` and `makeApp({ portable: true })`.
-- [ ] 4.2 Red→Green: `toJson` and `fromJson` with lent measures, an allow
+- [x] 4.1 Red→Green: `closures(view)` and `makeApp({ portable: true })`.
+- [x] 4.2 Red→Green: `toJson` and `fromJson` with lent measures, an allow
       list for refs and effects, and `check(data)`.
 - [ ] 4.3 Parity property: for every converted component, random events
       through a JSON round trip end in the same state as without it.

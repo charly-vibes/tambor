@@ -36,6 +36,7 @@ import type { IntentList } from "../../../src/events/bubble.ts";
 import type { Path } from "../../../src/effects/paths.ts";
 import { makeApp, type App } from "../../../src/effects/dispatch.ts";
 import { render, call } from "../../../src/model/component.ts";
+import { scrollbarRefs } from "../../../src/components/scrollview/scrollbar.ts";
 import { virtualList, windowSummary } from "../../../src/components/virtual_list/index.ts";
 import { VIEWPORT } from "../../../src/spa/viewport.ts";
 
@@ -182,6 +183,7 @@ export function createVirtualListApp(): App {
   return makeApp({
     view: (state) => virtualListView(state as VirtualListState),
     state: virtualListState(),
+    refs: [scrollbarRefs],
     backend: { containerSize: VIEWPORT },
   });
 }

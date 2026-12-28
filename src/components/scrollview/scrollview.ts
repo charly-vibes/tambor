@@ -3,16 +3,14 @@
 //   (components.scrollview).
 // Responsibilities: the scrollview component with props offset
 //   (default [0, 0]), scroll-bounds ([w, h]) and body; the view
-//   assembly — the body drawn translated by [-ox, -oy] with the clip
-//   gating pointer events to the viewport region, and the conditional
-//   scrollbars; the wheel update logic, the touch drag scroll function
-//   and the momentum frames as pure functions of their inputs.
+//   assembly — the gated body (gates.ts) and the conditional scrollbars;
+//   the momentum frames as a pure function of its inputs.
 // Rationale: openspec/specs/components-scrollview/spec.md is the design authority.
 //   The stored offset is never clamped at render — a stale offset after
 //   a resize renders as-is and snaps back at the next scroll update
 //   (stale_offset_snaps) — and the wheel update reads the stored offset
-//   through the update effect, so the snap is a clamp against the
-//   stored value (wheel_updates_offset, range_formula).
+//   through the update effect (gates.ts), so the snap is a clamp against
+//   the stored value (wheel_updates_offset, range_formula).
 //
 //   Corpus gap, reported to the orchestrator rather than improvised:
 //   the landed event model's scroll event carries a position but no
@@ -26,80 +24,22 @@
 //   integration's to define. The integration side is now defined for
 //   the SPA surface (tambor-gov): its wheel listener forwards the raw
 //   deltas on the scroll event's delta field (src/events/event.ts) and
-//   scrollviewView's scroll wrap consumes them, so wheelIntents has a
+//   the scroll wrap (gates.ts) consumes them, so wheelIntents has a
 //   producer through dispatch here; the canvas backend still forwards
 //   no wheel. One-finger drag scrolling and the scrollbar drags (wired
 //   through the start-scroll intent that app.toplevel handles) remain
 //   integration work.
 
-import {
-  bounds,
-  translate,
-  type Elem,
-  type Vec2,
-} from "../../views/model.ts";
-import {
-  wrapOn,
-  type IntentList,
-  type WrapHandler,
-} from "../../events/bubble.ts";
+import { bounds, type Elem, type Vec2 } from "../../views/model.ts";
 import type { Path } from "../../effects/paths.ts";
 import {
   defineComponent,
   type Component,
   type Props,
 } from "../../model/component.ts";
+import { gated } from "./gates.ts";
 import { clampScalar, scrollMax } from "./geometry.ts";
 import { horizontalScrollbar, verticalScrollbar } from "./scrollbar.ts";
-
-// The update both the wheel and the drag share: it reads the stored
-// offset and adds the delta within the range, so a stale stored value
-// snaps back (stale_offset_snaps).
-function clampedStep(
-  max: Vec2,
-  delta: Vec2,
-): (old: unknown) => Vec2 {
-  return (old) => {
-    const o = old as Vec2;
-    return [
-      clampScalar(o[0] + delta[0], max[0]),
-      clampScalar(o[1] + delta[1], max[1]),
-    ];
-  };
-}
-
-// Wheel scrolling: when the clamped new offset differs from the current
-// one on either axis, an update is returned setting both axes to
-// clamp(old + delta); when both are unchanged, nothing is returned
-// (wheel_updates_offset).
-export function wheelIntents(
-  offset: Vec2,
-  delta: Vec2,
-  total: Vec2,
-  viewport: Vec2,
-  $offset: Path,
-): IntentList {
-  const max = scrollMax(total, viewport);
-  const changed =
-    clampScalar(offset[0] + delta[0], max[0]) !== offset[0] ||
-    clampScalar(offset[1] + delta[1], max[1]) !== offset[1];
-  if (!changed) return [];
-  return [["update", $offset, clampedStep(max, delta)]];
-}
-
-// Touch dragging: a one-finger drag over content that has no handler
-// for the gesture scrolls by the drag delta, clamped to the range
-// (touch_drag_scrolls). Like the wheel update, the update reads the
-// stored offset so a stale value snaps back.
-export function dragScrollf(
-  _offset: Vec2,
-  total: Vec2,
-  viewport: Vec2,
-  $offset: Path,
-): (delta: Vec2) => IntentList {
-  const max = scrollMax(total, viewport);
-  return (delta) => [["update", $offset, clampedStep(max, delta)]];
-}
 
 // Momentum: a flick continues with decaying velocity and stops at the
 // range ends; disabled under reduced motion (momentum, advisory). The
@@ -143,55 +83,6 @@ function axisMoving(o: Vec2, v: Vec2, max: Vec2, axis: 0 | 1): boolean {
   return clampScalar(o[axis] + vel, max[axis]) !== o[axis];
 }
 
-// The scroll pair's wrap handler (tambor-gov): the clip gate first —
-// content outside the viewport receives no pointer events either
-// (clip_events) — then the child intents when non-empty so that a
-// nested scrollview wins (wheel_defers_to_children), and otherwise the
-// wheel update built from the delta the scroll event carries (the
-// transport the integration defines) through wheelIntents
-// (wheel_updates_offset). Without a delta the event produces nothing:
-// a scroll event forwarded by a surface that transports no deltas is
-// not a wheel gesture this component can act on.
-function wheelGate(
-  viewport: Vec2,
-  offset: Vec2,
-  total: Vec2,
-  $offset: Path,
-): WrapHandler {
-  return (defaultHandler, pos, event) => {
-    const p = (pos ?? [0, 0]) as Vec2;
-    if (p[0] < 0 || p[0] >= viewport[0] || p[1] < 0 || p[1] >= viewport[1]) {
-      return [];
-    }
-    const child = defaultHandler();
-    if (child.length > 0) return child;
-    const delta = (event as { delta?: Vec2 } | undefined)?.delta;
-    if (delta === undefined) return [];
-    return wheelIntents(offset, delta, total, viewport, $offset);
-  };
-}
-
-// The pointer kinds the clip gates: content outside the viewport
-// receives no pointer events (clip_events), hit-tested half-open like
-// the event model (hit_half_open).
-const CLIP_KINDS: readonly string[] = [
-  "mouse-down",
-  "mouse-up",
-  "mouse-move",
-  "scroll",
-  "drop",
-];
-
-function clipGate(viewport: Vec2): WrapHandler {
-  return (defaultHandler, pos) => {
-    const p = (pos ?? [0, 0]) as Vec2;
-    if (p[0] < 0 || p[0] >= viewport[0] || p[1] < 0 || p[1] >= viewport[1]) {
-      return [];
-    }
-    return defaultHandler();
-  };
-}
-
 // The scrollview's view: the body translated by the negated offset
 // under the clip gates, plus the conditional scrollbars. The stored
 // offset is used as-is (stale_offset_snaps: no clamp at render).
@@ -202,18 +93,7 @@ export function scrollviewView(props: Props): readonly Elem[] {
   const $offset = props["$offset"] as Path;
   const total = bounds(body);
 
-  const gated = wrapOn(
-    CLIP_KINDS.map(
-      (kind) =>
-        [
-          kind,
-          kind === "scroll"
-            ? wheelGate(viewport, offset, total, $offset)
-            : clipGate(viewport),
-        ] as const,
-    ),
-    translate(-offset[0], -offset[1], body),
-  );
+  const content = gated({ viewport, offset, total, $offset }, body);
   const bars: Elem[] = [];
   if (total[1] > viewport[1]) {
     bars.push(verticalScrollbar({ offset, total, viewport, $offset }));
@@ -221,7 +101,7 @@ export function scrollviewView(props: Props): readonly Elem[] {
   if (total[0] > viewport[0]) {
     bars.push(horizontalScrollbar({ offset, total, viewport, $offset }));
   }
-  return [gated, ...bars];
+  return [content, ...bars];
 }
 
 // The scrollview component: offset defaults to [0, 0] (default_offset).

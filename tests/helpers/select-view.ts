@@ -16,6 +16,8 @@
 import { call, render } from "../../src/model/component.ts";
 import { defaultHandler, type Effect } from "../../src/effects/dispatch.ts";
 import type { Path } from "../../src/effects/paths.ts";
+import { refHost } from "../../src/refs.ts";
+import { selectListRefs } from "../../src/components/select/list.ts";
 import {
   children,
   isGroup,
@@ -27,7 +29,10 @@ import {
   type WithColorNode,
 } from "../../src/views/model.ts";
 import { dropdownList } from "../../src/components/select/list.ts";
-import { dropdown } from "../../src/components/select/dropdown.ts";
+import { dropdown, selectRefs } from "../../src/components/select/dropdown.ts";
+
+/** The registry an app that opens a dropdown installs. */
+export const SELECT_REFS = refHost([selectRefs, selectListRefs]);
 
 // options is a vector of [value, label] pairs — the corpus scenario's
 // "this, that, the-other".
@@ -60,7 +65,7 @@ export function dropdownView(
 // Apply a returned effect batch to an app state (the dispatcher's
 // builtin handler).
 export function applyEffects(state: unknown, effects: readonly unknown[]): unknown {
-  return defaultHandler(state, effects as readonly Effect[], {});
+  return defaultHandler(state, effects as readonly Effect[], { refs: SELECT_REFS });
 }
 
 // Render the dropdown-list on its own (the raw row effects are visible

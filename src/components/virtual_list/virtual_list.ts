@@ -16,7 +16,7 @@
 //   and rows are pulled per index through the row renderer exactly for
 //   the drawn window (drawn_window_only), so a 10k-row list draws ~20
 //   rows per op. Scrolling and the scroll range reuse the scrollview's
-//   tested machinery (wheelIntents, scrollMax, the scrollbars) with the
+//   tested machinery (the gates, the scrollbars) with the
 //   total set to [viewport width, content extent].
 
 import {
@@ -25,63 +25,15 @@ import {
   type Elem,
   type Vec2,
 } from "../../views/model.ts";
-import {
-  wrapOn,
-  type WrapHandler,
-} from "../../events/bubble.ts";
 import type { Path } from "../../effects/paths.ts";
 import {
   defineComponent,
   type Component,
   type Props,
 } from "../../model/component.ts";
-import { wheelIntents } from "../scrollview/scrollview.ts";
+import { gated } from "../scrollview/gates.ts";
 import { verticalScrollbar } from "../scrollview/scrollbar.ts";
 import { rowOffset, windowSummary } from "./geometry.ts";
-
-// The pointer kinds the clip gates, half-open like the event model —
-// the scrollview assembly's rule over the windowed body.
-const CLIP_KINDS: readonly string[] = [
-  "mouse-down",
-  "mouse-up",
-  "mouse-move",
-  "scroll",
-  "drop",
-];
-
-// Pointer events outside the viewport do nothing (the scrollview clip
-// gate over the windowed content).
-function clipGate(viewport: Vec2): WrapHandler {
-  return (defaultHandler, pos) => {
-    const p = (pos ?? [0, 0]) as Vec2;
-    if (p[0] < 0 || p[0] >= viewport[0] || p[1] < 0 || p[1] >= viewport[1]) {
-      return [];
-    }
-    return defaultHandler();
-  };
-}
-
-// The scroll gate: children win first (a nested scrollview scrolls
-// itself); otherwise the wheel delta updates the offset through the
-// scrollview's wheel rule over the content extent.
-function scrollGate(
-  viewport: Vec2,
-  offset: Vec2,
-  extent: number,
-  $offset: Path,
-): WrapHandler {
-  return (defaultHandler, pos, event) => {
-    const p = (pos ?? [0, 0]) as Vec2;
-    if (p[0] < 0 || p[0] >= viewport[0] || p[1] < 0 || p[1] >= viewport[1]) {
-      return [];
-    }
-    const child = defaultHandler();
-    if (child.length > 0) return child;
-    const delta = (event as { delta?: Vec2 } | undefined)?.delta;
-    if (delta === undefined) return [];
-    return wheelIntents(offset, delta, [viewport[0], extent], viewport, $offset);
-  };
-}
 
 // The window's rows: the row renderer pulled per index exactly for the
 // drawn window, each row translated to its arithmetic offset
@@ -139,19 +91,11 @@ export function virtualListView(props: Props): readonly Elem[] {
     ...windowRows(row, summary, rowHeight, gap),
     spacer(viewport[0], summary.extent),
   ];
-  const gated = wrapOn(
-    CLIP_KINDS.map(
-      (kind) =>
-        [
-          kind,
-          kind === "scroll"
-            ? scrollGate(viewport, offset, summary.extent, $offset)
-            : clipGate(viewport),
-        ] as const,
-    ),
-    translate(-offset[0], -offset[1], body),
+  const content = gated(
+    { viewport, offset, total: [viewport[0], summary.extent], $offset },
+    body,
   );
-  return [gated, ...scrollbarBars(summary, viewport, offset, $offset)];
+  return [content, ...scrollbarBars(summary, viewport, offset, $offset)];
 }
 
 // The virtual-list component: offset defaults to [0, 0].

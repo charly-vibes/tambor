@@ -69,6 +69,7 @@ const VIEW_TYPE_TAGS: readonly string[] = [
   "with-stroke-width",
   "button",
   "handler",
+  "handlers",
   "checkbox",
 ];
 

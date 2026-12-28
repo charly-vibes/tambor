@@ -5,10 +5,10 @@
 //   up (selection finalization), key-press (named keys + text insert)
 //   and clipboard (copy/cut/paste) handlers.
 // Rationale: openspec/specs/components-textarea/spec.md is the design authority.
-//   Handlers are pure functions of the render-time context (props, the
-//   extra map snapshot, the text, focus, the intent builder and the
-//   position/index helpers) — textarea() composes them into the
-//   onPairs node (tambor-272). Under the opt-in "extended" profile
+//   Handlers are pure functions of the render-time context (the extra
+//   map snapshot, the text, focus, the intent builder and the
+//   position/index helpers) — textarea.ts builds it from its ref data
+//   and names them as the refs of one shared-handlers node. Under the opt-in "extended" profile
 //   (design D1/D8) the key and pointer handlers route through the
 //   editor-buffer operations and the injected metrics; the membrane
 //   profile keeps the faithful baseline handlers.
@@ -20,7 +20,7 @@ import { indexAt, lineRange } from "./hit-test.ts";
 import { type EditorBufferState, type Metrics } from "./buffer.ts";
 import { initialUndoHistory, type UndoHistory } from "./undo.ts";
 import { type TextareaExtra, type TextareaProfile } from "./edit.ts";
-import { type TextareaProps } from "./textarea.ts";
+import { type Path } from "../../effects/paths.ts";
 
 // A selection exists when select-cursor is set and differs from the
 // cursor; its range runs from the smaller to the larger index.
@@ -39,9 +39,12 @@ function dist2(a: Vec2, b: Vec2): number {
   return (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
 }
 
-// Everything the handlers need, built once per render in textarea().
+// Everything the handlers need, built from the ref data per event.
 export interface TextareaCtx {
-  readonly props: TextareaProps;
+  readonly textPath: Path;
+  readonly extraPath: Path;
+  /** the clock: the textarea's `now` prop, else the app's */
+  readonly now: () => number;
   /** the current textarea-state extra map snapshot */
   readonly extra: TextareaExtra;
   /** the current text */
@@ -51,7 +54,7 @@ export interface TextareaCtx {
   readonly profile: TextareaProfile;
   /** the injected geometry for the buffer's goal-column moves (design D3) */
   readonly metrics: Metrics;
-  /** an update intent against one key of the extra map */
+  /** a set intent against one key of the extra map */
   readonly u: (key: string, value: unknown) => Intent;
   /** view position → text-space position (padding removed) */
   readonly toTextPos: (pos: Vec2) => Vec2;
@@ -90,7 +93,7 @@ function bufferFromCtx(c: TextareaCtx): EditorBufferState {
 export function onMouseDown(c: TextareaCtx, args: readonly unknown[]): IntentList {
   const pos = args[0] as Vec2;
   const local = c.toTextPos(pos);
-  const now = c.props.now ?? Date.now();
+  const now = c.now();
   const lc = c.extra["last-click"];
   const idx = c.profile === "extended"
     ? indexAt(bufferFromCtx(c), local, c.metrics)
@@ -106,7 +109,7 @@ export function onMouseDown(c: TextareaCtx, args: readonly unknown[]): IntentLis
 function extendedDownIntents(c: TextareaCtx, idx: number, local: Vec2, now: number): IntentList {
   const goalX = c.metrics.measure(c.t.slice(lineRange(c.t, idx).start, idx));
   return [
-    ["request-focus", c.props.textPath],
+    ["request-focus", c.textPath],
     c.u("cursor", idx),
     c.u("mpos", local),
     c.u("down-pos", local),
@@ -127,7 +130,7 @@ function membraneDownIntents(
   lc: TextareaExtra["last-click"],
 ): IntentList {
   const downIntents: Intent[] = [
-    ["request-focus", c.props.textPath],
+    ["request-focus", c.textPath],
     c.u("cursor", idx),
     c.u("mpos", local),
     c.u("down-pos", local),
@@ -141,7 +144,7 @@ function membraneDownIntents(
   ) {
     const [wordStart, wordEnd] = wordBounds(c.t, idx);
     return [
-      ["request-focus", c.props.textPath],
+      ["request-focus", c.textPath],
       c.u("cursor", wordStart),
       c.u("select-cursor", wordEnd),
       c.u("last-click", { pos: local, time: now }),
@@ -191,8 +194,8 @@ export function onMouseUp(c: TextareaCtx, args: readonly unknown[]): IntentList 
 // layer on top of the same map.
 export function onKeyPress(c: TextareaCtx, key: unknown, mods?: unknown): IntentList {
   if (!c.focused) return [];
-  const tp = c.props.textPath;
-  const ep = c.props.extraPath;
+  const tp = c.textPath;
+  const ep = c.extraPath;
 
   // The membrane profile: the faithful baseline key map.
   if (c.profile === "membrane") {
@@ -219,9 +222,9 @@ function extendedKeyIntents(c: TextareaCtx, key: unknown, mods: unknown): Intent
   const move = extendedMove(c, key, mods);
   if (move !== null) return move;
   // The remaining plain keys: enter, backspace, delete and text insert.
-  const tp = c.props.textPath;
-  const ep = c.props.extraPath;
-  const now = c.props.now ?? Date.now();
+  const tp = c.textPath;
+  const ep = c.extraPath;
+  const now = c.now();
   if (key === "enter") return single("insert-newline", tp, ep, now);
   if (key === "backspace") return single("delete-backward", tp, ep);
   // the delete key is a name, never text: it deletes forward
@@ -234,8 +237,8 @@ function extendedKeyIntents(c: TextareaCtx, key: unknown, mods: unknown): Intent
 // when the key is not a defined command (an unknown modified key is not
 // text and not a command, so the caller ignores it).
 function extendedCommand(c: TextareaCtx, key: unknown, mods: unknown): IntentList | null {
-  const tp = c.props.textPath;
-  const ep = c.props.extraPath;
+  const tp = c.textPath;
+  const ep = c.extraPath;
   const modified = isModified(mods);
   const extend = Array.isArray(mods) && (mods as readonly string[]).includes("shift");
   if (!modified) return null;
@@ -253,8 +256,8 @@ function extendedCommand(c: TextareaCtx, key: unknown, mods: unknown): IntentLis
 // The extended plain-key move (design D8): shift extends the head of the
 // move, plain keys follow the membrane map through the buffer ops.
 function extendedMove(c: TextareaCtx, key: unknown, mods: unknown): IntentList | null {
-  const tp = c.props.textPath;
-  const ep = c.props.extraPath;
+  const tp = c.textPath;
+  const ep = c.extraPath;
   const extend = Array.isArray(mods) && (mods as readonly string[]).includes("shift");
   switch (key) {
     case "up":
@@ -321,9 +324,9 @@ export function onClipboard(c: TextareaCtx, args: readonly unknown[]): IntentLis
   }
   // paste: the data is the pasted string
   if (c.profile === "extended") {
-    return [single("insert-text", data, c.props.textPath, c.props.extraPath, c.props.now ?? Date.now())];
+    return [single("insert-text", data, c.textPath, c.extraPath, c.now())];
   }
-  return [[ "insert-text", data, c.props.textPath, c.props.extraPath ]];
+  return [[ "insert-text", data, c.textPath, c.extraPath ]];
 }
 
 function clipboardCut(c: TextareaCtx): IntentList {
@@ -335,12 +338,12 @@ function clipboardCut(c: TextareaCtx): IntentList {
     // grapheme handling); the clipboard effect carries the removed text
     // and the range for the app-level dispatcher
     return [
-      single("delete-backward", c.props.textPath, c.props.extraPath),
+      single("delete-backward", c.textPath, c.extraPath),
       ["clipboard-cut", c.t.slice(start, end), [start, end]],
     ];
   }
   return [
-    ["update", c.props.textPath, () => c.t.slice(0, start) + c.t.slice(end)],
+    ["set", c.textPath, c.t.slice(0, start) + c.t.slice(end)],
     c.u("cursor", start),
     c.u("select-cursor", null),
     ["clipboard-cut", c.t.slice(start, end), [start, end]],

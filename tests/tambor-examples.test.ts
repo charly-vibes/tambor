@@ -12,6 +12,7 @@
 //   tests/helpers/todo-scenarios.ts and the tree scans in
 //   tests/helpers/scan.ts, reused rather than duplicated.
 
+import { HOST, TODO_REFS } from "./helpers/todo.ts";
 import { expect, it, vi } from "vitest";
 import fc from "fast-check";
 
@@ -163,6 +164,7 @@ function runScenarioOnBackend(be: BackendName, scenario: Scenario): void {
   wire.draw(scenario.view);
   const app = makeApp({
     effects: [counterEffects, todoEffects],
+    refs: TODO_REFS,
     view: () => null,
     state: scenario.state,
     profile: "membrane",
@@ -173,7 +175,7 @@ function runScenarioOnBackend(be: BackendName, scenario: Scenario): void {
     else wire.key(step.key!);
     const ev = wire.received[before];
     expect(ev, `${be}: ${scenario.name} routed nothing`).toBeDefined();
-    const intents = dispatch(scenario.view, ev!);
+    const intents = dispatch(scenario.view, ev!, "strict", HOST);
     step.check(intents);
     app.dispatch(intents);
   }

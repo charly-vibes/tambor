@@ -31,6 +31,8 @@ dist/components/pinned_panel/index.d.ts
 dist/components/pinned_panel/index.js
 dist/components/ring_buffer/ring_buffer.d.ts
 dist/components/ring_buffer/ring_buffer.js
+dist/components/scrollview/gates.d.ts
+dist/components/scrollview/gates.js
 dist/components/scrollview/geometry.d.ts
 dist/components/scrollview/geometry.js
 dist/components/scrollview/scrollbar.d.ts
@@ -147,6 +149,8 @@ dist/model/component.d.ts
 dist/model/component.js
 dist/model/spatial-index.d.ts
 dist/model/spatial-index.js
+dist/portable.d.ts
+dist/portable.js
 dist/refs.d.ts
 dist/refs.js
 dist/render/a11y.d.ts

@@ -11,7 +11,9 @@
 //   by the header's measured height plus a 4 px gap; the select intent
 //   is intercepted and expanded to select followed by the effect that
 //   sets open? to false; the select effect sets the selected path to
-//   the value.
+//   the value. The update function and the interceptor are the
+//   select/not and select/close refs of selectRefs; an app that opens a
+//   dropdown also installs selectListRefs.
 // Rationale: openspec/specs/components-select/spec.md is the design authority — never
 //   improvise semantics beyond its constraint rows. The header toggle
 //   is the update-with-not effect (header_toggles). The corpus
@@ -39,6 +41,7 @@ import { onPairs } from "../../events/bubble.ts";
 import type { Options } from "./types.ts";
 import { dropdownList } from "./list.ts";
 import { ambientColor } from "../../render/ambient-theme.ts";
+import { defref, type RefMap } from "../../refs.ts";
 
 export const NO_SELECTION = "no selection";
 
@@ -47,6 +50,21 @@ export const HEADER_GAP = 4;
 
 // Logical not, the header toggle's update function (header_toggles).
 export const not = (old: unknown): unknown => !old;
+
+const negate = defref("select/not", () => not);
+
+/** select_closes: a select intent becomes select followed by set open?
+ * false. */
+const close = defref(
+  "select/close",
+  (d: { readonly $open: Path }) =>
+    (path: unknown, value: unknown): readonly unknown[] => [
+      ["select", path, value],
+      ["set", d.$open, false],
+    ],
+);
+
+export const selectRefs: RefMap = { ...negate.refs, ...close.refs };
 
 /** The select effect (select_sets_value): it sets the selected path to
  * the value, so applying it is a set. */
@@ -80,14 +98,7 @@ export const dropdown = defineComponent(
 
     // a pointer down on the header returns the effect that updates
     // open? with logical not (header_toggles)
-    const header = on("mouse-down", () => [["update", $open, not]], headerNode(selected, options));
-
-    // select_closes: the dropdown rewrites a select intent into select
-    // followed by the effect that sets open? to false
-    const interceptSelect = (path: unknown, value: unknown): readonly unknown[] => [
-      ["select", path, value],
-      ["set", $open, false],
-    ];
+    const header = on("mouse-down", [["update", $open, negate()]], headerNode(selected, options));
 
     // the open body is the header then the list: the list renders through
     // the recursive_components path and the resolved tree is wrapped in
@@ -122,6 +133,6 @@ export const dropdown = defineComponent(
           ),
         ]
       : header;
-    return onPairs([["select", interceptSelect]], body);
+    return onPairs([["select", close({ $open })]], body);
   },
 );

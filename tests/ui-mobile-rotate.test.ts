@@ -23,6 +23,7 @@ import {
   todoState,
   type TodoState,
 } from "./fixtures/fixture_todo.ts";
+import { scrollbarRefs } from "../src/components/scrollview/scrollbar.ts";
 
 // ---------------------------------------------------------------------------
 // p_rotate — orientation_supported
@@ -45,6 +46,7 @@ it("p_rotate: state is deep-equal after rotation", () => {
       ).view,
     state: state0,
     backend,
+    refs: scrollbarRefs,
   });
   // Use the app: add a todo through its dispatcher.
   app.dispatch([

@@ -13,12 +13,12 @@
 import { expect, it } from "vitest";
 import fc from "fast-check";
 
-import { wheelIntents } from "../src/components/scrollview/scrollview.ts";
+import { wheelIntents } from "../src/components/scrollview/gates.ts";
 import { clampScalar } from "../src/components/scrollview/geometry.ts";
 import { on, rectangle, type Vec2 } from "../src/views/model.ts";
 import { dispatch } from "../src/events/dispatch.ts";
 import { scroll } from "../src/events/event.ts";
-import { OFFSET_PATH, applyUpdate, svView } from "./helpers/scrollview.ts";
+import { OFFSET_PATH, SV_REFS, applyUpdate, svView } from "./helpers/scrollview.ts";
 
 // p_wheel_child — derives_from: components.scrollview.wheel_defers_to_children
 // generator: a child that handles scroll
@@ -26,7 +26,7 @@ import { OFFSET_PATH, applyUpdate, svView } from "./helpers/scrollview.ts";
 it("p_wheel_child: a child that handles scroll → the child's intents are returned", () => {
   const body = on("scroll", () => [["child-scroll"]], rectangle(300, 300));
   const view = svView({ viewport: [200, 200], body });
-  expect(dispatch(view, scroll([10, 10]))).toEqual([["child-scroll"]]);
+  expect(dispatch(view, scroll([10, 10]), undefined, SV_REFS)).toEqual([["child-scroll"]]);
 });
 
 // p_wheel — derives_from: components.scrollview.wheel_updates_offset

@@ -67,7 +67,7 @@ function subtreeUnindexable(elem: Elem): boolean {
 function reach(elem: Elem): readonly [number, number] {
   if (elem == null) return [0, 0];
   const node = elem as { type?: string; x?: number; y?: number; drawable?: Elem };
-  if (node.type === "handler") return [0, 0]; // gated by its own bounds
+  if (node.type === "handler" || node.type === "handlers") return [0, 0]; // gated by its own bounds
   if (node.type === "translate") {
     const [x, y] = reach(node.drawable);
     return [node.x! + x, node.y! + y];

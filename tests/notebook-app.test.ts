@@ -87,7 +87,7 @@ describe("notebook app — edits launch incremental runs", () => {
 
   it("a slider move launches with only the slider's cell dirty", () => {
     const app = createNotebookApp(silentRunner);
-    send(app, ["update", sliderNumPath(6), () => 2]);
+    send(app, ["set", sliderNumPath(6), 2]);
     const s = app.getState() as NotebookState;
     expect(s.sliders[6]).toBe(2);
     expect(s.pending?.dirty).toEqual([6]);
@@ -276,7 +276,7 @@ describe("notebook app — the end-to-end in-thread wire", () => {
 
   it("a slider move re-runs only the dependent closure in incremental mode", async () => {
     const app = createNotebookApp();
-    send(app, ["update", sliderNumPath(6), () => 2]);
+    send(app, ["set", sliderNumPath(6), 2]);
     await settle();
     const s = app.getState() as NotebookState;
     expect(s.stats.ran).toBe(3); // amp, zs, plot(xs, zs)

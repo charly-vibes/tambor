@@ -19,7 +19,8 @@
  *   lane the ["lane", key, fn] builtin applies to without touching
  *   state identity (lane-only batches publish a commit that still
  *   schedules no repaint); own a per-app ref registry (duplicate names
- *   throw) that the builtins and the router resolve refs in.
+ *   throw) that the builtins and the router resolve refs in; with
+ *   portable, refuse a derived view JSON would change.
  * Rationale: openspec/specs/effect-dispatch/spec.md and
  *   openspec/specs/interaction-lane/spec.md are the design authorities.
  *   The dispatcher registers no effects of its own: apps install the
@@ -31,6 +32,7 @@
 
 import type { Elem, MeasureFn } from "../views/model.ts";
 import { currentLabelMeasure, withLabelMeasure } from "../label.ts";
+import { assertPortable } from "../portable.ts";
 import { refHost, type RefHost, type Refs } from "../refs.ts";
 import { defaultHandler } from "./builtins.ts";
 import {
@@ -159,6 +161,9 @@ export interface AppOptions<S = unknown, E extends Effects = Effects> {
   refs?: Refs | undefined;
   /** the clock refs are lent; Date.now by default */
   now?: (() => number) | undefined;
+  /** every derived view is checked and one JSON would change throws,
+   * naming where; off by default */
+  portable?: boolean | undefined;
   /** how unknown types, path misses and late dispatches fail; "strict" by default */
   profile?: Profile | undefined;
   /** a custom dispatch for tests, undo history or an external store */
@@ -224,7 +229,9 @@ function appView(options: AppOptions, state: unknown, extra: ViewContext | undef
   const context: ViewContext = { ...extra, measure };
   const size = options.backend?.containerSize;
   if (size !== undefined && size !== null) context[CONTAINER_SIZE_KEY] = size;
-  return withLabelMeasure(measure, () => options.view(state, context));
+  const view = withLabelMeasure(measure, () => options.view(state, context));
+  if (options.portable === true) assertPortable(view);
+  return view;
 }
 
 function makeAppObject(

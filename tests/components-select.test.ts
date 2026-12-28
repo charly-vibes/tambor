@@ -36,6 +36,7 @@ import {
   placedNodes,
   type Option,
   $SELECTED,
+  SELECT_REFS,
 } from "./helpers/select-view.ts";
 
 // ---------------------------------------------------------------------------
@@ -50,15 +51,13 @@ it("p_header_toggle: the effect flips open?", () => {
   const intents = dispatchEvent(dropdownView(state, state["selected"]), mouseDown([0, 0]));
   expect(intents.length).toBe(1);
   const intent = intents[0] as unknown[];
-  // the effect updates open?
-  expect(intent[0]).toBe("update");
   // ...at the dropdown's open? scratch
   const path = intent[1] as Path;
   expect(path[path.length - 1]).toEqual(["keypath", "open?"]);
-  // open? false then true: the update function is logical not
-  const fn = intent[2] as (old: unknown) => unknown;
-  expect(fn(false)).toBe(true);
-  expect(fn(true)).toBe(false);
+  // open? false then true: applying the effect is logical not
+  const once = applyEffects(state, intents);
+  expect(selectPath(once as Record<string, unknown>, path)).toBe(true);
+  expect(selectPath(applyEffects(once, intents) as Record<string, unknown>, path)).toBe(false);
 });
 
 // p_header_label — derives_from: components.select.header_label
@@ -181,7 +180,7 @@ it("p_select_closes: output is select then set open? false", () => {
   // a select intent through the open dropdown comes out expanded — the
   // click targets the "that" row where the translate draws it
   const that = placedNodes(view, isLabel).find((p) => p.node.text === "That")!;
-  const intents = dispatchEvent(view, mouseDown([5, that.y + 2]));
+  const intents = dispatchEvent(view, mouseDown([5, that.y + 2]), "strict", SELECT_REFS);
   expect(intents).toEqual([
     ["select", $SELECTED, "that"],
     ["set", $open, false],
@@ -275,7 +274,7 @@ it("p_row_hover: two distinct extra keys", () => {
   expect(selectPath(state, pathB)).toBe(true);
   // leaving: a global move outside a hovered row clears its flag
   const hoveredView = listView(null, { [hoverKey("this")]: true });
-  const leave = dispatchEvent(hoveredView, mouseMoveGlobal([-1, -1])) as readonly unknown[];
+  const leave = dispatchEvent(hoveredView, mouseMoveGlobal([-1, -1]), "strict", SELECT_REFS) as readonly unknown[];
   expect(leave.length).toBe(1);
   expect((leave[0] as unknown[])[0]).toBe("set");
 });

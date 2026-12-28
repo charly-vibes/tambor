@@ -33,7 +33,7 @@ import {
 import { render, type ComponentCall } from "../src/model/component.ts";
 import { makeHeadlessApp, type HeadlessApp } from "../src/app/app.ts";
 import { select, type Path } from "../src/effects/paths.ts";
-import { button as hoverButton } from "../src/components/hover/hover.ts";
+import { button as hoverButton, hoverRefs } from "../src/components/hover/hover.ts";
 import { counter } from "./fixtures/counter/views.ts";
 
 // The ui-mobile layer under test (src/ui/).
@@ -64,6 +64,7 @@ function hoverWired(text: string): { app: HeadlessApp; $hover: Path } {
       return render(hoverButton(text, () => [], callsite)) as Elem;
     },
     state: {},
+    refs: hoverRefs,
   });
   return { app, $hover };
 }

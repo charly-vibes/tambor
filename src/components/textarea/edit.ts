@@ -7,7 +7,7 @@
 //   handlers return: it applies the editing effects (insert-text,
 //   insert-newline, delete-backward, backward-char, forward-char,
 //   previous-line, next-line, and the extended profile's select-all,
-//   undo, redo and move operations) and raw update effects against the
+//   undo, redo and move operations) and raw set and update effects against the
 //   state, and returns the external intents (request-focus, clipboard-copy,
 //   clipboard-cut) untouched for the app-level dispatcher.
 // Rationale: openspec/specs/components-textarea/spec.md is the design authority —
@@ -91,6 +91,7 @@ type EditApplier = (
 const rest = (intent: Intent): readonly unknown[] => intent.slice(1) as readonly unknown[];
 
 const EDIT_OPS: Readonly<Record<string, EditApplier>> = {
+  "set": (s, it, _p, _m) => setPath(s, rest(it)[0] as Path, rest(it)[1]),
   "update": (s, it, _p, _m) => updatePath(s, rest(it)[0] as Path, rest(it)[1] as (old: unknown) => unknown),
   "insert-text": (s, it, profile, metrics) => profile === "extended"
     ? applyBufferIntent(s, it, metrics)
@@ -144,9 +145,11 @@ function resolved(arg: unknown, refs: RefHost | undefined): unknown {
 }
 
 function resolvedIntent(intent: Intent, refs: RefHost | undefined): Intent {
-  return intent.map((arg, i) =>
-    i === 2 && intent[0] === "update" && isRef(arg) ? fnOf(arg, refs) : resolved(arg, refs),
-  );
+  return intent.map((arg, i) => {
+    // set's value is data, never a path to resolve
+    if (i === 2 && intent[0] === "set") return arg;
+    return i === 2 && intent[0] === "update" && isRef(arg) ? fnOf(arg, refs) : resolved(arg, refs);
+  });
 }
 
 // Apply the textarea's intents against the state, in order. Editing

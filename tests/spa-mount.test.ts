@@ -30,6 +30,7 @@ import { select, type Path } from "../src/effects/paths.ts";
 import { FOCUS_PATH } from "../src/app/top.ts";
 import { label, rectangle, type Elem } from "../src/views/model.ts";
 import { verticalLayout } from "../src/views/layout.ts";
+import { scrollbarRefs } from "../src/components/scrollview/scrollbar.ts";
 import { scrollview } from "../src/components/scrollview/scrollview.ts";
 import { call, render } from "../src/model/component.ts";
 import { todoApp, todoState, NEXT_TEXT_PATH } from "../apps/examples/todo/todo.ts";
@@ -180,6 +181,7 @@ describe("spa-mount — wheel forwarding (tambor-gov)", () => {
         ) as Elem,
       state: { offset: [0, 0] },
       backend: { containerSize: [300, 300] as const },
+      refs: scrollbarRefs,
     });
     const spa = mountDemo(doc, container, () => app);
 

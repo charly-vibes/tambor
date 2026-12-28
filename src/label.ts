@@ -17,6 +17,12 @@
 /** The measured [width, height] of a label's text. */
 export type LabelMeasure = (text: string) => readonly [number, number];
 
+/** Where a button node keeps the measure it was built under:
+ * symbol-keyed, so the node's string keys stay the corpus' type, text and
+ * onClick, and registered, so the node stays plain data (interop.model).
+ * Here so the node constructor and the portability check share it. */
+export const BUTTON_MEASURE: unique symbol = Symbol.for("tambor/button-measure");
+
 /** Headless default measure: one cell per character, matching the text
  * backend's metrics (backend.render.text_backend_metrics). */
 export const defaultMeasure: LabelMeasure = (text) => [text.length, 1];

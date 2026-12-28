@@ -307,4 +307,5 @@ const PAINTERS: Readonly<
   "with-style": paintChildrenOf,
   "with-stroke-width": paintChildrenOf,
   handler: paintChildrenOf,
+  handlers: paintChildrenOf,
 } satisfies Record<Node["type"], (b: TextBackend, node: PaintNode, state: CellState) => void>;

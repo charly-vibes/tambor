@@ -14,7 +14,8 @@
  *   dispatch.ts are types only — erased, so there is no runtime cycle.
  */
 
-import { isBuiltin, tap } from "./builtins.ts";
+import { isBuiltin } from "../portable.ts";
+import { tap } from "./builtins.ts";
 import { annotateChange, type ChangeCollector, type PendingDispatch } from "./commits.ts";
 import type {
   Cell,

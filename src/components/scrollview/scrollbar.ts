@@ -15,7 +15,7 @@
 //   drawn from the literal offset/total fractions, so a stale offset
 //   (stale_offset_snaps) draws unclamped like the content does.
 
-import { defref, type RefMap } from "../../refs.ts";
+import { defref, type Ref, type RefMap } from "../../refs.ts";
 import {
   on,
   rectangle,
@@ -26,6 +26,7 @@ import {
 } from "../../views/model.ts";
 import type { Path } from "../../effects/paths.ts";
 import type { IntentList } from "../../events/bubble.ts";
+import { gateRefs } from "./gates.ts";
 import { clampScalar, div0, scrollMax } from "./geometry.ts";
 
 // The track thickness shared by both bars (thumb_geometry).
@@ -80,8 +81,24 @@ export function barScrollf(
 
 /** The drag as data: app.toplevel keeps it in state while it runs. */
 const barDrag = defref("scroll/bar", barScrollf);
-/** What an app registers to drag a scrollbar (app.toplevel start-scroll). */
-export const scrollbarRefs: RefMap = barDrag.refs;
+
+/** A press on a bar starts the drag (bar_drag). */
+const barPress = defref("scroll/press", (spec: Omit<ScrollfSpec, "press">) =>
+  (press: Vec2): IntentList => [["start-scroll", barDrag({ ...spec, press })]]);
+
+/** What an app registers for scrollview, its scrollbars and the virtual
+ * list: the bar press and drag, and the clip and wheel gates. */
+export const scrollbarRefs: RefMap = { ...barDrag.refs, ...barPress.refs, ...gateRefs };
+
+function press(axis: "x" | "y", spec: BarSpec): Ref {
+  return barPress({
+    axis,
+    viewport: spec.viewport,
+    max: scrollMax(spec.total, spec.viewport),
+    offset: spec.offset,
+    $offset: spec.$offset,
+  });
+}
 
 // The vertical bar: placed at x = width when the content is taller than
 // the viewport (bars_conditional), a track of thickness 7 spanning the
@@ -89,7 +106,6 @@ export const scrollbarRefs: RefMap = barDrag.refs;
 // (thumb_geometry), and a mouse-down that returns the start-scroll drag
 // function (bar_drag).
 export function verticalScrollbar(spec: BarSpec): Elem {
-  const max = scrollMax(spec.total, spec.viewport);
   const [start, end] = thumbRange(spec.offset[1], spec.viewport[1], spec.total[1]);
   const track = rectangle(TRACK_THICKNESS, spec.viewport[1]);
   const thumb = translate(
@@ -106,19 +122,7 @@ export function verticalScrollbar(spec: BarSpec): Elem {
     0,
     on(
       "mouse-down",
-      (pos) => [
-        [
-          "start-scroll",
-          barDrag({
-            axis: "y",
-            press: pos as Vec2,
-            viewport: spec.viewport,
-            max,
-            offset: spec.offset,
-            $offset: spec.$offset,
-          }),
-        ],
-      ],
+      press("y", spec),
       track,
       thumb,
     ),
@@ -128,7 +132,6 @@ export function verticalScrollbar(spec: BarSpec): Elem {
 // The horizontal bar: placed at y = height when the content is wider
 // than the viewport (bars_conditional), symmetric to the vertical bar.
 export function horizontalScrollbar(spec: BarSpec): Elem {
-  const max = scrollMax(spec.total, spec.viewport);
   const [start, end] = thumbRange(spec.offset[0], spec.viewport[0], spec.total[0]);
   const track = rectangle(spec.viewport[0], TRACK_THICKNESS);
   const thumb = translate(
@@ -145,19 +148,7 @@ export function horizontalScrollbar(spec: BarSpec): Elem {
     spec.viewport[1],
     on(
       "mouse-down",
-      (pos) => [
-        [
-          "start-scroll",
-          barDrag({
-            axis: "x",
-            press: pos as Vec2,
-            viewport: spec.viewport,
-            max,
-            offset: spec.offset,
-            $offset: spec.$offset,
-          }),
-        ],
-      ],
+      press("x", spec),
       track,
       thumb,
     ),

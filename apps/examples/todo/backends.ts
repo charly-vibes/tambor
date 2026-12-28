@@ -18,6 +18,9 @@
 //   backend's one cell per unit follows the text-backend metrics
 //   advisory. No behavior beyond the corpus.
 
+import { refHost } from "../../../src/refs.ts";
+import { textareaRefs } from "../../../src/components/textarea/textarea.ts";
+import { todoRefs } from "./todo.ts";
 import { bounds, isGroup, type Elem, type Vec2 } from "../../../src/views/model.ts";
 import { dispatch } from "../../../src/events/dispatch.ts";
 import { mouseDown } from "../../../src/events/event.ts";
@@ -48,7 +51,7 @@ export interface ExampleBackend<T> {
 // A pointer click is normalised to the corpus pointer shape and handed
 // to the event router at view-space coordinates.
 export function routeClick(view: Elem, pos: Vec2): IntentList {
-  return dispatch(view, mouseDown(pos));
+  return dispatch(view, mouseDown(pos), "strict", refHost([todoRefs, textareaRefs]));
 }
 
 // The canvas backend: the view drawn into an image raster.

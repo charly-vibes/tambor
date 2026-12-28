@@ -46,6 +46,7 @@ const SAME_ORIGIN_TYPES: Readonly<Record<string, true>> = {
   "with-style": true,
   "with-stroke-width": true,
   "handler": true,
+  "handlers": true,
 };
 
 // A fill wrapper awaiting its extent: the element, and the area its

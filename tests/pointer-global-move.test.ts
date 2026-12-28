@@ -14,8 +14,8 @@
 
 import { describe, expect, it } from "vitest";
 
-import { button } from "../src/components/hover/hover.ts";
-import { slider } from "../src/components/numeric/slider.ts";
+import { button, hoverRefs } from "../src/components/hover/hover.ts";
+import { slider, sliderRefs } from "../src/components/numeric/slider.ts";
 import { makeApp, type App } from "../src/effects/dispatch.ts";
 import { select, type Path } from "../src/effects/paths.ts";
 import { wrapOn, type IntentList } from "../src/events/bubble.ts";
@@ -61,6 +61,7 @@ function wrappedButtonApp(): App {
         buttonView(state),
       ) as unknown as Elem,
     state: {},
+    refs: hoverRefs,
   });
 }
 
@@ -91,7 +92,7 @@ function fire(
 
 describe("mounted app: DOM pointer events", () => {
   it("a slider drag changes the value before release", () => {
-    const app = makeApp({ view: sliderView, state: sliderState });
+    const app = makeApp({ view: sliderView, state: sliderState, refs: sliderRefs });
     const { spa } = mounted(app);
     const surface = spa.surface.host;
 
@@ -105,7 +106,7 @@ describe("mounted app: DOM pointer events", () => {
   it("a slider released off the track ignores later hovering", () => {
     const frames = stubFrames();
     try {
-      const app = makeApp({ view: sliderView, state: sliderState });
+      const app = makeApp({ view: sliderView, state: sliderState, refs: sliderRefs });
       const { spa } = mounted(app);
       const surface = spa.surface.host;
 
@@ -168,6 +169,7 @@ describe("canvas backend: global moves", () => {
       containerSize: [200, 100],
       view: sliderView,
       state: sliderState,
+      refs: sliderRefs,
     });
     const surface = createCanvas();
     backend.attach(surface);

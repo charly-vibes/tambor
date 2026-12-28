@@ -20,6 +20,7 @@ export {
   ref,
   refHost,
   type Ref,
+  type RefCheck,
   type RefDef,
   type RefEnv,
   type RefHost,
@@ -27,6 +28,7 @@ export {
   type RefMap,
   type Refs,
 } from "./refs.ts";
+export { closures, fromJson, toJson, type AllowList, type ViewHost } from "./portable.ts";
 export { defui, type AppContext, type CallProps, type DefuiComponent, type DollarProps } from "./effects/component.ts";
 export {
   typedOn,

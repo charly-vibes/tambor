@@ -39,12 +39,12 @@ it("the editor demo edits through the extended profile: click places, typing ins
   // a pointer down inside the textarea focuses it and places the cursor
   // (the bordered frame's content starts at [5, 2]; click on the first
   // line)
-  const down = dispatch(app.view(), mouseDown([8, 3]));
+  const down = dispatch(app.view(), mouseDown([8, 3]), "strict", app.refs);
   expect(down.some((i) => i[0] === "request-focus")).toBe(true);
   app.dispatch(down);
 
   // typing inserts through the buffer (the focused extended textarea)
-  const typed = dispatch(app.view(), keyPress("X"));
+  const typed = dispatch(app.view(), keyPress("X"), "strict", app.refs);
   expect(typed.length).toBeGreaterThan(0);
   app.dispatch(typed);
   const after = (app.getState() as { text: string | null }).text ?? "";
@@ -52,7 +52,7 @@ it("the editor demo edits through the extended profile: click places, typing ins
   expect(after).not.toBe(before);
 
   // ctrl+z undoes the insert through the buffer's history
-  const undone = dispatch(app.view(), keyPress("z", { mods: ["ctrl"] }));
+  const undone = dispatch(app.view(), keyPress("z", { mods: ["ctrl"] }), "strict", app.refs);
   app.dispatch(undone);
   expect((app.getState() as { text: string | null }).text).toBe(before);
 });
@@ -63,13 +63,13 @@ it("the editor demo edits through the extended profile: click places, typing ins
 it("the editor demo moves down by goal column", () => {
   const app = createEditorApp();
   app.install!(focusEffects({ focus: () => {} }));
-  app.dispatch(dispatch(app.view(), mouseDown([8, 3])));
+  app.dispatch(dispatch(app.view(), mouseDown([8, 3]), "strict", app.refs));
   // park the cursor at a known index with home (line start), then right
   // twice, then down: the cursor must be on the second line (index > the
   // first line's length), not on the newline character
-  app.dispatch(dispatch(app.view(), keyPress("right")));
-  app.dispatch(dispatch(app.view(), keyPress("right")));
-  app.dispatch(dispatch(app.view(), keyPress("down")));
+  app.dispatch(dispatch(app.view(), keyPress("right"), "strict", app.refs));
+  app.dispatch(dispatch(app.view(), keyPress("right"), "strict", app.refs));
+  app.dispatch(dispatch(app.view(), keyPress("down"), "strict", app.refs));
   const cursor = (
     (app.getState() as { "textarea-state": { cursor: number } })["textarea-state"]
   ).cursor;

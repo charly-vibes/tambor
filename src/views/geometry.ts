@@ -59,7 +59,7 @@ const ORIGINS: Readonly<Record<string, Handler1>> = {
   "with-style": atZero,
   "with-stroke-width": atZero,
   "button": atZero,
-  "handler": atZero,
+  "handler": atZero, "handlers": atZero,
   "checkbox": atZero,
   "bubble": atZero,
   "wrap": atZero,
@@ -181,7 +181,7 @@ const SIZES: Readonly<Record<string, Handler1>> = {
   "with-color": groupSize,
   "with-style": groupSize,
   "with-stroke-width": groupSize,
-  "handler": groupSize,
+  "handler": groupSize, "handlers": groupSize,
   "bubble": groupSize,
   "wrap": groupSize,
   "button": (n) => {
@@ -286,7 +286,7 @@ const CHILDREN: Readonly<Record<string, ChildrenFn>> = {
   "with-color": drawablesOf,
   "with-style": drawablesOf,
   "with-stroke-width": drawablesOf,
-  "handler": drawablesOf,
+  "handler": drawablesOf, "handlers": drawablesOf,
   "bubble": drawablesOf,
   "wrap": drawablesOf,
   "checkbox": (n) => [checkboxDraw((n as { checked: boolean }).checked)],
@@ -324,7 +324,7 @@ function setSize(elem: Elem, sizeKey: "width" | "height", spacerKey: "x" | "y", 
       return deepFreeze({ ...elem, [sizeKey]: v });
     case "spacer":
       return deepFreeze({ ...elem, [spacerKey]: v });
-    case "handler": {
+    case "handler": case "handlers": {
       if (elem.drawables.length !== 1) throw new Error(`can't set ${sizeKey}`);
       return deepFreeze({
         ...elem,
@@ -382,7 +382,7 @@ const REBUILDERS: Readonly<Record<string, Rebuilder>> = {
   "scale": withDrawables,
   "scissor": withDrawables,
   "bubble": withDrawables,
-  "wrap": withDrawables,
+  "wrap": withDrawables, "handlers": withDrawables,
   // keyed wrapper: rebuild through the constructor so the fresh node
   // stays frozen plain data (make_node_roundtrip).
   "keyed": (e, cs) => {

@@ -21,7 +21,9 @@
 
 import { expect } from "vitest";
 
+import { scrollbarRefs } from "../../src/components/scrollview/scrollbar.ts";
 import { scrollview } from "../../src/components/scrollview/scrollview.ts";
+import { fnOf, refHost } from "../../src/refs.ts";
 import { call, render, type ComponentCall } from "../../src/model/component.ts";
 import type { Elem, Vec2 } from "../../src/views/model.ts";
 import { updatePath, type Path } from "../../src/effects/paths.ts";
@@ -29,6 +31,9 @@ import { updatePath, type Path } from "../../src/effects/paths.ts";
 // The offset path a scrollview call carries for its defaulted offset
 // prop; wheel and drag updates address the stored offset through it.
 export const OFFSET_PATH: Path = [["keypath", "offset"]];
+
+/** the registry a direct dispatch over a scrollview needs */
+export const SV_REFS = refHost(scrollbarRefs);
 
 // A scrollview call rendered to its view tree.
 // An explicit $offset keeps the intents addressable at the plain
@@ -78,14 +83,14 @@ export function walk(e: Elem): readonly Elem[] {
 }
 
 // Apply an update intent to a state holding offset, as the dispatcher
-// would (the intent is data: [type, path, fn]).
+// would (the intent is data: [type, path, ref]).
 export function applyUpdate(
   intents: readonly unknown[],
   state: { offset: Vec2 },
 ): { offset: Vec2 } {
   const eff = intents[0] as readonly unknown[];
   expect(eff[0]).toBe("update");
-  return updatePath(state, eff[1] as Path, eff[2] as (old: unknown) => unknown) as {
+  return updatePath(state, eff[1] as Path, fnOf(eff[2], SV_REFS)) as {
     offset: Vec2;
   };
 }

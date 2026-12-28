@@ -65,12 +65,16 @@
   Today the effects before the throw stay applied, so this needs
   `make-effects-transactional`.
 
+- **D14 Events that share data share a node.** `onShared(data, refs)`
+  answers several input events with refs over one `with`, written once;
+  it behaves as `on` for each event. The textarea uses it: the todo view
+  is 7.9 kB of JSON against 15.4 kB with one `with` per event.
+
 ## Costs seen in the prototype
 
 - **Size.** The todo view reached 37 kB as JSON. Each textarea carries
-  its text and editing state five times, once per handler. First step:
-  one node with several event kinds sharing one `with`. Only if that is
-  not enough, let a ref name a state path instead of a value.
+  its text and editing state five times, once per handler. The shared node
+  of D14 is the first step. Only if that is not enough, let a ref name a state path instead of a value.
 - **Indirection.** Reading `slide({ $num, min, max })` means a jump to
   `slide`. The type of `with` keeps that jump checked.
 

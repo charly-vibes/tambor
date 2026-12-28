@@ -14,12 +14,14 @@
 import { expect, it } from "vitest";
 import fc from "fast-check";
 
-import { dragScrollf, momentumFrames } from "../src/components/scrollview/scrollview.ts";
+import { dragScrollf } from "../src/components/scrollview/gates.ts";
+import { momentumFrames } from "../src/components/scrollview/scrollview.ts";
+import { fnOf } from "../src/refs.ts";
 import { clampScalar } from "../src/components/scrollview/geometry.ts";
 import { on, rectangle, translate, type Elem, type Vec2 } from "../src/views/model.ts";
 import { dispatch } from "../src/events/dispatch.ts";
 import { mouseDown } from "../src/events/event.ts";
-import { OFFSET_PATH, applyUpdate, svView } from "./helpers/scrollview.ts";
+import { OFFSET_PATH, SV_REFS, applyUpdate, svView } from "./helpers/scrollview.ts";
 
 // p_clip — derives_from: components.scrollview.clip_events
 // generator: pointer outside the viewport over clipped content
@@ -31,9 +33,9 @@ it("p_clip: pointer outside the viewport over clipped content → no intents", (
   ];
   const view = svView({ viewport: [200, 200], body });
   // inside the viewport the content is routed normally
-  expect(dispatch(view, mouseDown([10, 10]))).toEqual([["near"]]);
+  expect(dispatch(view, mouseDown([10, 10]), undefined, SV_REFS)).toEqual([["near"]]);
   // outside the viewport the clipped content receives nothing
-  expect(dispatch(view, mouseDown([10, 350]))).toEqual([]);
+  expect(dispatch(view, mouseDown([10, 350]), undefined, SV_REFS)).toEqual([]);
   fc.assert(
     fc.property(
       fc
@@ -46,7 +48,7 @@ it("p_clip: pointer outside the viewport over clipped content → no intents", (
             !(x >= 200 && x < 207 && y >= 0 && y < 200),
         ),
       (pos) => {
-        expect(dispatch(view, mouseDown(pos))).toEqual([]);
+        expect(dispatch(view, mouseDown(pos), undefined, SV_REFS)).toEqual([]);
       },
     ),
   );
@@ -56,8 +58,8 @@ it("p_clip: pointer outside the viewport over clipped content → no intents", (
 // generator: touch drag of 30 px
 // predicate: offset changes by 30 within range
 it("p_touch_scroll: touch drag of 30 px → offset changes by 30 within range", () => {
-  const f = dragScrollf([50, 50], [500, 500], [200, 200], OFFSET_PATH);
-  const intents = f([0, 30]);
+  const f = fnOf(dragScrollf([500, 500], [200, 200], OFFSET_PATH), SV_REFS);
+  const intents = f([0, 30]) as readonly unknown[];
   expect(intents.length).toBe(1);
   expect(applyUpdate(intents, { offset: [50, 50] })).toEqual({ offset: [50, 80] });
   // generalized: the drag delta is applied within the range
@@ -66,8 +68,7 @@ it("p_touch_scroll: touch drag of 30 px → offset changes by 30 within range", 
       fc.tuple(fc.integer({ min: 0, max: 300 }), fc.integer({ min: 0, max: 300 })),
       fc.tuple(fc.integer({ min: -60, max: 60 }), fc.integer({ min: -60, max: 60 })),
       (offset, delta) => {
-        const g = dragScrollf(offset, [500, 500], [200, 200], OFFSET_PATH);
-        const applied = applyUpdate(g(delta), { offset });
+        const applied = applyUpdate(f(delta) as readonly unknown[], { offset });
         expect(applied).toEqual({
           offset: [
             clampScalar(offset[0] + delta[0], 300),

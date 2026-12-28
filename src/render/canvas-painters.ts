@@ -216,6 +216,7 @@ export const PAINTERS: Readonly<Record<string, CanvasPainter>> = {
   "button": paintButtonC,
   "checkbox": paintCheckboxC,
   "handler": paintChildrenOf,
+  "handlers": paintChildrenOf,
   "bubble": paintChildrenOf,
   "wrap": paintChildrenOf,
   "keyed": paintChildrenOf,

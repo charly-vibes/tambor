@@ -38,6 +38,7 @@ interface AnyNodeFields {
   readonly key?: string | number;
   readonly text?: string;
   readonly eventType?: string;
+  readonly handlers?: Readonly<Record<string, unknown>>;
   readonly onClick?: unknown;
   readonly drawables?: unknown;
 }
@@ -47,6 +48,8 @@ function eventsOf(node: AnyNodeFields): readonly string[] {
     case "handler":
     case "wrap":
       return [node.eventType!];
+    case "handlers":
+      return Object.keys(node.handlers!);
     case "button":
       /** a button's on-click fires on mouse-down (button_fires_on_down) */
       return node.onClick === undefined ? [] : ["mouse-down"];

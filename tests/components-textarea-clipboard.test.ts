@@ -95,7 +95,7 @@ it("p_state_split: text paths point into app state and cursor paths into extra",
   // touch the text)
   const m = harnessState("hello", {}, TEXT_PATH);
   const resM = send(m, mouseDown([7, 2]));
-  const updates = resM.intents.filter((i) => i[0] === "update");
+  const updates = resM.intents.filter((i) => i[0] === "set");
   expect(updates.length).toBeGreaterThan(0);
   for (const intent of updates) {
     const path = intent[1] as Path;
@@ -108,5 +108,5 @@ it("p_state_split: text paths point into app state and cursor paths into extra",
   // app-state text path
   const c = harnessState("hello", { cursor: 3, "select-cursor": 1 }, TEXT_PATH);
   const resC = send(c, clipboard("cut"));
-  expect(resC.intents[0]).toEqual(["update", TEXT_PATH, expect.any(Function)]);
+  expect(resC.intents[0]).toEqual(["set", TEXT_PATH, "hlo"]);
 });

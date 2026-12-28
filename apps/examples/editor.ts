@@ -28,7 +28,7 @@ import {
 } from "../../src/effects/dispatch.ts";
 import type { Intent } from "../../src/events/bubble.ts";
 import { applyTextareaIntents, initialTextareaExtra } from "../../src/components/textarea/edit.ts";
-import { textarea } from "../../src/components/textarea/textarea.ts";
+import { textarea, textareaRefs } from "../../src/components/textarea/textarea.ts";
 import { type Metrics } from "../../src/components/textarea/buffer.ts";
 import { currentLabelMeasure } from "../../src/label.ts";
 import type { Elem } from "../../src/views/model.ts";
@@ -139,6 +139,7 @@ export function createEditorApp(): App {
     view: spaFocusView(editorView),
     state: { text: SEED, "textarea-state": initialTextareaExtra() } as EditorState,
     handler: editorHandler(),
+    refs: [textareaRefs],
     backend: { containerSize: VIEWPORT },
   });
 }

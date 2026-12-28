@@ -12,10 +12,12 @@
 //   intents onto those transitions — split at the pretender 300-line
 //   seam, no cycle (intents imports transitions, never the reverse).
 
+import { textareaRefs } from "../../../src/components/textarea/textarea.ts";
 import { makeApp, defaultHandler, type App, type Handler, type HandlerContext } from "../../../src/effects/dispatch.ts";
 import { spaFocusView } from "../../../src/spa/focus.ts";
 import { VIEWPORT } from "../../../src/spa/viewport.ts";
 import { applyTextareaIntents } from "../../../src/components/textarea/edit.ts";
+import { sliderRefs } from "../../../src/components/numeric/slider.ts";
 import type { Intent } from "../../../src/events/bubble.ts";
 import {
   appendCell,
@@ -98,7 +100,7 @@ const MOVE_INTENTS = new Set(["backward-char", "forward-char", "previous-line", 
 const CONTROL_INTENTS = new Set(["run-applied", "mode", "chain-bump", "kill", "reset"]);
 
 // The non-launch effect families: cell content, notebook control, the
-// slider-move update path, then the model's default fallback.
+// slider-move set path, then the model's default fallback.
 function applyNonLaunch(
   s: NotebookState,
   effect: Intent,
@@ -110,7 +112,7 @@ function applyNonLaunch(
     return applyTextareaFamily(s, effect, hooks);
   }
   if (CONTROL_INTENTS.has(type)) return applyControl(s, effect, hooks);
-  if (type === "update" && isSliderNumPath(effect[1])) {
+  if (type === "set" && isSliderNumPath(effect[1])) {
     return applySliderMove(s, effect, ctx, hooks);
   }
   return defaultHandler(s, [effect], ctx) as NotebookState;
@@ -173,6 +175,7 @@ export function createNotebookApp(runner: NotebookRunner = makeNotebookRunner())
       notebookView(state as NotebookState, context as { focus?: unknown })),
     state: notebookState(),
     handler: notebookHandler(hooks),
+    refs: [sliderRefs, textareaRefs],
     backend: { containerSize: VIEWPORT },
   });
   hooks.current = {

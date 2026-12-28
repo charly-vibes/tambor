@@ -5,11 +5,13 @@
 //   each predicate here mirrors a Properties row (provenance:
 //   src/membrane/example/file_selector.clj, see TRACEABILITY.md).
 
+import { fnOf, refHost, type Ref } from "../src/refs.ts";
 import { expect, it } from "vitest";
 import fc from "fast-check";
 
 import {
   fileSelector,
+  fileSelectorRefs,
   itemRow,
   itemSelector,
   SELECTED_PATH,
@@ -152,6 +154,8 @@ function visibleRows(view: readonly Elem[]): readonly { name: string; checked: b
   return rows;
 }
 
+const HOST = refHost(fileSelectorRefs);
+
 const NAMES = ["a.txt", "B.md", "notes"];
 // The intercept generator's names include the tapped item b.
 const INTERCEPT_NAMES = ["a.txt", "b"];
@@ -195,7 +199,8 @@ it("p_row_default: the intent is update with the selected? path and not", () => 
   const [w, h] = bounds(row);
   const intents = dispatch(row, mouseDown([w / 2, h / 2]));
   expect(intents).toHaveLength(1);
-  const [type, path, fn] = intents[0] as [string, Path, (x: unknown) => unknown];
+  const [type, path, not] = intents[0] as [string, Path, Ref];
+  const fn = fnOf(not, HOST);
   expect(type).toBe("update");
   expect(path).toEqual(ROW_SELECTED);
   // logical not
@@ -210,7 +215,8 @@ it("p_row_default: the intent is update with the selected? path and not", () => 
       const [bw, bh] = bounds(r);
       const res = dispatch(r, mouseDown([bw / 2, bh / 2]));
       expect(res).toHaveLength(1);
-      const [t, p, f] = res[0] as [string, Path, (x: unknown) => unknown];
+      const [t, p, not] = res[0] as [string, Path, Ref];
+      const f = fnOf(not, HOST);
       expect(t).toBe("update");
       expect(p).toEqual(ROW_SELECTED);
       expect(f(selected)).toBe(!selected);
@@ -224,11 +230,8 @@ it("p_row_default: the intent is update with the selected? path and not", () => 
 it("p_intercept: tapping b yields add then remove, and the boolean path is never touched", () => {
   // selected set empty: tapping b adds b
   const empty = itemSelector(INTERCEPT_NAMES, { selected: new Set<string>(), $selected: SEL }) as readonly Elem[];
-  const [type, path, fn] = dispatch(empty, mouseDown(findPoint(empty, "b")))[0] as [
-    string,
-    Path,
-    (set: unknown) => unknown,
-  ];
+  const [type, path, add] = dispatch(empty, mouseDown(findPoint(empty, "b")))[0] as [string, Path, Ref];
+  const fn = fnOf(add, HOST);
   expect(type).toBe("update");
   expect(path).toEqual(SEL);
   expect(fn(new Set<string>())).toEqual(new Set(["b"]));
@@ -237,7 +240,8 @@ it("p_intercept: tapping b yields add then remove, and the boolean path is never
   const containing = itemSelector(INTERCEPT_NAMES, { selected: new Set(["b"]), $selected: SEL }) as readonly Elem[];
   const intents = dispatch(containing, mouseDown(findPoint(containing, "b")));
   expect(intents).toHaveLength(1);
-  const [type2, path2, fn2] = intents[0] as [string, Path, (set: unknown) => unknown];
+  const [type2, path2, remove] = intents[0] as [string, Path, Ref];
+  const fn2 = fnOf(remove, HOST);
   expect(type2).toBe("update");
   expect(path2).toEqual(SEL);
   expect(fn2(new Set(["b"]))).toEqual(new Set<string>());

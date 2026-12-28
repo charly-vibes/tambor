@@ -315,3 +315,36 @@ SHALL behave as before.
 
 - **WHEN** an event reaches a ref whose name the app did not register
 - **THEN** routing throws an error naming that ref
+
+### Requirement: Views can be checked and carried
+
+The library SHALL report, with its path, every place where a view holds
+a value that JSON would not preserve, except label measures, which the
+host lends. A view with no such place SHALL behave identically after a
+JSON round trip. A received view SHALL be limited to the refs and effects
+of the reader's allow list, when one is given, and a ref MAY check the
+data it receives.
+
+#### Scenario: every value JSON would change is named
+
+- **WHEN** a view holds a closure, a non-finite number, a class instance,
+  a symbol, a cycle or undefined outside a node position
+- **THEN** the check reports the path of each, and no label measure
+
+#### Scenario: portable apps reject closures
+
+- **WHEN** an app created with `portable: true` derives a view that holds
+  a closure
+- **THEN** it throws an error naming the closure's place in the view
+
+#### Scenario: a received view cannot exceed its allow list
+
+- **WHEN** a view is read with an allow list and names a ref or an effect
+  outside it
+- **THEN** reading fails and names what was refused
+
+#### Scenario: a ref checks the data it receives
+
+- **WHEN** a view is read whose ref declares a data check and carries
+  data the check refuses
+- **THEN** reading fails and names the ref

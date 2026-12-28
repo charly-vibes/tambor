@@ -25,7 +25,7 @@ import {
 import { verticalLayout } from "../../../src/views/layout.ts";
 import type { Path } from "../../../src/effects/paths.ts";
 import { makeApp, type App } from "../../../src/effects/dispatch.ts";
-import { textarea } from "../../../src/components/textarea/textarea.ts";
+import { textarea, textareaRefs } from "../../../src/components/textarea/textarea.ts";
 import {
   initialTextareaExtra,
   type TextareaExtra,
@@ -103,6 +103,7 @@ export function createForm200App(): App {
     /** the textarea's edit intents have no effect here: membrane
      * reports and skips them */
     profile: "membrane",
+    refs: [textareaRefs],
     backend: { containerSize: VIEWPORT },
   });
 }

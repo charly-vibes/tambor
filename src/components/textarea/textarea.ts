@@ -11,7 +11,8 @@
 //   effects (pointer_down_cursor), a pointer move with down-pos set
 //   stores mpos (drag_tracks), key-press maps the named keys and
 //   inserts any string while focused (key_map), and clipboard events
-//   copy, cut and paste while focused (clipboard rules).
+//   copy, cut and paste while focused (clipboard rules). The handlers are
+//   refs (textareaRefs) over one shared `with`, so the view is data.
 // Rationale: openspec/specs/components-textarea/spec.md is the design authority.
 //   Frame contract (tambor-8xq7): the frame wraps the TEXT box — it is
 //   sized from bounds([label(text)]), never from the cursor/selection
@@ -41,20 +42,22 @@
 //   focus deep-equals its text path (focus_by_path). Editing state is
 //   split: text and focus are app state; cursor, select-cursor,
 //   down-pos, mpos and last-click live in the textarea-state extra map
-//   (text_state_split), so the handlers close over the current extra
+//   (text_state_split), so the ref data holds the current extra
 //   map at render time and every edit they return is a data intent —
 //   raw updates against the extra paths, or named editing effects that
 //   carry their text and extra paths, all applied by
 //   applyTextareaIntents. indexForPosition is a backend service
 //   (backend.render.backend_contract) injected through the props; the
 //   `now` prop is the clock for the double-click detector
-//   (double_click_word). Clipboard encoding: a clipboard event whose
+//   (double_click_word), defaulting to the app's. Clipboard encoding: a clipboard event whose
 //   data is "copy"/"cut" triggers the copy/cut op; any other data
 //   string is a paste carrying its string (interim convention flagged
 //   to the corpus owner).
 
-import { onPairs, type Intent } from "../../events/bubble.ts";
-import { bounds, label, rectangle, translate, withColor, withStyle, type Color, type Elem, type Vec2 } from "../../views/model.ts";
+import type { Intent } from "../../events/bubble.ts";
+import { indexForPosition } from "../../render/backend.ts";
+import { defref, ref, type RefDef, type RefEnv, type RefMap } from "../../refs.ts";
+import { bounds, label, rectangle, onShared, translate, withColor, withStyle, type Color, type Elem, type Vec2 } from "../../views/model.ts";
 import type { Path } from "../../effects/paths.ts";
 import { samePath } from "../../effects/paths-core.ts";
 import { ambientColor } from "../../render/ambient-theme.ts";
@@ -93,8 +96,10 @@ export interface TextareaProps {
   readonly state: TextareaExtra;
   /** opaque font handle for indexForPosition */
   readonly font: unknown;
-  /** the backend service that turns a position into a character index */
-  readonly indexForPosition: (
+  /** the backend service that turns a position into a character index;
+   * omitted, the host's label measure hit-tests (which keeps the view
+   * portable) */
+  readonly indexForPosition?: (
     font: unknown,
     text: string,
     x: number,
@@ -102,12 +107,13 @@ export interface TextareaProps {
   ) => number;
   /** the variant; bordered is the default (border_default) */
   readonly variant?: TextareaVariant;
-  /** the clock for the double-click detector; defaults to Date.now() */
+  /** the clock for the double-click detector; defaults to the app's */
   readonly now?: number;
   /** the opt-in editing profile (design D1); defaults to "membrane" */
   readonly profile?: TextareaProfile;
-  /** the injected geometry for the buffer's goal-column moves (design D3) */
-  readonly metrics?: Metrics;
+  /** the injected geometry for the buffer's goal-column moves (design D3);
+   * a line height alone takes the widths from the host's label measure */
+  readonly metrics?: Metrics | Pick<Metrics, "lineHeight">;
   /**
    * the measure-driven overlay geometry (tambor-av7k): the cursor and
    * selection rects are placed by measure(line prefix) and
@@ -260,10 +266,71 @@ function textareaFrame(
     : [withStyle("stroke", withColor(ambientColor("border"), rectangle(bw + 10, bh + 4))), translate(padX, padY, body)];
 }
 
+/** What every textarea handler closes over, written once per textarea. */
+interface TextareaData {
+  readonly text: string;
+  readonly extra: TextareaExtra;
+  readonly textPath: Path;
+  readonly extraPath: Path;
+  readonly focused: boolean;
+  readonly profile: TextareaProfile;
+  /** the frame padding between the view and the text box */
+  readonly pad: Vec2;
+  /** the caller's own props, present only when passed */
+  readonly font?: unknown;
+  readonly indexForPosition?: TextareaProps["indexForPosition"];
+  readonly now?: number | undefined;
+  readonly metrics?: TextareaProps["metrics"];
+}
+
+function metricsOf(given: TextareaData["metrics"], env: RefEnv): Metrics {
+  if (given === undefined) return fixedMetrics;
+  if ("measure" in given) return given;
+  return { lineHeight: given.lineHeight, measure: (text) => env.measure(text)[0] };
+}
+
+function ctxOf(d: TextareaData, env: RefEnv): TextareaCtx {
+  return {
+    extra: d.extra,
+    t: d.text,
+    textPath: d.textPath,
+    extraPath: d.extraPath,
+    focused: d.focused,
+    profile: d.profile,
+    metrics: metricsOf(d.metrics, env),
+    now: () => d.now ?? env.now(),
+    u: (key, value): Intent => ["set", [...d.extraPath, ["keypath", key]], value],
+    toTextPos: (pos): Vec2 => [pos[0] - d.pad[0], pos[1] - d.pad[1]],
+    indexAt: (pos): number =>
+      d.indexForPosition?.(d.font, d.text, pos[0], pos[1]) ??
+      indexForPosition(env.measure, null, d.text, pos[0]),
+  };
+}
+
+/** One event's ref over the shared data. */
+function textareaRef(
+  event: string,
+  handle: (c: TextareaCtx, args: readonly unknown[]) => unknown,
+): RefDef<TextareaData> {
+  return defref(`textarea/${event}`, (d: TextareaData, env) => (...args: readonly unknown[]) =>
+    handle(ctxOf(d, env), args));
+}
+
+const REFS: Readonly<Record<string, RefDef<TextareaData>>> = {
+  "mouse-down": textareaRef("mouse-down", onMouseDown),
+  "mouse-move": textareaRef("mouse-move", onMouseMove),
+  "mouse-up": textareaRef("mouse-up", onMouseUp),
+  "key-press": textareaRef("key-press", (c, [key, mods]) => onKeyPress(c, key, mods)),
+  "clipboard": textareaRef("clipboard", onClipboard),
+};
+
+/** The names textarea views carry, for makeApp's refs. */
+export const textareaRefs: RefMap = Object.assign({}, ...Object.values(REFS).map((r) => r.refs));
+
+const HANDLERS = Object.fromEntries(Object.keys(REFS).map((event) => [event, ref(`textarea/${event}`)]));
+
 // The textarea component: the framed, handler-wrapped view.
 export function textarea(props: TextareaProps): Elem {
-  const focused = isFocused(props.focus, props.textPath);
-  const t = props.text ?? "";
   const padX = props.variant === "light" ? 0 : 5;
   const padY = props.variant === "light" ? 0 : 2;
 
@@ -271,27 +338,20 @@ export function textarea(props: TextareaProps): Elem {
   const { body, box: [bw, bh] } = buildBody(props);
   const frame = textareaFrame(props.variant, body, bw, bh, padX, padY);
 
-  const c: TextareaCtx = {
-    props,
+  const { font, indexForPosition: index, now, metrics } = props;
+  const data: TextareaData = {
+    text: props.text ?? "",
     extra: props.state,
-    t,
-    focused,
+    textPath: props.textPath,
+    extraPath: props.extraPath,
+    focused: isFocused(props.focus, props.textPath),
     profile: props.profile ?? DEFAULT_TEXTAREA_PROFILE,
-    metrics: props.metrics ?? fixedMetrics,
-    u: (key, value): Intent => [
-      "update",
-      [...props.extraPath, ["keypath", key]],
-      () => value,
-    ],
-    toTextPos: (pos): Vec2 => [pos[0] - padX, pos[1] - padY],
-    indexAt: (pos): number => props.indexForPosition(props.font, t, pos[0], pos[1]),
+    pad: [padX, padY],
+    ...(font != null && { font }),
+    ...(index !== undefined && { indexForPosition: index }),
+    ...(now !== undefined && { now }),
+    ...(metrics !== undefined && { metrics }),
   };
 
-  return onPairs([
-    ["mouse-down", (...args) => onMouseDown(c, args)],
-    ["mouse-move", (...args) => onMouseMove(c, args)],
-    ["mouse-up", (...args) => onMouseUp(c, args)],
-    ["key-press", (key, mods) => onKeyPress(c, key, mods)],
-    ["clipboard", (...args) => onClipboard(c, args)],
-  ], frame);
+  return onShared(data, HANDLERS, frame);
 }

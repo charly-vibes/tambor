@@ -19,6 +19,7 @@ import { dispatch as dispatchEvent } from "../src/events/dispatch.ts";
 import { mouseDown, mouseMoveGlobal, mouseUp, type TamborEvent } from "../src/events/event.ts";
 import {
   slider,
+  sliderRefs,
   fillWidth,
   mapValue,
   sliderLabel,
@@ -29,10 +30,12 @@ import {
   type Node,
   type Rectangle,
 } from "../src/views/model.ts";
+import { refHost } from "../src/refs.ts";
 import { nodeOrigins } from "./helpers/numeric-view.ts";
 
 const $NUM: Path = [["keypath", "num"]];
 const isLabel = (n: Node): n is Label => n.type === "label";
+const SLIDER_REFS = refHost(sliderRefs);
 
 // Apply a returned intent batch to an app state (the dispatcher's
 // builtin handler).
@@ -86,7 +89,7 @@ function sliderView(state: SliderState): Elem {
 // Dispatch event, apply the returned intents to the state, return the
 // new state — one step of the gesture loop (dispatch → apply → rerender).
 function step(state: SliderState, elem: Elem, event: TamborEvent): SliderState {
-  return applyEffects(state, dispatchEvent(elem, event)) as unknown as SliderState;
+  return applyEffects(state, dispatchEvent(elem, event, "strict", SLIDER_REFS)) as unknown as SliderState;
 }
 
 const isRect = (n: Node): n is Rectangle => n.type === "rectangle";
@@ -139,7 +142,7 @@ it("p_gesture: only the second updates", () => {
   let state = sliderState(5);
 
   // a move before any pointer down: no intents, num unchanged
-  expect(dispatchEvent(sliderView(state), mouseMoveGlobal([160, 5], { down: true }))).toEqual([]);
+  expect(dispatchEvent(sliderView(state), mouseMoveGlobal([160, 5], { down: true }), "strict", SLIDER_REFS)).toEqual([]);
   expect(state["slider-args"]["num"]).toBe(5);
 
   // the down updates (12, per the mapping) and arms the gesture
@@ -170,7 +173,7 @@ it("p_capture: updates continue until release", () => {
   expect(state["slider-args"]["num"]).toBe(7);
 
   // ...and moves stop updating after release
-  const intents = dispatchEvent(sliderView(state), mouseMoveGlobal([150, 5], { down: true }));
+  const intents = dispatchEvent(sliderView(state), mouseMoveGlobal([150, 5], { down: true }), "strict", SLIDER_REFS);
   expect(intents).toEqual([]);
   expect(state["slider-args"]["num"]).toBe(7);
 });

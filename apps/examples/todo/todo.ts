@@ -34,9 +34,10 @@ import {verticalLayout } from "../../../src/views/layout.ts";
 import type { Path, Pred } from "../../../src/effects/paths.ts";
 import type { EffectMap } from "../../../src/effects/dispatch.ts";
 import { wrapOn, type IntentList } from "../../../src/events/bubble.ts";
+import { defref, type RefMap } from "../../../src/refs.ts";
 import { textarea } from "../../../src/components/textarea/textarea.ts";
 import { initialTextareaExtra } from "../../../src/components/textarea/edit.ts";
-import { rowExtraPath, todoItem, toggle } from "./items.ts";
+import { negate, rowExtraPath, todoItem, toggle } from "./items.ts";
 
 export { deleteX, todoItem, toggle } from "./items.ts";
 
@@ -110,6 +111,28 @@ export function filterFn(name: string | undefined): Pred {
   }
 }
 
+/** The filter predicate of one filter name, for the rows' item paths. */
+export const shown = defref("todo/shown", (name: string | null) => filterFn(name ?? undefined));
+
+/** The Enter middleware: the new-todo textarea's newline is replaced by
+ * the Add Todo button's effects. */
+const enterAdds = defref(
+  "todo/enter-adds",
+  (adds: IntentList) => (defaultHandler: () => IntentList, key: unknown): IntentList => {
+    const inner = defaultHandler();
+    if (key !== "enter") return inner;
+    const intent = inner.find(
+      (candidate) => candidate[0] === "insert-newline" && pathEqual(candidate[1] as Path, NEXT_TEXT_PATH),
+    );
+    if (intent === undefined) return inner;
+    // enter_adds: the button's two effects replace the newline
+    return [...inner.filter((candidate) => candidate !== intent), ...adds];
+  },
+);
+
+/** The names todoApp's views carry; its textareas need textareaRefs too. */
+export const todoRefs: RefMap = { ...negate.refs, ...shown.refs, ...enterAdds.refs };
+
 // The delete X and the item/toggle vocabulary live in ./items.ts;
 // re-exported here (delete_x_geometry).
 
@@ -153,7 +176,7 @@ function pathEqual(a: Path, b: Path): boolean {
 // through to the textarea's default effects unchanged).
 export function todoApp(state: TodoState, context: { focus?: unknown } = {}): Elem {
   const focus = context.focus ?? null;
-  const btn = button("Add Todo", () => addTodoEffects(state));
+  const btn = button("Add Todo", addTodoEffects(state));
   // the textarea is translated by (10, 10) beside the button's right edge
   const ta = translate(bounds(btn)[0] + 10, 10, textarea({
     text: state["next-todo-text"],
@@ -162,37 +185,13 @@ export function todoApp(state: TodoState, context: { focus?: unknown } = {}): El
     focus,
     state: initialTextareaExtra(),
     font: null,
-    indexForPosition: () => 0,
     now: 0,
   }));
   const top: Elem = [btn, ta];
   const toggleRow = toggle(FILTER_OPTIONS, state["selected-filter"] ?? "all", FILTER_PATH);
   const list: Elem = todoList(todoRows(state));
   const body: Elem = verticalLayout([top, spacer(0, 10), toggleRow, spacer(0, 10), list]) ?? top;
-  return wrapOn(
-    [
-      [
-        "key-press",
-        (defaultHandler, key) => {
-          if (key !== "enter") return defaultHandler();
-          const inner = defaultHandler();
-          const intent = inner.find(
-            (candidate) =>
-              Array.isArray(candidate) &&
-              candidate[0] === "insert-newline" &&
-              pathEqual(candidate[1] as Path, NEXT_TEXT_PATH),
-          );
-          if (intent === undefined) return inner;
-          // enter_adds: the button's two effects replace the newline
-          return [
-            ...inner.filter((candidate) => candidate !== intent),
-            ...addTodoEffects(state),
-          ];
-        },
-      ],
-    ],
-    body,
-  );
+  return wrapOn([["key-press", enterAdds(addTodoEffects(state))]], body);
 }
 // The todo-list: a vertical layout with a spacer of height 5
 // interposed between rows, so row offsets differ by row height plus 5
@@ -216,7 +215,9 @@ export function todoList(rows: readonly Elem[], gap = 1): readonly Elem[] | null
 // the visible index, so edits reach the matching original element
 // (filtered_paths_original).
 export function todoRows(state: TodoState, $todos: Path = TODOS_PATH): readonly Elem[] {
-  const pred = filterFn(state["selected-filter"]);
+  const name = state["selected-filter"] ?? null;
+  const pred = filterFn(name ?? undefined);
+  const filtered = ["filter", shown(name)] as const;
   return state.todos
     .map((todo, i) => ({ todo, i }))
     .filter(({ todo }) => pred(todo))
@@ -225,6 +226,6 @@ export function todoRows(state: TodoState, $todos: Path = TODOS_PATH): readonly 
       // filter then seq-nth(j): the filter navigator's sub-sequence is
       // the matching elements, so seq-nth(j) reaches the j-th visible
       // item at its original position
-      todoItem(todo, [...$todos, ["filter", pred], ["seq-nth", visible]], rowExtraPath(visible)),
+      todoItem(todo, [...$todos, filtered, ["seq-nth", visible]], rowExtraPath(visible)),
     );
 }

@@ -36,6 +36,8 @@ export interface HeadlessAppOptions {
   effects?: EffectMap | readonly EffectMap[];
   /** the app's refs, passed through to make-app */
   refs?: Refs;
+  /** passed through to make-app: refuse a view JSON would change */
+  portable?: boolean;
   /** how unknown types, path misses and late dispatches fail; "strict" by default */
   profile?: Profile;
   /** raw mode: a routed event repaints even when it yields no intents */
@@ -58,6 +60,7 @@ export function makeHeadlessApp(options: HeadlessAppOptions): HeadlessApp {
     ...(options.cell !== undefined ? { cell: options.cell } : {}),
     effects: options.effects,
     refs: options.refs,
+    portable: options.portable,
     profile: options.profile,
   });
 

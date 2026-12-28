@@ -20,7 +20,8 @@
 //   Row colors are not decided here: row.look says which token each
 //   state uses, rowLook looks it up, and the ambient role resolves it at
 //   render time (add-demo-visual-polish D6, add-component-looks). The
-//   exported fills name the light tokens the corpus pins.
+//   exported fills name the light tokens the corpus pins. A hovered
+//   row's leave handler is the select/row-leave ref of selectListRefs.
 
 import { defineComponent, type Props } from "../../model/component.ts";
 import type { Path } from "../../effects/paths.ts";
@@ -42,6 +43,7 @@ import {
 import type { Options } from "./types.ts";
 import { hoverFlag, hoverKey } from "./hover.ts";
 import { rowLook, type RowState } from "./row-look_generated.ts";
+import { defref, type RefMap } from "../../refs.ts";
 
 // row_visuals colors in the light scheme, pinned by the corpus. The
 // drawn colors come from rowLook through the ambient theme.
@@ -56,6 +58,19 @@ export const ROW_PAD_X = 24;
 export const ROW_PAD_Y = 4;
 export const BOX_PAD_Y = 8;
 export const BOX_RADIUS = 4;
+
+/** A global move outside the hovered row clears its flag (the bounds
+ * check is inclusive at the upper edge). */
+const rowLeave = defref(
+  "select/row-leave",
+  (d: { readonly hoverPath: Path; readonly w: number; readonly h: number }) =>
+    (pos: Vec2): readonly unknown[] =>
+      pos[0] < 0 || pos[0] > d.w || pos[1] < 0 || pos[1] > d.h
+        ? [["set", d.hoverPath, false]]
+        : [],
+);
+
+export const selectListRefs: RefMap = rowLeave.refs;
 
 // row_visuals: the row's fill and label for its state. The background and
 // foreground tokens are the shell's own colors, so they draw nothing
@@ -108,17 +123,9 @@ export const dropdownList = defineComponent(
 
       // hover shapes from components.hover: entering sets the flag true
       // on a mouse-move over the body, leaving sets it false on a
-      // global mouse-move outside the row (the bounds check is
-      // inclusive at the upper edge)
-      const moveIn = hovered ? () => null : (): readonly unknown[] => [["set", hoverPath, true]];
-      const moveGlobal = (pos: unknown): readonly unknown[] | null => {
-        const [x, yy] = (pos ?? [0, 0]) as Vec2;
-        if (!hovered) return null;
-        if (x < 0 || x > rowWidth || yy < 0 || yy > rowHeight) {
-          return [["set", hoverPath, false]];
-        }
-        return null;
-      };
+      // global mouse-move outside the row
+      const moveIn = hovered ? [] : [["set", hoverPath, true]];
+      const moveGlobal = hovered ? rowLeave({ hoverPath, w: rowWidth, h: rowHeight }) : [];
 
       rows.push(
         translate(
@@ -126,7 +133,7 @@ export const dropdownList = defineComponent(
           y,
           on(
             "mouse-down",
-            () => [["select", $selected, value]],
+            [["select", $selected, value]],
             on("mouse-move", moveIn, on("mouse-move-global", moveGlobal, visuals)),
           ),
         ),

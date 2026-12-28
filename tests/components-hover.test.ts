@@ -14,7 +14,15 @@
 import { expect, it } from "vitest";
 import fc from "fast-check";
 
-import { onHover, onMouseOut, button, checkbox, hoverEffects } from "../src/components/hover/hover.ts";
+import {
+  onHover,
+  onMouseOut,
+  button,
+  checkbox,
+  hoverEffects,
+  hoverRefs,
+} from "../src/components/hover/hover.ts";
+import { refHost } from "../src/refs.ts";
 import {
   bounds,
   checkbox as uiCheckbox,
@@ -44,6 +52,7 @@ import { makeHeadlessApp, type HeadlessApp } from "../src/app/app.ts";
 // call falls back to the root ::extra entries when no callsite binds
 // one (component.model implicit_extra_context).
 const ROOT_EXTRA: Path = [["keypath", "::extra"]];
+const HOVER_REFS = refHost(hoverRefs);
 
 interface HoverWired {
   readonly app: HeadlessApp;
@@ -65,6 +74,7 @@ function hoverWired(
   const state = hovered ? setPath({}, $hover.slice(0, -1), { "hover?": true }) : {};
   const app = makeHeadlessApp({
     profile: "membrane",
+    refs: hoverRefs,
     view: (s) => {
       const root = (s ?? {}) as Record<string, unknown>;
       const callsite: CallSite = {
@@ -143,7 +153,7 @@ it("p_enter: the effect sets hover? to true", () => {
       // app state, and each case starts unhovered
       const { app } = hoverWired((callsite) => onHover(body, { callsite }));
       // a mouse-move over the body: the effect sets hover? to true
-      expect(dispatch(viewOf(app), mouseMove([x, y]))).toEqual([["set", $hover, true]]);
+      expect(dispatch(viewOf(app), mouseMove([x, y]), "strict", HOVER_REFS)).toEqual([["set", $hover, true]]);
       // routed through the app it edits the hover? scratch through the
       // path, so the state reads true afterwards
       app.send(mouseMove([x, y]));
@@ -169,7 +179,7 @@ it("p_leave: each adds set hover? false to the child intents", () => {
   // global moves at -1 (x < 0), 41 (x > w = 40) and 21 (y > h = 20):
   // each adds set hover? false to the child intents
   for (const pos of [[-1, 10], [41, 10], [10, 21]] as const) {
-    expect(dispatch(viewOf(app), mouseMoveGlobal([...pos] as Vec2))).toEqual([
+    expect(dispatch(viewOf(app), mouseMoveGlobal([...pos] as Vec2), "strict", HOVER_REFS)).toEqual([
       ["child-saw-move"],
       ["set", $hover, false],
     ]);
@@ -177,11 +187,11 @@ it("p_leave: each adds set hover? false to the child intents", () => {
   // the guard: when hover? is false a global move outside returns only
   // the child intents — no hover effect
   const { app: plain } = hoverWired(make, false);
-  expect(dispatch(viewOf(plain), mouseMoveGlobal([-1, 10]))).toEqual([["child-saw-move"]]);
+  expect(dispatch(viewOf(plain), mouseMoveGlobal([-1, 10]), "strict", HOVER_REFS)).toEqual([["child-saw-move"]]);
   // the leave bound check is inclusive at the upper edge (x > w, not
   // >=): x == w and y == h are inside, so they stay
-  expect(dispatch(viewOf(app), mouseMoveGlobal([40, 10]))).toEqual([["child-saw-move"]]);
-  expect(dispatch(viewOf(app), mouseMoveGlobal([10, 20]))).toEqual([["child-saw-move"]]);
+  expect(dispatch(viewOf(app), mouseMoveGlobal([40, 10]), "strict", HOVER_REFS)).toEqual([["child-saw-move"]]);
+  expect(dispatch(viewOf(app), mouseMoveGlobal([10, 20]), "strict", HOVER_REFS)).toEqual([["child-saw-move"]]);
 });
 
 // p_stay — derives_from: components.hover.hover_stays_inside
@@ -192,7 +202,7 @@ it("p_stay: no hover effect is returned", () => {
   const { app, $hover } = hoverWired((callsite) => onHover(body, { callsite }), true);
   // a global move inside the box returns only the child intents: the
   // exact list carries no hover effect
-  expect(dispatch(viewOf(app), mouseMoveGlobal([10, 10]))).toEqual([["child-saw-move"]]);
+  expect(dispatch(viewOf(app), mouseMoveGlobal([10, 10]), "strict", HOVER_REFS)).toEqual([["child-saw-move"]]);
   // and the hover? scratch is untouched
   expect(select(app.getState(), $hover)).toBe(true);
 });
@@ -212,14 +222,14 @@ it("p_mouse_out: callback intents follow the set false", () => {
   // on enter (hover? still false): set hover? true followed by the
   // child intents
   const { app, $hover } = hoverWired(make, false);
-  expect(dispatch(viewOf(app), mouseMove([10, 10]))).toEqual([
+  expect(dispatch(viewOf(app), mouseMove([10, 10]), "strict", HOVER_REFS)).toEqual([
     ["set", $hover, true],
     ["child-move"],
   ]);
   // on leave (hover? true from the scratch): the child intents, then
   // set hover? false, then the mouse-out callback intents
   const { app: hovered } = hoverWired(make, true);
-  expect(dispatch(viewOf(hovered), mouseMoveGlobal([-1, 10]))).toEqual([
+  expect(dispatch(viewOf(hovered), mouseMoveGlobal([-1, 10]), "strict", HOVER_REFS)).toEqual([
     ["child-saw-move"],
     ["set", $hover, false],
     ["mouse-out", "left"],
@@ -317,7 +327,7 @@ it("p_touch_hover: hover? is never set", () => {
       const { app, $hover } = hoverWired(make, false);
       // a touch move over the body returns nothing and hover? is never
       // set — the scratch entry stays absent
-      expect(dispatch(viewOf(app), mouseMove([x, y], { pointerType: "touch" }))).toEqual([]);
+      expect(dispatch(viewOf(app), mouseMove([x, y], { pointerType: "touch" }), "strict", HOVER_REFS)).toEqual([]);
       app.send(mouseMove([x, y], { pointerType: "touch" }));
       expect(select(app.getState(), $hover)).toBeUndefined();
     }),
@@ -325,13 +335,13 @@ it("p_touch_hover: hover? is never set", () => {
   // hovered: a touch global move outside the box returns only the
   // child intents and hover? stays true
   const { app, $hover } = hoverWired(make, true);
-  expect(dispatch(viewOf(app), mouseMoveGlobal([41, 10], { pointerType: "touch" }))).toEqual([
+  expect(dispatch(viewOf(app), mouseMoveGlobal([41, 10], { pointerType: "touch" }), "strict", HOVER_REFS)).toEqual([
     ["child-saw-move"],
   ]);
   app.send(mouseMoveGlobal([41, 10], { pointerType: "touch" }));
   expect(select(app.getState(), $hover)).toBe(true);
   // pen is not mouse either (touch_no_hover names pointerType mouse)
-  expect(dispatch(viewOf(app), mouseMoveGlobal([41, 10], { pointerType: "pen" }))).toEqual([
+  expect(dispatch(viewOf(app), mouseMoveGlobal([41, 10], { pointerType: "pen" }), "strict", HOVER_REFS)).toEqual([
     ["child-saw-move"],
   ]);
 });

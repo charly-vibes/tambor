@@ -15,7 +15,25 @@ traces_to = "[[event.model]]"
 [[constraints]]
 id = "coords_translated"
 kind = "invariant"
-expr = "descending through Translate(x, y) subtracts x and y from the event position"
+expr = "descending through a transform wrapper maps the event position into the child frame: Translate(x, y) subtracts x and y, Scale(sx, sy) divides by the factors and Rotate(theta) rotates back by theta about the wrapper origin"
+traces_to = "[[event.model]]"
+
+[[constraints]]
+id = "keyed_transparent"
+kind = "invariant"
+expr = "a keyed wrapper delivers every event as its inner node does and the key carries no event semantics"
+traces_to = "[[event.model]]"
+
+[[constraints]]
+id = "scissor_clips_pointer"
+kind = "invariant"
+expr = "a scissor wrapper yields nothing for a mouse-down, mouse-up, mouse-move, scroll or drop outside its half-open rect and forwards key, clipboard and global events unchanged"
+traces_to = "[[event.model]]"
+
+[[constraints]]
+id = "router_exhaustive"
+kind = "invariant"
+expr = "the wire table and the leaf set type-check against the closed node union, and a tag outside the union throws under strict naming the tag and is logged and skipped under membrane"
 traces_to = "[[event.model]]"
 
 [[constraints]]
@@ -93,5 +111,5 @@ traces_to = "[[event.model]]"
 [[constraints]]
 id = "pointer_group_index"
 kind = "invariant"
-expr = "for a group with at least 64 children a pointer delivery consults a bounds index over the children — cached on the group's identity — and tries the containing candidates in original-position order until one responds, byte-identically to the reverse linear walk; groups below the threshold and groups whose subtree contains a bubble or wrap node keep the reverse linear walk"
+expr = "for a group with at least 64 children a pointer delivery consults a bounds index over the children — cached on the group's identity — and tries the containing candidates in original-position order until one responds, byte-identically to the reverse linear walk; groups below the threshold and groups whose subtree contains a bubble, wrap, scale or rotate node or a tag outside the node union keep the reverse linear walk"
 traces_to = "[[event.model]]"

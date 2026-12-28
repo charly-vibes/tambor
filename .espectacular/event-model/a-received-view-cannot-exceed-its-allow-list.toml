@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "reading fails and names what was refused"
+falsifiability_class = "safety"
+id = "a-received-view-cannot-exceed-its-allow-list"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=a.received.view.cannot.exceed.its.allow.list"

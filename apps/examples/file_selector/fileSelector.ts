@@ -41,12 +41,12 @@ import { select } from "../../../src/effects/paths.ts";
 import { makeApp, type Effect } from "../../../src/effects/dispatch.ts";
 import { dispatch as dispatchEvent } from "../../../src/events/dispatch.ts";
 import type { TamborEvent } from "../../../src/events/event.ts";
-import type { IntentList } from "../../../src/events/bubble.ts";
-import { textarea } from "../../../src/components/textarea/textarea.ts";
+import { defref, type RefMap } from "../../../src/refs.ts";
+import { textarea, textareaRefs } from "../../../src/components/textarea/textarea.ts";
 import { initialTextareaExtra, type TextareaExtra } from "../../../src/components/textarea/edit.ts";
 
 // Logical not — the row's built-in update function (row_default_toggle).
-const not = (old: unknown): unknown => !old;
+const not = defref("file-selector/not", () => (old: unknown): unknown => !old);
 
 // The state paths of the runner: the selected set and the filter text.
 export const SELECTED_PATH: Path = [["keypath", "selected"]];
@@ -66,11 +66,7 @@ export function itemRow(
     spacer(5, 0),
     label(itemName),
   ])!;
-  return on(
-    "mouse-down",
-    () => [["update", $selected, not]] as IntentList,
-    layout,
-  );
+  return on("mouse-down", [["update", $selected, not()]], layout);
 }
 
 // The props of an item selector; every prop is optional and defaults
@@ -88,17 +84,14 @@ export interface ItemSelectorProps {
 
 // The toggle function of one item name: removes the name from the set
 // if present and adds it otherwise (set_intercept).
-function toggleSelected(itemName: string): (selected: unknown) => ReadonlySet<string> {
-  return (selected) => {
-    const next = new Set(selected as ReadonlySet<string>);
-    if (next.has(itemName)) {
-      next.delete(itemName);
-    } else {
-      next.add(itemName);
-    }
-    return next;
-  };
-}
+const toggleSelected = defref("file-selector/toggle", (itemName: string) => (selected: unknown) => {
+  const next = new Set(selected as ReadonlySet<string>);
+  if (!next.delete(itemName)) next.add(itemName);
+  return next;
+});
+
+/** The names itemSelector's views carry; its textarea needs textareaRefs too. */
+export const fileSelectorRefs: RefMap = { ...not.refs, ...toggleSelected.refs };
 
 // The item selector: a textarea bound to the filter above the
 // case-insensitively matching rows. Each row is wrapped in an on-update
@@ -125,7 +118,6 @@ export function itemSelector(
     focus: null,
     state: initialTextareaExtra() as TextareaExtra,
     font: null,
-    indexForPosition: () => 0,
     now: 0,
   }) as Elem;
 
@@ -134,9 +126,7 @@ export function itemSelector(
     .map((itemName) =>
       on(
         "update",
-        (..._args: readonly unknown[]): IntentList => [
-          ["update", $selected, toggleSelected(itemName)],
-        ],
+        [["update", $selected, toggleSelected(itemName)]],
         itemRow(itemName, selected.has(itemName), [["keypath", "selected?"]]),
       ),
     );
@@ -166,6 +156,7 @@ export interface FileSelectorSession {
 // selection from the state, as file-selector does (result_is_state).
 export function fileSelector(itemNames: readonly string[]): FileSelectorSession {
   const app = makeApp({
+    refs: [fileSelectorRefs, textareaRefs],
     /** the textarea's edit intents have no effect here: membrane
      * reports and skips them */
     profile: "membrane",
@@ -187,7 +178,7 @@ export function fileSelector(itemNames: readonly string[]): FileSelectorSession 
 
   return {
     send: (event) => {
-      const intents = dispatchEvent(app.view(), event);
+      const intents = dispatchEvent(app.view(), event, "strict", app.refs);
       if (intents.length > 0) app.dispatch(intents);
     },
     render: () => app.view(),

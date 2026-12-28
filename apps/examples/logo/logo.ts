@@ -49,9 +49,10 @@ import {
   type Elem,
 } from "../../../src/views/model.ts";
 import { verticalLayout } from "../../../src/views/layout.ts";
-import { slider } from "../../../src/components/numeric/slider.ts";
+import { slider, sliderRefs } from "../../../src/components/numeric/slider.ts";
+import { refHost } from "../../../src/refs.ts";
 import { call, render } from "../../../src/model/component.ts";
-import { textarea } from "../../../src/components/textarea/textarea.ts";
+import { textarea, textareaRefs } from "../../../src/components/textarea/textarea.ts";
 import { initialTextareaExtra } from "../../../src/components/textarea/edit.ts";
 import {
   derive,
@@ -167,6 +168,7 @@ export function createLogoApp(): App {
     dispatch: (batch) => void opsApp.dispatch(batch),
     getState: () => opsApp.getState(),
     profile: "strict",
+    refs: refHost([sliderRefs, textareaRefs]),
     // the demo's own lane store (ops-app is the interop seam, not an
     // effects.makeApp, so it carries no lane of its own)
     getLane: (): LaneStore => lane,

@@ -25,7 +25,9 @@ import {
   initialTextareaExtra,
   type TextareaExtra,
 } from "../../src/components/textarea/edit.ts";
-import { textarea, type TextareaProps } from "../../src/components/textarea/textarea.ts";
+import { textarea, textareaRefs, type TextareaProps } from "../../src/components/textarea/textarea.ts";
+import type { Metrics } from "../../src/components/textarea/buffer.ts";
+import { refHost } from "../../src/refs.ts";
 import type { Path } from "../../src/effects/paths.ts";
 import type { IntentList } from "../../src/events/bubble.ts";
 import { dispatch } from "../../src/events/dispatch.ts";
@@ -43,6 +45,8 @@ export const EXTRA_PATH: Path = [["keypath", "textarea-state"]];
 export const FONT = { family: "test" };
 export const stubIndex = (_font: unknown, text: string, x: number, _y: number): number =>
   Math.max(0, Math.min(text.length, Math.round(x)));
+
+export const HOST = refHost(textareaRefs);
 
 export type HarnessState = {
   text: string | null;
@@ -82,7 +86,7 @@ export function render(state: HarnessState, overrides: PropsOverrides = {}) {
 // intents (request-focus, clipboard effects) come back separately.
 export function send(state: HarnessState, event: TamborEvent, overrides: PropsOverrides = {}) {
   const tree = render(state, overrides);
-  const intents: IntentList = dispatch(tree, event);
-  const applied = applyTextareaIntents(state, intents, { profile: overrides.profile, metrics: overrides.metrics });
+  const intents: IntentList = dispatch(tree, event, "strict", HOST);
+  const applied = applyTextareaIntents(state, intents, { profile: overrides.profile, metrics: overrides.metrics as Metrics | undefined, refs: HOST });
   return { tree, intents, state: applied.state, external: applied.external };
 }

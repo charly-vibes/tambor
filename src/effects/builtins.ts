@@ -2,8 +2,8 @@
  * Purpose: effect.dispatch — the builtin effects and the default state
  *   handler (split out of effects/dispatch.ts).
  * Responsibilities: apply update/set/get/delete and
- *   clipboard-copy/clipboard-cut; say which types are builtin; report
- *   through tap. The profile on the handler context decides the quirks:
+ *   clipboard-copy/clipboard-cut; report through tap. The profile on the
+ *   handler context decides the quirks:
  *   "membrane" reports and skips an unknown type and keeps silent path
  *   semantics, anything else (strict, the default) throws on both.
  * Rationale: openspec/specs/effect-dispatch/spec.md is the design
@@ -20,22 +20,6 @@ import type { Effect, HandlerContext } from "./dispatch.ts";
 /** tap> — a skipped or ignored effect is reported. */
 export function tap(value: unknown): void {
   console.log(value);
-}
-
-/** The types the dispatcher applies itself (the lane builtin included). */
-export function isBuiltin(type: unknown): boolean {
-  switch (type) {
-    case "set":
-    case "update":
-    case "delete":
-    case "get":
-    case "lane":
-    case "clipboard-copy":
-    case "clipboard-cut":
-      return true;
-    default:
-      return false;
-  }
 }
 
 function write(state: unknown, path: Path, leaf: Leaf, ctx: HandlerContext, removing?: boolean): unknown {

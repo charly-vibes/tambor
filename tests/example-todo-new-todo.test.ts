@@ -27,7 +27,7 @@ import {
   todoState,
 } from "../apps/examples/todo/todo.ts";
 import { findNode } from "./helpers/scan.ts";
-import { viewBody } from "./helpers/todo.ts";
+import { viewBody, HOST } from "./helpers/todo.ts";
 
 // p_enter — derives_from: example.todo.enter_adds
 // generator: focused new-todo textarea and the enter key —
@@ -37,7 +37,7 @@ it("p_enter: effects equal those of the button", () => {
   const state = { ...todoState(), "next-todo-text": "hello" };
   const view = todoApp(state, { focus: NEXT_TEXT_PATH });
   const btn = findNode(view, (f) => f.node.type === "button")!.node as ButtonNode;
-  expect(dispatch(view, keyPress("enter"))).toEqual(fnOf(btn.onClick)());
+  expect(dispatch(view, keyPress("enter"), "strict", HOST)).toEqual(fnOf(btn.onClick)());
 
   // Generalized property: for every drafted text, the focused enter key
   // returns exactly the button's effects.
@@ -46,7 +46,7 @@ it("p_enter: effects equal those of the button", () => {
       const s = { ...todoState(), "next-todo-text": text };
       const v = todoApp(s, { focus: NEXT_TEXT_PATH });
       const b = findNode(v, (f) => f.node.type === "button")!.node as ButtonNode;
-      expect(dispatch(v, keyPress("enter"))).toEqual(fnOf(b.onClick)());
+      expect(dispatch(v, keyPress("enter"), "strict", HOST)).toEqual(fnOf(b.onClick)());
     }),
   );
 });
@@ -56,14 +56,14 @@ it("p_enter: effects equal those of the button", () => {
 it("p_enter_unfocused: no effects", () => {
   // The spec's example value must hold verbatim: no focus in context.
   const view = todoApp(todoState(), {});
-  expect(dispatch(view, keyPress("enter"))).toEqual([]);
+  expect(dispatch(view, keyPress("enter"), "strict", HOST)).toEqual([]);
 
   // Generalized property: with no focus, enter never has effects,
   // whatever is drafted.
   fc.assert(
     fc.property(fc.string({ maxLength: 20 }), (text) => {
       const v = todoApp({ ...todoState(), "next-todo-text": text }, {});
-      expect(dispatch(v, keyPress("enter"))).toEqual([]);
+      expect(dispatch(v, keyPress("enter"), "strict", HOST)).toEqual([]);
     }),
   );
 });
@@ -74,7 +74,7 @@ it("p_enter_unfocused: no effects", () => {
 it("p_other_keys: the textarea default insert-text effect is returned", () => {
   // The spec's example value must hold verbatim: focused and the key x.
   const view = todoApp(todoState(), { focus: NEXT_TEXT_PATH });
-  expect(dispatch(view, keyPress("x"))).toEqual([
+  expect(dispatch(view, keyPress("x"), "strict", HOST)).toEqual([
     ["insert-text", "x", NEXT_TEXT_PATH, NEW_TODO_EXTRA_PATH],
   ]);
 
@@ -84,7 +84,7 @@ it("p_other_keys: the textarea default insert-text effect is returned", () => {
   fc.assert(
     fc.property(fc.constantFrom("a", "9", " ", "-", "z"), (key) => {
       const v = todoApp(todoState(), { focus: NEXT_TEXT_PATH });
-      expect(dispatch(v, keyPress(key))).toEqual([
+      expect(dispatch(v, keyPress(key), "strict", HOST)).toEqual([
         ["insert-text", key, NEXT_TEXT_PATH, NEW_TODO_EXTRA_PATH],
       ]);
     }),

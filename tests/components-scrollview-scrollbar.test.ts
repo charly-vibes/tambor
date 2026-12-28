@@ -16,14 +16,14 @@
 import { expect, it } from "vitest";
 import fc from "fast-check";
 
-import { barScrollf, scrollbarRefs, thumbRange } from "../src/components/scrollview/scrollbar.ts";
-import { fnOf, refHost } from "../src/refs.ts";
+import { barScrollf, thumbRange } from "../src/components/scrollview/scrollbar.ts";
+import { fnOf } from "../src/refs.ts";
 import { clampScalar, div0, scrollMax } from "../src/components/scrollview/geometry.ts";
 import { rectangle, type Elem, type HandlerNode, type RoundedRectangle, type TranslateNode, type Vec2 } from "../src/views/model.ts";
 import { dispatch } from "../src/events/dispatch.ts";
 import { mouseDown } from "../src/events/event.ts";
 import { setPath, type Path } from "../src/effects/paths.ts";
-import { OFFSET_PATH, isNode, svCall, svView, walk } from "./helpers/scrollview.ts";
+import { OFFSET_PATH, SV_REFS, isNode, svCall, svView, walk } from "./helpers/scrollview.ts";
 
 // The scrollbars of a view: a mouse-down handler node behind a
 // translate, carrying a 7-thick track rectangle. The axis follows the
@@ -131,10 +131,10 @@ it("p_bar_drag: press then delta → the function returns the set offset effect"
   const body = rectangle(50, 500);
   const view = svView({ viewport, body });
   // press on the vertical bar (x = 200..207): local track y = 100
-  const intents = dispatch(view, mouseDown([203, 100]));
+  const intents = dispatch(view, mouseDown([203, 100]), undefined, SV_REFS);
   expect(intents.length).toBe(1);
   expect(intents[0]![0]).toBe("start-scroll");
-  const scrollf = fnOf(intents[0]![1], refHost(scrollbarRefs)) as (delta: Vec2) => readonly unknown[];
+  const scrollf = fnOf(intents[0]![1], SV_REFS) as (delta: Vec2) => readonly unknown[];
   // the drag maps the pointer delta to the set offset effect:
   // offset = clamp(div0(position, viewport) * max)
   const expectedPath = svCall({ viewport, body }).props["$offset"];

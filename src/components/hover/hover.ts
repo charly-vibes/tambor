@@ -7,7 +7,8 @@
 //   ui button carrying the hover flag, drawn with a light gray rounded
 //   fill behind its border while hovered; checkbox is a pointer-down
 //   toggle over the ui checkbox; hoverEffects holds the toggle effect,
-//   which updates its path with logical not.
+//   which updates its path with logical not. The wrapper's handlers are
+//   the hover/enter and hover/leave refs of hoverRefs.
 // Rationale: openspec/specs/components-hover/spec.md is the design authority.
 //   Entering sets hover? on a mouse-move over the body (hover_enter),
 //   returning set-true followed by the child intents (mouse_out_callback);
@@ -41,8 +42,8 @@ import {
   type Handler,
   type Vec2,
 } from "../../views/model.ts";
-import { dispatch } from "../../events/dispatch.ts";
-import { mouseMove, type TamborEvent } from "../../events/event.ts";
+import type { TamborEvent } from "../../events/event.ts";
+import { defref, type RefEnv, type RefMap } from "../../refs.ts";
 import type { IntentList } from "../../events/bubble.ts";
 import type { EffectMap } from "../../effects/dispatch.ts";
 import type { Path } from "../../effects/paths.ts";
@@ -83,6 +84,38 @@ export function onMouseOut(
   return onHover(body, { ...opts, onMouseOut: onLeave });
 }
 
+/** Entering: the child intents under the same move, preceded by the
+ * set-true effect while not yet hovered (hover_enter,
+ * mouse_out_callback). */
+const enter = defref(
+  "hover/enter",
+  (d: { readonly $hover: Path; readonly hovered: boolean }, env: RefEnv) =>
+    (_pos: Vec2, event?: TamborEvent): IntentList => {
+      const child = env.inner() as IntentList;
+      if (d.hovered || !isMousePointer(event)) return child;
+      return ([["set", d.$hover, true]] as IntentList).concat(child);
+    },
+);
+
+interface Box {
+  readonly $hover: Path;
+  readonly w: number;
+  readonly h: number;
+}
+
+/** Leaving: a global mouse-move outside the bounds — x < 0, x > w,
+ * y < 0 or y > h, inclusive at the upper edge (x > w, not >=)
+ * (hover_leave). Inside the box only the child intents flow
+ * (hover_stays_inside). */
+function left(d: Box, pos: Vec2, event?: TamborEvent): IntentList {
+  const outside = pos[0] < 0 || pos[0] > d.w || pos[1] < 0 || pos[1] > d.h;
+  return outside && isMousePointer(event) ? [["set", d.$hover, false]] : [];
+}
+
+const leave = defref("hover/leave", (d: Box) => (pos: Vec2, event?: TamborEvent) => left(d, pos, event));
+
+export const hoverRefs: RefMap = { ...enter.refs, ...leave.refs };
+
 // The wrapper's view: an on-mouse-move node for entering (terminal, so
 // the handler collects the child intents itself) nested in an
 // on-mouse-move-global node for leaving, whose handler is appended
@@ -97,30 +130,18 @@ function hoverNodes(
   const bodyElem = body(props);
   const [w, h] = bounds(bodyElem);
 
-  // entering: a mouse-move over the body — when hover? is false the
-  // effect sets hover? to true, followed by the child intents
-  // (hover_enter, mouse_out_callback)
-  const enter = on("mouse-move", (pos: unknown, event: unknown) => {
-    // the child intents under the same move, preceded by the set-true
-    // effect while not yet hovered
-    const child = dispatch(bodyElem, mouseMove(pos as Vec2));
-    if (!isMousePointer(event)) return child;
-    return hovered ? child : ([["set", $hover, true]] as IntentList).concat(child);
-  }, bodyElem);
-
-  // leaving: a global mouse-move outside the bounds — x < 0, x > w,
-  // y < 0 or y > h, inclusive at the upper edge (x > w, not >=)
-  // (hover_leave). Inside the box only the child intents flow
-  // (hover_stays_inside); when hover? is false nothing is added.
-  return on("mouse-move-global", (pos: unknown, event: unknown) => {
-    const p = pos as Vec2;
-    const outside = p[0] < 0 || p[0] > w || p[1] < 0 || p[1] > h;
-    if (!hovered || !outside || !isMousePointer(event)) return [];
-    const intents: IntentList = ([["set", $hover, false]] as IntentList).concat(
-      onMouseOut ? onMouseOut() : [],
-    );
-    return intents;
-  }, enter);
+  const entering = on("mouse-move", enter({ $hover, hovered }), bodyElem);
+  // when hover? is false leaving adds nothing
+  if (!hovered) return on("mouse-move-global", [], entering);
+  const box: Box = { $hover, w, h };
+  if (onMouseOut === undefined) return on("mouse-move-global", leave(box), entering);
+  // a caller's mouse-out closure follows the set-false; that view holds
+  // the caller's function, so it is not portable
+  const withCallback = (...args: readonly unknown[]): IntentList => {
+    const out = left(box, args[0] as Vec2, args[1] as TamborEvent | undefined);
+    return out.length > 0 ? out.concat(onMouseOut()) : out;
+  };
+  return on("mouse-move-global", withCallback, entering);
 }
 
 // Hover effects are produced only for pointerType mouse
@@ -171,7 +192,7 @@ function buttonNode(text: string, hover: boolean, onClick?: Handler): ButtonNode
 // carrying its checked path (checkbox_toggle), drawn over the ui
 // checkbox which itself handles no events (checkbox_view_only).
 const checkboxComp = defineComponent("checkbox", [{ keys: ["checked"] }], (props) =>
-  on("mouse-down", () => [["toggle", props["$checked"] as Path]], uiCheckbox(props["checked"] as boolean)),
+  on("mouse-down", [["toggle", props["$checked"] as Path]], uiCheckbox(props["checked"] as boolean)),
 );
 
 export interface CheckboxProps {

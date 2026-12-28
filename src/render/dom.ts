@@ -376,6 +376,7 @@ const BUILDERS: Readonly<Record<string, DomPainter>> = {
   "with-style": buildWithStyle,
   "with-stroke-width": buildWrapperWithStrokeWidth,
   handler: buildChildrenOf,
+  handlers: buildChildrenOf,
   bubble: buildChildrenOf,
   wrap: buildChildrenOf,
   "text-selection": buildTextSelection,

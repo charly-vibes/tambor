@@ -35,6 +35,7 @@ import {
   type ButtonNode,
   type Elem,
   type HandlerNode,
+  type HandlersNode,
   type KeyedDraw,
   type Node,
   type TranslateNode,
@@ -43,6 +44,7 @@ import {
   type WithStrokeWidthNode,
   type WithStyleNode,
 } from "../views/model.ts";
+import { handlerFor } from "../views/nodes.ts";
 import { fnOf, type AnyFn, type RefHost } from "../refs.ts";
 import type { RotateNode, ScaleNode, ScissorNode } from "../views/transforms.ts";
 import { insideClip, intoFrame, type TransformNode } from "./frames.ts";
@@ -211,6 +213,7 @@ const WIRES: Readonly<Record<string, Wire>> = {
   // the checkbox draw (its only child) is traversed like any group
   "checkbox": (walk, elem, event) => dispatchGroup(walk, children(elem), event),
   "handler": (walk, elem, event) => dispatchHandler(walk, elem as HandlerNode, event),
+  "handlers": (walk, elem, event) => dispatchHandler(walk, handlerFor(elem as HandlersNode, event.type), event),
   "button": (walk, elem, event) => dispatchButton(walk, elem as ButtonNode, event),
   "bubble": wireBubble,
   "wrap": (walk, elem, event) => dispatchWrap(walk, elem as WrapNode, event),
@@ -374,6 +377,7 @@ function hasHandler(elem: Elem, kind: string): boolean {
   if (elem == null) return false;
   if (isGroup(elem)) return elem.some((child) => hasHandler(child, kind));
   if ((elem.type === "handler" || elem.type === "wrap") && elem.eventType === kind) return true;
+  if (elem.type === "handlers" && Object.hasOwn(elem.handlers, kind)) return true;
   if (elem.type === "translate") return hasHandler(elem.drawable, kind);
   return "drawables" in elem && elem.drawables.some((child) => hasHandler(child as Elem, kind));
 }

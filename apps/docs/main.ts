@@ -35,7 +35,8 @@ import {
 } from "../../src/effects/dispatch.ts";
 import type { Path } from "../../src/effects/paths.ts";
 import { call, render } from "../../src/model/component.ts";
-import { dropdown, selectEffects } from "../../src/components/select/dropdown.ts";
+import { dropdown, selectEffects, selectRefs } from "../../src/components/select/dropdown.ts";
+import { selectListRefs } from "../../src/components/select/list.ts";
 import type { Options } from "../../src/components/select/types.ts";
 import type { HostDoc, HostElement } from "../../src/interop/domhost.ts";
 import { button, label, withColor } from "../../src/views/nodes.ts";
@@ -56,6 +57,7 @@ import {
 } from "./content/generated/registry.ts";
 import { PAGE_DEMOS } from "./content/demos.ts";
 import { wireDocsEmbed } from "./embeds.ts";
+import { scrollbarRefs } from "../../src/components/scrollview/scrollbar.ts";
 import { showcaseShell, stackedShell } from "./layout.ts";
 
 export type DocsHandle = SpaHandle;
@@ -301,6 +303,7 @@ function createDocsApp(): App {
     backend: appBackend(),
     handler: docsHandler,
     effects: selectEffects,
+    refs: [selectRefs, selectListRefs, scrollbarRefs],
   });
   // Read the dispatch at call time: the mount wraps app.dispatch with
   // the async re-draw path (tambor-a45) only after this app is built,

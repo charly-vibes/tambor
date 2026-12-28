@@ -177,3 +177,39 @@ fn p_pointer_index_bubble() {
         "the synthesized intents are still delivered and the topmost hit child still wins"
     );
 }
+
+// id: p_keyed_transparent
+// generator: buttons bare and under one or nested keyed wrappers, hit and missed
+// predicate: each wrapped delivery returns the intent list of the bare node
+#[test]
+fn p_keyed_transparent() {
+    todo_predicate!("each wrapped delivery returns the intent list of the bare node");
+}
+
+// id: p_inverse_map
+// generator: handlers under scale and under a 90 degree rotate, alone and in a group of 70, probed inside and outside the transformed frame
+// predicate: a handler sees the position in its own frame, does not fire outside it, and the group delivers as the wrapper alone does
+#[test]
+fn p_inverse_map() {
+    todo_predicate!("a handler sees the position in its own frame, does not fire outside it, and the group delivers as the wrapper alone does");
+}
+
+// id: p_scissor_clip
+// generator: pointer, key and global events probed inside, on the edge of and outside a scissor rect
+// predicate: pointer events outside the half-open rect yield nothing and the others are delivered
+#[test]
+fn p_scissor_clip() {
+    todo_predicate!(
+        "pointer events outside the half-open rect yield nothing and the others are delivered"
+    );
+}
+
+// id: p_router_unknown
+// generator: a tag outside the union under each profile, bare, gated and among siblings
+// predicate: strict throws naming the tag and membrane logs it, skips it and delivers the siblings
+#[test]
+fn p_router_unknown() {
+    todo_predicate!(
+        "strict throws naming the tag and membrane logs it, skips it and delivers the siblings"
+    );
+}

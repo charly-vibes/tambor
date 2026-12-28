@@ -23,7 +23,7 @@ import {
   windowFor,
   windowSummary,
 } from "../src/components/virtual_list/index.ts";
-import { wheelIntents } from "../src/components/scrollview/scrollview.ts";
+import { wheelIntents } from "../src/components/scrollview/gates.ts";
 import { scrollMax } from "../src/components/scrollview/geometry.ts";
 import type { Vec2 } from "../src/views/model.ts";
 import {
@@ -31,6 +31,7 @@ import {
   intervalWindow,
   OFFSET_PATH,
 } from "./helpers/virtual_list.ts";
+import { applyUpdate } from "./helpers/scrollview.ts";
 
 // --- generators ---------------------------------------------------------
 
@@ -205,8 +206,7 @@ it("p_wheel: offset 0 and delta 50, offset at max and delta 50 → first updates
   const atMax: Vec2 = [0, 4700];
   const down = wheelIntents([0, 0], [0, 50], total, viewport, OFFSET_PATH);
   expect(down.length).toBe(1);
-  const moved = (down[0] as readonly unknown[])[2] as (old: unknown) => Vec2;
-  expect(moved([0, 0])).toEqual([0, 50]);
+  expect(applyUpdate(down, { offset: [0, 0] })).toEqual({ offset: [0, 50] });
   expect(wheelIntents(atMax, [0, 50], total, viewport, OFFSET_PATH)).toEqual([]);
 });
 

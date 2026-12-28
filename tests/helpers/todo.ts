@@ -12,16 +12,24 @@
 
 import fc from "fast-check";
 
+import { textareaRefs } from "../../src/components/textarea/textarea.ts";
+import { refHost } from "../../src/refs.ts";
+
 import type { Elem, Label, TranslateNode } from "../../src/views/model.ts";
 import type { Path } from "../../src/effects/paths.ts";
 import {
-  filterFn,
+  shown,
+  todoRefs,
   TODOS_PATH,
   todoState,
   type TodoItem,
   type TodoState,
 } from "../../apps/examples/todo/todo.ts";
 import { scanOf } from "./scan.ts";
+
+/** The refs a todo view needs, and the registry of one app over them. */
+export const TODO_REFS = [todoRefs, textareaRefs];
+export const HOST = refHost(TODO_REFS);
 
 // The example's todo item shape.
 export const arbTodoItem: fc.Arbitrary<TodoItem> = fc.record({
@@ -30,12 +38,12 @@ export const arbTodoItem: fc.Arbitrary<TodoItem> = fc.record({
 });
 
 // The example todo paths under the unfiltered (all) filter.
-export const $todo0: Path = [...TODOS_PATH, ["filter", filterFn("all")], ["seq-nth", 0]];
-export const $todo1: Path = [...TODOS_PATH, ["filter", filterFn("all")], ["seq-nth", 1]];
+export const $todo0: Path = [...TODOS_PATH, ["filter", shown("all")], ["seq-nth", 0]];
+export const $todo1: Path = [...TODOS_PATH, ["filter", shown("all")], ["seq-nth", 1]];
 
 // The unfiltered path of the visible todo at index i.
 export function todoPathOf(i: number): Path {
-  return [...TODOS_PATH, ["filter", filterFn("all")], ["seq-nth", i]];
+  return [...TODOS_PATH, ["filter", shown("all")], ["seq-nth", i]];
 }
 
 // The laid-out body under an app view: the Enter middleware wraps the

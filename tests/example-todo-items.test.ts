@@ -33,7 +33,7 @@ import { mouseDown } from "../src/events/event.ts";
 import type { Path } from "../src/effects/paths.ts";
 import { deleteX, todoItem, todoList, type TodoItem } from "../apps/examples/todo/todo.ts";
 import { findNode, scanOf } from "./helpers/scan.ts";
-import { $todo0, $todo1, arbTodoItem, todoPathOf } from "./helpers/todo.ts";
+import { $todo0, $todo1, arbTodoItem, todoPathOf, HOST } from "./helpers/todo.ts";
 
 // The last step of a path (what the binding ends in).
 function lastStep(path: Path): unknown {
@@ -93,7 +93,7 @@ it("p_item_layout: x offsets are increasing in the stated order and the checkbox
   // a 10 px spacer between the checkbox and the textarea
   const sp = (kids[2] as TranslateNode).drawable as SpacerNode;
   expect([sp.type, sp.x, sp.y]).toEqual(["spacer", 10, 0]);
-  expect((kids[3] as TranslateNode).drawable).toMatchObject({ type: "handler" });
+  expect((kids[3] as TranslateNode).drawable).toMatchObject({ type: "handlers" });
 
   // Generalized property: the checkbox origin is [10, 4] relative to the
   // row and the x offsets increase in the stated order for every todo.
@@ -125,12 +125,12 @@ it("p_item_bindings: checkbox is unchecked and textarea text is second, and the 
   const lbl = findNode(row, (f) => f.node.type === "label")?.node as Label;
   expect(lbl.text).toBe("second");
   // the checkbox binding path ends in complete?
-  const cbIntents = dispatch(row, mouseDown([11, 5]));
+  const cbIntents = dispatch(row, mouseDown([11, 5]), "strict", HOST);
   expect(cbIntents).toHaveLength(1);
   expect(cbIntents[0]?.[0]).toBe("update");
   expect(lastStep(cbIntents[0]?.[1] as Path)).toEqual(["keypath", "complete?"]);
   // the textarea binding path ends in description
-  const taIntents = dispatch(row, mouseDown([34, 2]));
+  const taIntents = dispatch(row, mouseDown([34, 2]), "strict", HOST);
   expect(taIntents[0]?.[0]).toBe("request-focus");
   expect(lastStep(taIntents[0]?.[1] as Path)).toEqual(["keypath", "description"]);
 
@@ -144,9 +144,9 @@ it("p_item_bindings: checkbox is unchecked and textarea text is second, and the 
       expect(checked.checked).toBe(t["complete?"] === true);
       const text = findNode(r, (f) => f.node.type === "label")?.node as Label;
       expect(text.text).toBe(t.description);
-      const intents = dispatch(r, mouseDown([11, 5]));
+      const intents = dispatch(r, mouseDown([11, 5]), "strict", HOST);
       expect(lastStep(intents[0]?.[1] as Path)).toEqual(["keypath", "complete?"]);
-      const focus = dispatch(r, mouseDown([34, 2]));
+      const focus = dispatch(r, mouseDown([34, 2]), "strict", HOST);
       expect(lastStep(focus[0]?.[1] as Path)).toEqual(["keypath", "description"]);
     }),
   );
@@ -158,9 +158,9 @@ it("p_item_bindings: checkbox is unchecked and textarea text is second, and the 
 it("p_delete_emits: the first returns delete with the todo path and the second does not", () => {
   // The spec's example value must hold verbatim.
   const row = todoItem({ description: "first", "complete?": false }, $todo0);
-  const inside = dispatch(row, mouseDown([8, 8]));
+  const inside = dispatch(row, mouseDown([8, 8]), "strict", HOST);
   expect(inside).toEqual([["delete", $todo0]]);
-  const outside = dispatch(row, mouseDown([20, 8]));
+  const outside = dispatch(row, mouseDown([20, 8]), "strict", HOST);
   expect(outside.some((intent) => intent[0] === "delete")).toBe(false);
 
   // Generalized property: for every todo, a pointer down at [8, 8]
@@ -169,8 +169,8 @@ it("p_delete_emits: the first returns delete with the todo path and the second d
   fc.assert(
     fc.property(arbTodoItem, (todo) => {
       const r = todoItem(todo, $todo0);
-      expect(dispatch(r, mouseDown([8, 8]))).toEqual([["delete", $todo0]]);
-      expect(dispatch(r, mouseDown([20, 8])).some((i) => i[0] === "delete")).toBe(false);
+      expect(dispatch(r, mouseDown([8, 8]), "strict", HOST)).toEqual([["delete", $todo0]]);
+      expect(dispatch(r, mouseDown([20, 8]), "strict", HOST).some((i) => i[0] === "delete")).toBe(false);
     }),
   );
 });

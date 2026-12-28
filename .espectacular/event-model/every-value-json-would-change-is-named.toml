@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "the check reports the path of each, and no label measure"
+falsifiability_class = "safety"
+id = "every-value-json-would-change-is-named"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=every.value.JSON.would.change.is.named"

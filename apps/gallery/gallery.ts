@@ -15,7 +15,8 @@
 
 import { render, call } from "../../src/model/component.ts";
 import { counter, numericEffects } from "../../src/components/numeric/counter.ts";
-import { dropdown, selectEffects } from "../../src/components/select/dropdown.ts";
+import { dropdown, selectEffects, selectRefs } from "../../src/components/select/dropdown.ts";
+import { selectListRefs } from "../../src/components/select/list.ts";
 import { makeApp, type App } from "../../src/effects/dispatch.ts";
 import type { Path } from "../../src/effects/paths.ts";
 // type-only: the todo demo's state shape rides the registry contract,
@@ -37,12 +38,14 @@ export interface DemoDef {
 // --- example-todo ----------------------------------------------------------
 
 async function loadTodoDemo(): Promise<App> {
-  const { todoApp, todoEffects, todoState } = await import("../examples/todo/todo.ts");
+  const { todoApp, todoEffects, todoRefs, todoState } = await import("../examples/todo/todo.ts");
+  const { textareaRefs } = await import("../../src/components/textarea/textarea.ts");
   return makeApp({
     effects: todoEffects,
     /** the textarea's edit intents have no effect here: membrane
      * reports and skips them */
     profile: "membrane",
+    refs: [todoRefs, textareaRefs],
     view: (state, context) =>
       todoApp(state as TodoState, context as { focus?: unknown }),
     state: todoState(),
@@ -117,6 +120,7 @@ function createSelectDemo(): App {
   return makeApp({
     view: (state) => dropdownView(state),
     effects: selectEffects,
+    refs: [selectRefs, selectListRefs],
     state: { selected: null, "open?": false, "::extra": {} } as SelectState,
     backend: { containerSize: VIEWPORT },
   });

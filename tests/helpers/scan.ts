@@ -60,7 +60,7 @@ const NO_FLAGS: Flags = { color: false, handler: false };
 function flagsUnder(node: Node, flags: Flags): Flags {
   return {
     color: flags.color || node.type === "with-color",
-    handler: flags.handler || node.type === "handler",
+    handler: flags.handler || node.type === "handler" || node.type === "handlers",
   };
 }
 

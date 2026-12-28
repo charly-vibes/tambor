@@ -15,6 +15,7 @@
 //   app-view queries from tests/helpers/appview.ts, reused rather than
 //   duplicated.
 
+import { HOST, TODO_REFS } from "./helpers/todo.ts";
 import { expect, it, vi } from "vitest";
 
 import { fnOf } from "../src/refs.ts";
@@ -75,22 +76,22 @@ it("p_host: the same effects result with no conversion calls", () => {
       { description: "second", "complete?": false },
       [["keypath", "todos"], ["seq-nth", 1]],
     );
-    const tsComplete = dispatch(secondRow, mouseDown([11, 5]));
+    const tsComplete = dispatch(secondRow, mouseDown([11, 5]), "strict", HOST);
     expect(tsComplete[0]![0]).toBe("update");
     // interaction 3 — the third todo's delete X
     const thirdRow = todoItem(
       { description: "third", "complete?": true },
       [["keypath", "todos"], ["seq-nth", 2]],
     );
-    const tsDelete = dispatch(thirdRow, mouseDown([8, 8]));
+    const tsDelete = dispatch(thirdRow, mouseDown([8, 8]), "strict", HOST);
     expect(tsDelete).toEqual([["delete", [["keypath", "todos"], ["seq-nth", 2]]]]);
     // interaction 4 — the active toggle option
     const toggleView = toggle(FILTER_OPTIONS, "all", FILTER_PATH);
     const activeOpt = toggleOptionOf(toggleView, "active");
-    const tsFilter = dispatch(toggleView, mouseDown(centreOf(activeOpt)));
+    const tsFilter = dispatch(toggleView, mouseDown(centreOf(activeOpt)), "strict", HOST);
     expect(tsFilter).toEqual([["set", FILTER_PATH, "active"]]);
 
-    const tsApp = makeApp({ effects: todoEffects, view: () => null, state: todoState() });
+    const tsApp = makeApp({ refs: TODO_REFS, effects: todoEffects, view: () => null, state: todoState() });
     for (const batch of [tsAdd, tsComplete, tsDelete, tsFilter]) tsApp.dispatch(batch);
 
     // --- the same todo example in ClojureScript: keyword tags, keyword

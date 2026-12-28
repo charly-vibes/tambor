@@ -83,9 +83,9 @@ export const counter = defineComponent(
     const max = props["max"] as number | undefined;
     const $num = props["$num"] as Path;
 
-    const onDec = (): IntentList =>
+    const onDec: IntentList =
       min === undefined ? [["dec", $num]] : [["dec", $num, min]];
-    const onInc = (): IntentList =>
+    const onInc: IntentList =
       max === undefined ? [["inc", $num]] : [["inc", $num, max]];
 
     return horizontalLayout([

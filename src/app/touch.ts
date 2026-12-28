@@ -34,7 +34,7 @@ export function hitTargetSize(node: Node, touch: boolean): Vec2 {
 export function interactiveNodes(elem: Elem): readonly Node[] {
   if (elem == null) return [];
   const self: readonly Node[] =
-    !isGroup(elem) && (elem.type === "button" || elem.type === "handler") ? [elem] : [];
+    !isGroup(elem) && (elem.type === "button" || elem.type === "handler" || elem.type === "handlers") ? [elem] : [];
   const kids: readonly Node[] = children(elem).flatMap(interactiveNodes);
   return [...self, ...kids];
 }
