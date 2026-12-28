@@ -48,6 +48,9 @@ build/
 
 # generated AI docs (tools/gen_ai_docs.py output — deployed, not committed)
 ai/
+# generated API reference (TypeDoc over dist/*.d.ts — npm run api-docs;
+# deployed next to ai/, not committed)
+docs/api/
 # compiled CLJS probe output (squint/cherry CLI artifacts) — regenerate with
 # npx squint compile experiments/<f>.cljs / npx cherry compile <f>.cljs
 experiments/real-*.mjs

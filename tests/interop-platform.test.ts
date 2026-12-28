@@ -12,7 +12,7 @@
 import { expect, it, vi } from "vitest";
 
 import * as interop from "../src/interop/index.ts";
-import { interDispatch } from "../src/interop/seam.ts";
+import { makeOpsApp } from "../src/interop/app.ts";
 import { makeHeadlessApp } from "../src/app/app.ts";
 import { mouseDown } from "../src/events/event.ts";
 import type { Path } from "../src/effects/paths.ts";
@@ -40,7 +40,7 @@ it("p_free_functions: every export is a function, a constant or a sentinel, and 
   const exported = Object.entries(interop);
   // non-vacuous: the scan saw the real public API
   expect(exported.length).toBeGreaterThan(10);
-  expect(exported.map(([n]) => n)).toContain("interDispatch");
+  expect(exported.map(([n]) => n)).toContain("makeOpsApp");
   for (const [name, value] of exported) checkExport(name, value);
 });
 
@@ -57,7 +57,7 @@ it("p_esm: named imports resolve and no side effect runs at import", async () =>
   vi.resetModules();
   const mod: Record<string, unknown> = { ...(await import("../src/interop/index.ts")) };
   const names = Object.keys(mod);
-  for (const name of ["jsOps", "seamSelect", "seamSet", "seamUpdate", "seamDelete", "interDispatch", "makeRegistry", "makeOpsApp", "label", "vstack", "concatPath", "filterNav", "each", "defui"]) {
+  for (const name of ["jsOps", "seamSelect", "seamSet", "seamUpdate", "seamDelete", "makeRegistry", "makeOpsApp", "label", "vstack", "concatPath", "filterNav", "each", "defui"]) {
     expect(names, name).toContain(name);
   }
   // no side effect runs at import: nothing was reported, and a registry
@@ -160,9 +160,15 @@ it("p_same_everywhere: the same effect batch from three languages gives deep-equ
       ],
       ["n", 1],
     ]);
-  const sTs = interDispatch(mkState(), batchTs);
-  const sSquint = interDispatch(mkState(), batchSquint);
-  const sCljs = interDispatch(mkCljsState(), batchCljs, { ops: cljsOps });
+  const tsApp = makeOpsApp({ state: mkState() });
+  tsApp.dispatch(batchTs);
+  const squintApp = makeOpsApp({ state: mkState() });
+  squintApp.dispatch(batchSquint);
+  const cljsApp = makeOpsApp({ state: mkCljsState(), ops: cljsOps });
+  cljsApp.dispatch(batchCljs);
+  const sTs = tsApp.getState();
+  const sSquint = squintApp.getState();
+  const sCljs = cljsApp.getState();
   // the resulting states are deep-equal
   expect(sSquint).toEqual(sTs);
   expect(toJs(sCljs)).toEqual(sTs);

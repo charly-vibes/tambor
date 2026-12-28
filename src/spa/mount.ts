@@ -120,6 +120,11 @@ export interface SpaHandle {
 // re-exported here because the ./spa entry answers for them.
 export type { MountSize } from "./mount-size.ts";
 
+/**
+ * The mount's options: everything a consumer tunes beyond the app itself.
+ * Every field is optional — `mount(document, el, app)` uses the container
+ * fit and coalesced painting.
+ */
 export interface MountOptions {
   /**
    * The mount's box: an explicit [width, height] or "container"
@@ -341,6 +346,19 @@ function mountHandle(
   };
 }
 
+/**
+ * The browser mount (distribution.packaging ./spa): mount an app into a
+ * page element — `mount(document, el, app, { size?, mode? })`.
+ *
+ * `doc` and `container` are the lib.dom `Document`/`HTMLElement` a page
+ * already has (the MountDoc/MountElement member sets — no cast, jsdom
+ * included); `create` builds the app (core `makeApp`); `opts.size` pins a
+ * deterministic `[width, height]` box or observes `"container"` (the
+ * default, ResizeObserver with a static-box fallback) and `opts.mode`
+ * picks `"coalesced"` painting (default) or `"immediate"`. Returns the
+ * `SpaHandle`: backend, surface, `flush()` for DOM readers after a
+ * dispatch, and `unmount()` to dispose app, sidebands and size source.
+ */
 export function mount(
   doc: MountDoc,
   container: MountElement,

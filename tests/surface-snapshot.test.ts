@@ -39,7 +39,6 @@ const SURFACE: Surface = {
     "events",
     "filterNav",
     "foldSeries",
-    "interDispatch",
     "jsOps",
     "label",
     "layerHost",

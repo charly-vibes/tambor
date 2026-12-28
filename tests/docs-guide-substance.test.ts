@@ -1,13 +1,15 @@
 // @vitest-environment node
 // Purpose: curated-guide substance contract tests (add-docs-site tasks
-//   9.3/9.4) — every guide page declares its Diátaxis kind and the
-//   evidence that kind requires (D7): a tutorial is a quickstart under
-//   the 15-minute bar whose snippets name compiled sample modules under
-//   apps/docs/samples/, a how-to declares one named task and a
-//   verifiable outcome, an explanation states prerequisites up front.
-//   The suite is GREEN on the settled state: task 9.4 authored six
-//   registry pages covering the quadrants and checkGuideSubstance is
-//   the implementation under test (no stub, no empty registry).
+//   9.3/9.4 + consolidate-public-surface 4.2) — every guide page declares
+//   its Diátaxis kind and the evidence that kind requires (D7): a
+//   tutorial is a quickstart under the 15-minute bar whose snippets name
+//   compiled sample modules under apps/docs/samples/, a how-to declares
+//   one named task and a verifiable outcome, an explanation states
+//   prerequisites up front — and every page's prose carries at least one
+//   runnable ```ts code fence importing a public @charly-vibes/tambor
+//   entry (4.2): the consumer-compile gate compiles every such fence
+//   against the package, so guides cannot teach unreachable imports or
+//   non-compiling code.
 // Responsibilities: regenerate the gitignored corpus content (the
 //   docs-guide-links precedent), then assert the real registry carries
 //   exactly the quadrant-evidence contract above and that every
@@ -53,7 +55,7 @@ const gen = spawnSync(
 );
 if (gen.status !== 0) throw new Error(`content generator failed: ${gen.stderr}`);
 
-const { checkGuideSubstance: runCheck } = await import(
+const { checkGuideSubstance: runCheck, guideCodeFences } = await import(
   "../apps/docs/content/check.ts"
 );
 const { guides } = await import("../apps/docs/content/guides.ts");
@@ -81,7 +83,16 @@ function substance(
   kind: GuideKind,
   extra: Partial<GuideSubstance> = {},
 ): GuideSubstance {
-  return { id, kind, ...extra };
+  return {
+    id,
+    kind,
+    // the fence rule (4.2) runs on every page: fixtures default to one
+    // minimal public-import fence so kind-specific evidence stays the
+    // variable under test
+    content:
+      "```ts\nimport { label } from '@charly-vibes/tambor/core';\nconst x = label('hi');\nvoid x;\n```",
+    ...extra,
+  };
 }
 
 // Every snippet id every tutorial page declares, deduped in registry
@@ -158,6 +169,58 @@ describe("docs guide substance — Tutorial and how-to guides", () => {
     const node = samplesNodeCheck(tutorialSnippetIds(guides));
     expect(node.status, node.stderr).toBe(0);
   }, 30_000);
+
+  it("p_docs_guides_substance_fences_public_imports: every guide's prose carries a ```ts fence importing a public entry, extracted by the one seam", () => {
+    for (const guide of guides) {
+      const fences = guideCodeFences(guide.content);
+      expect(
+        fences.length,
+        "guide " + guide.id + " declares no ts code fence",
+      ).toBeGreaterThan(0);
+      expect(
+        fences.some((fence) => /from\s+["']@charly-vibes\/tambor/.test(fence)),
+        `guide ${guide.id} has no fence importing @charly-vibes/tambor`,
+      ).toBe(true);
+    }
+  });
+
+  it("p_docs_guides_substance_no_fence_fails: prose without a runnable fence fails naming the page", () => {
+    expect(() =>
+      runCheck(
+        [
+          substance("quickstart", "tutorial", {
+            durationMinutes: 10,
+            snippets: ["counter-app"],
+            content: "prose only, no fence",
+          }),
+        ],
+        ["counter-app"],
+      ),
+    ).toThrow(/quickstart/);
+    expect(() =>
+      runCheck(
+        [
+          substance("quickstart", "tutorial", {
+            durationMinutes: 10,
+            snippets: ["counter-app"],
+            content: "prose only, no fence",
+          }),
+        ],
+        ["counter-app"],
+      ),
+    ).toThrow(/runnable code fence/);
+  });
+
+  it("p_docs_guides_substance_fence_internal_import_fails: a fence importing only repo-relative paths fails naming the page", () => {
+    const internalOnly =
+      "```ts\nimport { label } from '../../../src/views/nodes.ts';\nconst x = label('hi');\nvoid x;\n```";
+    expect(() =>
+      runCheck([substance("how-to-store-view", "how-to", { content: internalOnly })], []),
+    ).toThrow(/how-to-store-view/);
+    expect(() =>
+      runCheck([substance("how-to-store-view", "how-to", { content: internalOnly })], []),
+    ).toThrow(/public entry/);
+  });
 
   it("p_docs_guides_substance_unknown_snippet_fails: a tutorial naming an unknown snippet id fails naming the page and the id", () => {
     const fixture = [

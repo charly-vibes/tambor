@@ -3,7 +3,8 @@
 //   functions taking data first (free_functions).
 // Responsibilities: re-export the interop surface under stable names,
 //   including the runtime-invalidation commit types (ChangeSet,
-//   DispatchCommit) that ride the dispatch surface.
+//   DispatchCommit) that ride the dispatch surface. There is no
+//   interDispatch: the ops app rides the core dispatcher (app.ts).
 // Rationale: openspec/specs/interop-model/spec.md is the design authority. Everything
 //   here is a function, a constant or a sentinel — no methods, no
 //   builder chains, no reliance on this; and importing this module runs
@@ -12,13 +13,11 @@
 export type { DataOps } from "./ops.ts";
 export { jsOps } from "./ops.ts";
 export {
-  interDispatch,
   makeRegistry,
   seamDelete,
   seamSelect,
   seamSet,
   seamUpdate,
-  type InterHandler,
 } from "./seam.ts";
 export { makeOpsApp, type OpsApp, type OpsAppOptions } from "./app.ts";
 // label is the core view constructor (views/model), re-exported so host

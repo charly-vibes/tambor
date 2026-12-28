@@ -20,6 +20,7 @@ import { build } from "esbuild";
 import { execFileSync } from "node:child_process";
 import {
   copyFileSync,
+  existsSync,
   mkdirSync,
   readFileSync,
   statSync,
@@ -56,7 +57,15 @@ const fontBytes = statSync(`${OUTDIR}/fonts/inter-latin.woff2`).size;
 // before esbuild bundles anything that imports them; the generator owns
 // its whole out dir (gitignored, wiped + regenerated every run), so a
 // renamed corpus spec can never ship a stale page.
-execFileSync("python3", ["tools/gen_docs_content.py"], { stdio: "pipe" });
+// API-reference page (consolidate-public-surface 4.4): the shell registry
+// always carries the nav row; the per-entry export lists deepen only when
+// the TypeDoc reference has been generated (deploy runs `npm run api-docs`
+// before this build).
+const apiJson = "docs/api/typedoc.json";
+const genArgs = existsSync(apiJson)
+  ? ["tools/gen_docs_content.py", "--api-json", apiJson]
+  : ["tools/gen_docs_content.py"];
+execFileSync("python3", genArgs, { stdio: "pipe" });
 
 // docs content check (add-docs-site task 9): curated guides resolve
 // every typed id against the registry + other guides, and external

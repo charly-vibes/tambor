@@ -94,7 +94,7 @@ import {
  * MountDoc/MountElement seam and the mount-size seam module in the
  * shared spa chunk) plus the concurrent render-side edits riding the
  * same shared chunks. */
-const BASELINE_GZIP_BYTES = 192041;
+const BASELINE_GZIP_BYTES = 194630;
 
 let heavyRelease: HeavyRelease | undefined;
 

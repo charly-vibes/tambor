@@ -64,6 +64,9 @@ mkdirSync(OUT, { recursive: true });
 copyFileSync("index.html", join(OUT, "index.html"));
 copyDir(DIST, join(OUT, DIST));
 if (existsSync("ai")) copyDir("ai", join(OUT, "ai"));
+// generated API reference (consolidate-public-surface 4.4): TypeDoc HTML
+// next to the AI docs — the workflow runs `npm run api-docs` before staging.
+if (existsSync("docs/api")) copyDir("docs/api", join(OUT, "api"));
 
 // 2. Lift the docs site to /docs/: shell + entry + docs-owned chunks.
 const meta = JSON.parse(readFileSync(join(DIST, "meta.json"), "utf8"));

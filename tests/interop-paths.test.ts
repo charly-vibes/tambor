@@ -136,3 +136,51 @@ it("p_macro_optional: the todo app written with and without the macro produce de
   const afterDelete = deletePath(state, effectPath(fire(withMacro[1]?.["delete"])));
   expect((afterDelete as typeof state).todos.map((t) => t["description"])).toEqual(["first", "third"]);
 });
+
+// ---------------------------------------------------------------------------
+// Todo-nested corpus scenario — defui derives $k from the parent path:
+// a component mounted under ui/list derives its children's paths from the
+// `$` prop (the props map's path in the app state), so the rows' effects
+// address the real nested state. An explicit pass still wins ($todo from
+// each); a call without `$` derives from the root, as before.
+// ---------------------------------------------------------------------------
+
+it("p_macro_optional nested: defui derives $k from the parent path for the todo-nested scenario", () => {
+  const state = {
+    ui: {
+      list: {
+        todos: [
+          { description: "first", "complete?": false },
+          { description: "second", "complete?": false },
+          { description: "third", "complete?": true },
+        ],
+      },
+    },
+  };
+  const pred = activePred;
+  const TodoList = defui("todo-list", ["todos", "$todos"], (props) => {
+    const todos = props["todos"] as Record<string, unknown>[];
+    const $todos = props["$todos"] as Path;
+    const visible = todos.filter(pred);
+    const TodoItem = defui("todo-item", ["todo", "$todo"], (p) => ({
+      text: (p["todo"] as Record<string, unknown>)["description"],
+      delete: () => [["delete", p["$todo"]]],
+      checkbox: {
+        "checked?": (p["todo"] as Record<string, unknown>)["complete?"],
+        "on-mouse-down": () => [["update", concatPath(p["$todo"] as Path, [["keypath", "complete?"]]), not]],
+      },
+    }));
+    return each(visible, concatPath($todos, [filterNav(pred)]), (todo, $todo) => TodoItem({ todo, $todo }));
+  });
+  // the parent passes its own path — this props map lives at ui, list
+  const rows = TodoList({ todos: state.ui.list.todos, $: [["keypath", "ui"], ["keypath", "list"]] }) as readonly Record<string, unknown>[];
+  expect(rows.map((r) => r["text"])).toEqual(["first", "second"]);
+  // the derived delete path selects the row from the app state
+  expect(select(state, effectPath(fire(rows[0]?.["delete"])))).toBe(state.ui.list.todos[0]);
+  // toggling visible index 0 changes only first — at the nested location
+  const afterToggle = updatePath(state, effectPath(fire(checkboxOf(rows[0])["on-mouse-down"])), not);
+  expect((afterToggle as typeof state).ui.list.todos.map((t) => t["complete?"])).toEqual([true, false, true]);
+  // deleting visible index 1 leaves first and third — at the nested location
+  const afterDelete = deletePath(state, effectPath(fire(rows[1]?.["delete"])));
+  expect((afterDelete as typeof state).ui.list.todos.map((t) => t["description"])).toEqual(["first", "third"]);
+});

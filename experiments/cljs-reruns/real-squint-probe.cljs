@@ -12,10 +12,12 @@
 (def $todos todo/TODOS_PATH)
 
 ;; squint map as state: same data, compiled to plain JS — real example fns
-;; must accept it unchanged
-(def squint-state {:todos [{:description "first" :complete? false}
-                           {:description "second" :complete? false}
-                           {:description "third" :complete? true}]
+;; must accept it unchanged. The todos carry ids since tambor-2bbaa3e:
+;; rows are keyed by id and intents address todos by-key (id-addressed
+;; rows), so a hand-built state matches todoState's shape.
+(def squint-state {:todos [{:id 1 :description "first" :complete? false}
+                           {:id 2 :description "second" :complete? false}
+                           {:id 3 :description "third" :complete? true}]
                    :next-todo-text "" :selected-filter "all"})
 (def rows-from-squint (todo/todoRows squint-state $todos))
 (js/console.log "todoRows over squint-state OK, rows:" (count rows-from-squint))

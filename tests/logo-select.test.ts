@@ -34,6 +34,7 @@ import {
   logoRegistry,
   logoState,
   runLogo,
+  SRC_PATH,
   type LogoState,
 } from "../apps/examples/logo/logo.ts";
 import { EXAMPLES, derive, type World } from "../apps/examples/logo/interpreter.ts";
@@ -95,7 +96,7 @@ describe("logo-select — the effect routes through the per-app registry", () =>
 
   it("dispatching the select effect round-trips through the seam", () => {
     const app = createLogoApp();
-    app.dispatch([["set", "src", EXAMPLES["square"] as string], ["run"]]);
+    app.dispatch([["set", SRC_PATH, EXAMPLES["square"] as string], ["run"]]);
     const before = app.getState() as LogoState;
     app.dispatch([selectEffect(TURTLE_ITEM)]);
     const selected = app.getState() as LogoState;

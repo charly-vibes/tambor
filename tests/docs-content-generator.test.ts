@@ -45,15 +45,16 @@ function generate(out: string) {
 }
 
 // p_docs_content_pages — add-docs-site content.pages: one page module per
-// corpus spec + the registry module, nothing else
-it("p_docs_content_pages: generates one page module per corpus spec plus registry", () => {
+// corpus spec + the API-reference page (consolidate-public-surface 4.4,
+// registry row rides the shell always) + the registry module, nothing else
+it("p_docs_content_pages: generates one page module per corpus spec, the api-reference page, and registry", () => {
   const out = mkdtempSync(join(tmpdir(), "docs-content-"));
   try {
     const run = generate(out);
     expect(run.status, run.stderr).toBe(0);
     const emitted = readdirSync(out).sort();
     expect(emitted).toEqual(
-      [...corpusNames().map((n) => `${n}.ts`), "registry.ts"].sort(),
+      [...corpusNames().map((n) => `${n}.ts`), "api-reference.ts", "registry.ts"].sort(),
     );
   } finally {
     rmSync(out, { recursive: true, force: true });
@@ -110,7 +111,11 @@ it("p_docs_content_registry: registry lists every page with id, title, statement
       sourcePath: string;
     }>;
     const names = corpusNames();
-    expect(pages.map((p) => p.name).sort()).toEqual(names.sort());
+    // the API-reference row rides the shell always (4.4): corpus rows plus
+    // the one generated-from-declarations page
+    expect(pages.map((p) => p.name).sort()).toEqual(
+      [...names, "api-reference"].sort(),
+    );
     for (const page of pages) {
       const emitted = readFileSync(
         join(out, `${page.name}.ts`),
@@ -124,8 +129,12 @@ it("p_docs_content_registry: registry lists every page with id, title, statement
       // one-line description: single line, non-empty prose
       expect(page.description, page.name).not.toMatch(/\n/);
       expect(page.description.length, page.name).toBeGreaterThan(0);
+      // corpus rows name their spec; the API-reference page names its
+      // TypeDoc source (the emitted declarations), not a corpus spec
       expect(page.sourcePath, page.name).toBe(
-        `openspec/specs/${page.name}/spec.md`,
+        page.name === "api-reference"
+          ? "docs/api (npm run api-docs)"
+          : `openspec/specs/${page.name}/spec.md`,
       );
       // page module carries the same identity as its registry row
       expect(emitted, page.name).toContain(`export const id = ${JSON.stringify(page.id)}`);
@@ -166,12 +175,12 @@ it("concurrent generators publish atomically into a shared out dir", async () =>
       const child = spawnAsync("python3", [TOOL, "--corpus", CORPUS, "--out", out]);
       child.on("close", (code: number | null) => res(code ?? -1));
     });
-  const codes = await Promise.all([spawn(), spawn(), spawn()]);
-  try {
-    expect(codes, "every concurrent generator exits 0").toEqual([0, 0, 0]);
-    const names = corpusNames().map((n) => `${n}.ts`);
-    const emitted = readdirSync(out).sort();
-    expect(emitted).toEqual([...names, "registry.ts"].sort());
+    const codes = await Promise.all([spawn(), spawn(), spawn()]);
+    try {
+      expect(codes, "every concurrent generator exits 0").toEqual([0, 0, 0]);
+      const names = corpusNames().map((n) => `${n}.ts`);
+      const emitted = readdirSync(out).sort();
+      expect(emitted).toEqual([...names, "api-reference.ts", "registry.ts"].sort());
     // every loader specifier in the registry resolves to a real file
     const registry = readFileSync(join(out, "registry.ts"), "utf8");
     for (const m of registry.matchAll(/import\("\.\/([^"]+)"\)/g)) {

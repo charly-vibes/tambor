@@ -11,7 +11,8 @@
 import { expect, it } from "vitest";
 import fc from "fast-check";
 
-import { interDispatch, makeRegistry } from "../src/interop/seam.ts";
+import { makeRegistry } from "../src/interop/seam.ts";
+import { makeOpsApp } from "../src/interop/app.ts";
 import { vstack } from "../src/interop/views.ts";
 import { label, translate } from "../src/views/model.ts";
 import { concatPath, filterNav } from "../src/interop/paths.ts";
@@ -55,14 +56,16 @@ it("p_plain_data: structured clone succeeds and every value is a plain type or f
 it("p_string_tags: the keyword form of ui select and the string ui slash select resolve to the same registered handler", () => {
   const registry = makeRegistry();
   const calls: string[] = [];
-  registry.set("ui/select", (state, arg) => {
+  // registered effects are data in, data out: (ctx, ...args) => follow-ups
+  registry.set("ui/select", (_ctx, arg) => {
     calls.push(`ui/select ${String(arg)}`);
-    return state;
   });
   // the string form with plain ops — the registry treats tags as opaque strings
-  interDispatch(null, [["ui/select", 1]], { registry });
+  const plainApp = makeOpsApp({ registry });
+  plainApp.dispatch([["ui/select", 1]]);
   // the keyword form through the seam's tag op — the same handler resolves
-  interDispatch(null, [[kw("ui", "select"), 2]], { registry, ops: cljsOps });
+  const cljsApp = makeOpsApp({ registry, ops: cljsOps });
+  cljsApp.dispatch([[kw("ui", "select"), 2]]);
   expect(calls).toEqual(["ui/select 1", "ui/select 2"]);
 });
 

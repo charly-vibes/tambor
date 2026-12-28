@@ -39,8 +39,8 @@ import {
   type RunHooks,
   type RunOutcome,
 } from "./run.ts";
-import { makeRegistry, type InterHandler } from "../../../src/interop/seam.ts";
-import type { App, LaneStore } from "../../../src/effects/dispatch.ts";
+import { makeRegistry } from "../../../src/interop/seam.ts";
+import type { App, EffectFn, LaneStore } from "../../../src/effects/dispatch.ts";
 import type { Path } from "../../../src/effects/paths.ts";
 import {
   button,
@@ -127,24 +127,24 @@ export function clearLogo(s: LogoState): LogoState {
 // The per-app registry: run/stop/run-applied and clear, closed over per
 // app (ops_bound_to_app — never a global registration). `hooks` is the
 // cell createLogoApp fills with the runner wiring; `worker` selects the
-// off-thread park-and-apply path vs the in-thread fallback.
+// off-thread park-and-apply path vs the in-thread fallback. Entries are
+// core effect functions — data in, data out: a root update per handler.
 export function logoRegistry(
   hooks: { current: RunHooks },
   worker: boolean,
-): Map<string, InterHandler> {
+): Map<string, EffectFn> {
   const r = makeRegistry();
-  r.set("run", (state) => startRun(state as LogoState, hooks.current, worker));
-  r.set("stop", (state) => {
+  r.set("run", () => [["update", [], (state: unknown) => startRun(state as LogoState, hooks.current, worker)]]);
+  r.set("stop", () => {
     hooks.current.stop();
-    return stopLogo(state as LogoState);
+    return [["update", [], (state: unknown) => stopLogo(state as LogoState)]];
   });
-  r.set("run-applied", (state, ...args) =>
-    applyRun(state as LogoState, (args[0] ?? null) as RunResponse),
-  );
-  r.set("clear", (state) => clearLogo(state as LogoState));
-  // the select-path effect: the carried path is data, applied by the
-  // pure toggle handler — never imperative mutation
-  r.set("select", (state, ...args) => selectLogo(state as LogoState, (args[0] ?? null) as Selection));
+  r.set("run-applied", (_ctx, ...args) =>
+    [["update", [], (s: unknown) => applyRun(s as LogoState, (args[0] ?? null) as RunResponse)]]);
+  r.set("clear", () => [["update", [], (state: unknown) => clearLogo(state as LogoState)]]);
+  // the select-path effect: the carried path is pure data, never mutation
+  r.set("select", (_ctx, ...args) =>
+    [["update", [], (s: unknown) => selectLogo(s as LogoState, (args[0] ?? null) as Selection)]]);
   return r;
 }
 
@@ -171,9 +171,9 @@ export function createLogoApp(): App {
     // the demo's own lane store (ops-app is the interop seam, not an
     // effects.makeApp, so it carries no lane of its own)
     getLane: (): LaneStore => lane,
-    // no subscribe member: ops-app publishes no commits (no
-    // effects.makeApp seam); the mount treats absence as the
-    // documented no-op (subscribe is OPTIONAL on App)
+    // no subscribe member: the mount treats absence as the documented no-op
+    // (subscribe is OPTIONAL); the ops app's commits go unforwarded — the
+    // mount re-derives through app.view.
   };
   const lane: LaneStore = {};
   hooks.current = {

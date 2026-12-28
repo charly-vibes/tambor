@@ -49,6 +49,11 @@ jobs:
       - name: Install JS deps
         run: npm ci
 
+      - name: Generate API reference (TypeDoc over the emitted declarations, consolidate-public-surface 4.4)
+        # Before build:spa — the docs shell's api-reference page deepens its
+        # per-entry export lists from docs/api/typedoc.json when present.
+        run: npm run api-docs
+
       - name: Build SPA bundle
         run: npm run build:spa
 

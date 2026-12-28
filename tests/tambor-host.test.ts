@@ -20,7 +20,7 @@ import { expect, it, vi } from "vitest";
 
 import { fnOf } from "../src/refs.ts";
 import type { ButtonNode } from "../src/views/model.ts";
-import { makeApp } from "../src/effects/dispatch.ts";
+import { makeApp, type EffectFn } from "../src/effects/dispatch.ts";
 import { dispatch } from "../src/events/dispatch.ts";
 import { mouseDown } from "../src/events/event.ts";
 import type { IntentList } from "../src/views/model.ts";
@@ -111,14 +111,25 @@ it("p_host: the same effects result with no conversion calls", () => {
       ]);
     // the add-todo effect is host-written, like any ClojureScript
     // program's own effects: append a persistent-map todo
-    const registry = new Map<string, (state: unknown, ...args: unknown[]) => unknown>();
-    registry.set("add-todo", (state, ...args) => {
-      const [path, text] = args as [readonly unknown[], string];
-      const key = path[0];
-      const todos = cljsOps.get(state, key) as unknown[];
-      const id = cljsOps.get(state, "next-todo-id") as number;
-      const added = cljsOps.assoc(state, key, [...todos, hostTodo(id, text, false)]);
-      return cljsOps.assoc(added, "next-todo-id", id + 1);
+    const registry = new Map<string, EffectFn>();
+    // the host-written effect is data in, data out: the handler returns
+    // one root update whose function computes the next persistent state
+    // from the old — persistent data in, persistent data out
+    registry.set("add-todo", (_ctx, path, text) => {
+      const key = (path as readonly unknown[])[0];
+      const todoText = text as string;
+      return [
+        [
+          "update",
+          [],
+          (state: unknown) => {
+            const todos = cljsOps.get(state, key) as unknown[];
+            const id = cljsOps.get(state, "next-todo-id") as number;
+            const added = cljsOps.assoc(state, key, [...todos, hostTodo(id, todoText, false)]);
+            return cljsOps.assoc(added, "next-todo-id", id + 1);
+          },
+        ],
+      ];
     });
     const initial = cljsInitial();
     const firstTodo = (cljsOps.get(initial, kwTodos) as unknown[])[0];

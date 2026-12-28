@@ -53,6 +53,22 @@ export class PMap {
 }
 export const pmap = (entries: [unknown, unknown][]): PMap => new PMap(new Map(entries));
 
+/** A ClojureScript persistent-vector stand-in: iterable host data that is
+ * NOT a JS array (cherry vectors — EVALUATION.md "Seam path materialization"). */
+export class PVector {
+  constructor(private readonly xs: readonly unknown[]) {}
+  get length(): number {
+    return this.xs.length;
+  }
+  nth(i: number): unknown {
+    return this.xs[i];
+  }
+  *[Symbol.iterator](): Generator<unknown> {
+    yield* this.xs;
+  }
+}
+export const pvector = (xs: readonly unknown[]): PVector => new PVector(xs);
+
 /** CLJS maps hash keywords; the stand-in canonicalizes keyword keys to
  * their string form inside the ops — the library never sees this. */
 export const keyOf = (k: unknown): unknown => (k instanceof Keyword ? k.toString() : k);

@@ -117,7 +117,13 @@ import { staticClosure, type MetaOutputs } from "./metafile.ts";
 // { size?, mode? }) — the size option’s ResizeObserver wiring, the
 // static-box fallback and the mount-size seam module ride the shared
 // spa chunk the docs shell loads.
-export const DOCS_SHELL_GZIP_CEILING_BYTES = 48467;
+// re-recorded 2026-12-28 to 48672 B for consolidate-public-surface §4
+// (tasks 4.2/4.4): the shell registry always carries the api-reference
+// nav row + loader (the TypeDoc page wired from the emitted
+// declarations); measured 48671 B under local node-26 zlib and 48672 B
+// under mise node@24 (CI's zlib) — recorded the CI measurement per the
+// 37638 precedent.
+export const DOCS_SHELL_GZIP_CEILING_BYTES = 48672;
 
 // The measured shell gzip for a docs entry output: the gzip of every
 // file in its static-import closure (shared chunks ride the initial

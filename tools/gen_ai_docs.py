@@ -53,6 +53,16 @@ def main() -> None:
         "> parent state only through derived paths. This index is generated from the",
         "> specodelic corpus in openspec/specs/ — the single source of truth.",
         "> Human/demo site: https://charly-vibes.github.io/tambor/",
+        ">",
+        "> Claims caveat (consolidate-public-surface 4.3): the corpus is linted and",
+        "> contract-bound, NOT model-checked — specodelic 0.7.0 does not implement",
+        "> verify, so properties are proptest scaffolds and model checking is",
+        "> exploration-only. Typed compile safety comes from the typed core (makeApp",
+        "> closes dispatch to the app's declared effect union); at run time the",
+        "> default strict profile throws on an unknown effect or a path that",
+        "> addresses nothing, before any state change applies. Native <button>",
+        "> elements are focusable, but keyboard click-activation is not wired yet",
+        "> (the accessibility model is tambor-2ep).",
         "",
         "## Specs (one page per corpus spec, full spec.md embedded)",
         "",
@@ -66,6 +76,18 @@ def main() -> None:
             f"# {sid}\n\n{stmt}\n\n---\n\n" + path.read_text()
         )
         lines.append(f"- [{sid}](specs/{name}.md): {stmt}")
+
+    lines += [
+        "",
+        "## API reference (generated from the emitted declarations)",
+        "",
+        "- [API reference](../api/): TypeDoc over the published entry points —"
+        " the root barrel `@charly-vibes/tambor`, `./core`, `./components`,"
+        " `./dom` and `./spa`. Regenerate with `npm run api-docs`. The browser"
+        " mount is `mount(document, el, app, { size?, mode? })` (`./spa`), with"
+        " `size: [width, height] | \"container\"` (default) and mode"
+        " `\"coalesced\" | \"immediate\"`.",
+    ]
 
     (OUT / "llms.txt").write_text("\n".join(lines) + "\n")
     print(f"gen-ai-docs: {len(specs)} spec pages + llms.txt under ai/")

@@ -31,6 +31,9 @@ export default tseslint.config(
     ignores: [
       "dist/",
       "demo-dist/",
+      // generated API reference (npm run api-docs) — TypeDoc's own assets
+      // are not repo code; generated trees stay out of every gate
+      "docs/api/",
       "_pages/",
       "coverage/",
       "target/",

@@ -8,7 +8,10 @@
 //   typed page id and extracts the external URL inventory (D8);
 //   checkGuideSubstance gates each Diátaxis kind's evidence (D7:
 //   tutorial duration + compiled snippets, how-to task + outcome,
-//   explanation prerequisites).
+//   explanation prerequisites) and the runnable-snippet rule
+//   (consolidate-public-surface 4.2: at least one ```ts fence importing
+//   a public @charly-vibes/tambor entry, extracted by guideCodeFences —
+//   the same seam the consumer-compile gate compiles).
 // Rationale: a page no nav group claims is unreachable through the
 //   navigation alone, which the shell spec forbids — silent omission
 //   is exactly the failure mode this check exists to prevent.
@@ -53,6 +56,47 @@ export interface GuideSubstance {
   readonly task?: string;
   readonly outcome?: string;
   readonly prerequisites?: readonly string[];
+  // The prose body: every guide must carry at least one runnable ```ts
+  // code fence importing a public entry (consolidate-public-surface 4.2)
+  // — guides teach the packaged surface, not unreachable internals.
+  readonly content?: string;
+}
+
+/** The public entry prefix a guide fence must import: the root barrel or
+ * one of its subpaths. The package name is the contract; a fence teaching
+ * a src/ relative import teaches an import a consumer cannot make. */
+const PUBLIC_ENTRY = /from\s+["']@charly-vibes\/tambor/;
+
+/** Every ```ts code fence's body, in declaration order — the single
+ * extraction seam shared by this check and the consumer-compile gate
+ * (tests/surface-consumer-compile.test.ts compiles exactly these fences
+ * against the package). */
+export function guideCodeFences(content: string): string[] {
+  return [...content.matchAll(/```ts\n([\s\S]*?)```/g)].map((m) => m[1] ?? "");
+}
+
+// The runnable-snippet gate (4.2): the page's prose carries at least one
+// ```ts fence and one of its fences imports a public entry — prose that
+// cannot be compiled against the package teaches nothing checkable.
+function checkGuideFences(
+  page: GuideSubstance,
+  failures: GuideSubstanceFailure[],
+): void {
+  const fences = guideCodeFences(page.content ?? "");
+  if (fences.length === 0) {
+    failures.push({
+      guide: page.id,
+      what: "declares no runnable code fence (```ts) in its prose",
+    });
+    return;
+  }
+  if (!fences.some((fence) => PUBLIC_ENTRY.test(fence))) {
+    failures.push({
+      guide: page.id,
+      what:
+        "declares no code fence importing a public entry (@charly-vibes/tambor or a subpath)",
+    });
+  }
 }
 
 // One substance failure: the page and what it is missing, joined into
@@ -169,6 +213,7 @@ export function checkGuideSubstance(
   const failures: GuideSubstanceFailure[] = [];
   for (const page of pages) {
     if (!checkGuideKind(page, failures)) continue;
+    checkGuideFences(page, failures);
     if (page.kind === "tutorial") {
       checkTutorialEvidence(page, sampleIds, failures);
     } else if (page.kind === "how-to") {

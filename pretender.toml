@@ -17,6 +17,10 @@ exclude = [
   "**/demo-dist/**",
   "_pages/**",
   "**/_pages/**",
+  # generated API reference (npm run api-docs, consolidate-public-surface
+  # 4.4) — TypeDoc's emitted assets are a build tree like dist/
+  "docs/api/**",
+  "**/docs/api/**",
   "**/*_generated.*",
 ]
 

@@ -6,16 +6,23 @@
 **tambor** is a strict-TypeScript, mobile-first UI library. UI is a pure
 function of state: views are plain immutable values, event handlers are pure
 functions that return effects, and components edit parent state only through
-derived paths — invalid combinations fail at compile time. It is a port of
-the Clojure library
+derived paths. The typed core closes `app.dispatch` to each app's declared
+effect union — an undeclared effect, or a value written through a path whose
+focus does not match, is a compile-time type error; at run time the default
+strict profile throws on an unknown effect or a path that addresses nothing,
+before any state change applies. It is a port of the Clojure library
 [phronmophobic/membrane](https://github.com/phronmophobic/membrane), which
 serves as the acceptance baseline (see [TRACEABILITY.md](TRACEABILITY.md)).
 
 **Live demo:** <https://charly-vibes.github.io/tambor/> — every element is
 drawn by the corpus backend through a real-DOM host adapter (labels are
-selectable text, buttons are real `<button>`s). AI agents: start from
+selectable text, buttons render as real, focusable `<button>`s — keyboard
+`click`-activation is not wired yet; the accessibility model lands with
+tambor-2ep). AI agents: start from
 [`ai/llms.txt`](https://charly-vibes.github.io/tambor/ai/llms.txt) (generated
-from the spec corpus, one page per spec).
+from the spec corpus, one page per spec). The API reference is generated from
+the emitted declarations (`npm run api-docs` →
+[docs/api](https://charly-vibes.github.io/tambor/api/)).
 
 ## Install
 
@@ -23,33 +30,50 @@ from the spec corpus, one page per spec).
 npm install @charly-vibes/tambor
 ```
 
-ESM-only, zero runtime dependencies. Subpath exports: `@charly-vibes/tambor` (everything), `…/core` (DOM-free core: model, paths, effect dispatch, events, layout), `…/spa` (browser mounting), `…/dom` (real-DOM host adapter).
+ESM-only, zero runtime dependencies. Subpath exports: `@charly-vibes/tambor` (everything), `…/core` (DOM-free core: model, paths, typed effect dispatch, events, layout), `…/components` (the component set + `defineComponent`/`call`/`render` + effect and ref maps), `…/spa` (browser mounting), `…/dom` (real-DOM host adapter).
+
+What you ship: the counter app below — state, view, effects, dispatcher on
+`…/core` — bundles to <!-- stamp:core-size -->19.4 kB (7.1 kB gz)<!-- /stamp:core-size -->
+minified ESM; adding the `…/spa` mount brings it to
+<!-- stamp:mount-size -->59.1 kB (20.2 kB gz)<!-- /stamp:mount-size --> (per entry,
+measured from the emitted package; the demo-PWA artifact is a demo, not a
+library fact).
 
 ## Quickstart
 
-The library is plain data in, plain values out — no classes, no `this`:
+Plain data in, plain values out — no classes, no `this`. A counter from
+scratch; this exact code compiles in CI against the published package:
 
 ```ts
-import { todoApp, todoEffects, todoRefs, todoState, type TodoState } from "./apps/examples/todo/todo.ts";
-import { textareaRefs } from "./src/components/textarea/textarea.ts";
-import { makeApp } from "./src/effects/dispatch.ts";
-import { dispatch } from "./src/events/dispatch.ts";
+import { key, label, makeApp, root, verticalLayout, button, type EffectContext, type Path } from "@charly-vibes/tambor/core";
+import { mount } from "@charly-vibes/tambor/spa";
 
-// 1. an app is a pure view over plain state
-const app = makeApp({
-  view: (state, context) => todoApp(state as TodoState, context),
-  state: todoState(),
-  effects: todoEffects, // the custom effects this app's intents use
-  refs: [todoRefs, textareaRefs], // the handlers its views name
-  backend: { containerSize: [300, 300] },
+// 1. state is a plain interface; a typed path narrows to the property type
+interface CounterState {
+  readonly n: number;
+}
+const $n: Path<CounterState, number> = key(root<CounterState>(), "n");
+
+// 2. effects are data: the map's argument types close app.dispatch to
+//    exactly these effects (an undeclared effect is a compile error)
+const effects = {
+  add: (_ctx: EffectContext, path: Path<CounterState>, by: number) => [
+    ["update", path, (n: number) => n + by],
+  ],
+};
+
+// 3. the view is a pure function of state
+const app = makeApp<CounterState>({
+  state: { n: 0 },
+  effects,
+  view: (s) =>
+    verticalLayout([label(`count ${s.n}`), button("+1", () => [["add", $n, 1]])]),
 });
+app.dispatch(["add", $n, 1]);
 
-// 2. route an input event against the view tree; get intents back
-const intents = dispatch(app.view(), { type: "mouse-down", pos: [15, 15] }, "strict", app.refs);
-
-// 3. hand the intents to the dispatcher; state changes, view re-derives
-if (intents.length > 0) app.dispatch(intents);
-app.view(); // re-render this — it is a pure function of the new state
+// 4. mount it: real Document/HTMLElement, no casts; size defaults to
+//    "container" (ResizeObserver with a static-box fallback)
+mount(document, document.getElementById("app")!, () => app);
 ```
 
 An effect is data: `(ctx, ...args)` returns the follow-up effects to
@@ -57,22 +81,32 @@ apply, and `ctx.later(effects)` applies more after the current dispatch
 (a worker reply, a timer):
 
 ```ts
+import type { EffectContext } from "@charly-vibes/tambor/core";
+
 const effects = {
-  increment: (_ctx, path) => [["update", path, (n) => n + 1]],
-  save: (ctx) => {
-    void persist().then(() => ctx.later([["set", [["keypath", "saved"]], true]]));
+  save: (ctx: EffectContext) => {
+    void Promise.resolve().then(() =>
+      ctx.later([["set", [["keypath", "saved"]], true]]),
+    );
   },
 };
 ```
 
-Each dispatch commits once or not at all. The default `"strict"` profile
-throws on an unknown effect type or a path that addresses nothing;
-`makeApp({ profile: "membrane" })` reports and skips instead.
+Strict by default: an unknown effect type, an unknown node tag, or a path
+that addresses nothing throws before any state change applies — the batch
+rolls back whole. `makeApp({ profile: "membrane" })` reports and skips
+instead. Compile-time safety comes from the typed core (`makeApp` closes
+dispatch to the app's effect union and typed paths), not from a runtime
+validator.
 
-Run the SPA locally:
+The step-by-step tutorial (from-scratch counter), the how-tos and the
+explanations live in the guides registry
+([`apps/docs/content/guides.ts`](apps/docs/content/guides.ts)); every guide
+snippet compiles in CI against the package
+(`tests/surface-consumer-compile.test.ts`). Run the SPA locally:
 
     npm ci
-    npm run build:spa        # esbuild → demo-dist/ (<!-- stamp:bundle-size -->572.7 kB<!-- /stamp:bundle-size --> minified + chunked, ESM, no runtime deps; PWA shell incl.)
+    npm run build:spa        # esbuild → demo-dist/ (minified + chunked, ESM, no runtime deps; PWA shell incl.)
     npx serve .              # then open http://localhost:3000
 
 Or run the test suite:
@@ -91,8 +125,9 @@ Or run the test suite:
   whole view from state; there is no virtual-DOM or fine-grained signal layer.
 
 Choose tambor when you want membrane's pure-data UI model on TypeScript, or a
-specification-first corpus (every behavior a linted, model-checked spec row)
-as the base for a port.
+specification-first corpus (every behavior a linted, contract-bound spec row;
+model checking is exploration-only — properties are proptest scaffolds, not
+executed tests) as the base for a port.
 
 ## Glossary
 
@@ -111,6 +146,7 @@ as the base for a port.
     src/               strict-TypeScript implementation (core is DOM-free)
     src/spa/           public browser mount and its seams
     apps/              gallery, docs site, examples and bench scenes (not published)
+    docs/api/          generated API reference (npm run api-docs; TypeDoc over dist/*.d.ts)
     tests/             vitest suite
     tools/             stamp/gen/scaffold-debt scripts and the architecture guards
     TRACEABILITY.md    membrane test/example → spec property mapping
@@ -157,6 +193,8 @@ The SPA runs on the real-DOM host adapter: every element is drawn by the
 corpus `DomBackend` through `src/interop/domhost.ts` (the structural
 `ElementLike` seam — no `lib.dom` in core). Input stays corpus-native:
 events route through the surface → `dispatch` → `makeApp`'s registry-aware
-dispatcher, then the tree re-draws from the app view. The mount is
-jsdom-tested (`tests/spa-mount.test.ts`). Deployed automatically by
-`.github/workflows/deploy-pages.yml` on every push touching the SPA.
+dispatcher, then the tree re-draws from the app view. The browser mount is
+`mount(document, el, app, { size?, mode? })` (`…/spa`, documented in the
+generated API reference) and jsdom-tested (`tests/spa-mount.test.ts`).
+Deployed automatically by `.github/workflows/deploy-pages.yml` on every push
+touching the SPA.

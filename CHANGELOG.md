@@ -18,7 +18,9 @@ no aliases; update import sites once.
 | `label(num)` in `src/label.ts` (the decimal string of a number) | `decimalString(num)` — module-level rename; was never on the package surface |
 | `Handler<S>` from `effects/dispatch` (the state handler) | `StateHandler<S>` — `Handler` is now only the view handler union (a function, a constant intent list or a ref, `views/nodes`) |
 | `mountDemo(doc, …)` | `mount(document, el, app, { size?, mode? })` |
-| `interDispatch` | removed — `makeOpsApp` apps ride the core `makeApp` dispatcher; the second dispatch loop is gone |
+| `interDispatch` | removed — `makeOpsApp` apps ride the core `makeApp` dispatcher; the second dispatch loop is gone. The ops registry entries are core effect functions (data in, data out: `(ctx, ...args) => readonly Effect[] | void`), the ops app publishes one commit per dispatch (`app.subscribe`), and its quirks ride the `membrane` profile. Builtin effect paths normalize once at the dispatch boundary through the caller's ops, so host path forms (a cherry persistent vector) are first-class end to end |
+| `seamUpdate(state, path, fn, ...args)` | `seamUpdate(state, path, fn, args?, options?)` — the ops argument routes the update through the caller's `DataOps`; the update function's extra arguments travel as one array. `seamSelect`/`seamSet`/`seamDelete` accept any iterable of steps and materialize host paths once at the boundary (a persistent-vector keyword path needs no `to-array`) |
+| `defui` `$k` = `[["keypath", k]]` (parent path ignored) | `defui` derives `$k` from the parent path: the props map's path passed as the `$` prop (`$k = concat($, [["keypath", k]])`); a call without `$` derives from the root, as before, and an explicit pass always wins |
 
 `Effect` and `Path` needed no rename: each has a single home
 (`effects/dispatch`, `effects/paths-core` via `effects/paths`); an app's

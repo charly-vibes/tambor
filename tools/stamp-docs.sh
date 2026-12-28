@@ -2,13 +2,16 @@
 # Purpose: stamp generated facts into docs so hand-written numbers cannot drift
 #   (tambor-cie.5, DRIFT-001/002/003, ACC-004).
 # Responsibilities: compute specodelic pin (versions.ddl.toml), spec count
-#   (openspec/specs), contract count (.espectacular/*/*.toml) and SPA bundle
-#   size (esbuild metafile from a fresh build), then rewrite the stamped
-#   regions of README.md and EVALUATION.md in place.
+#   (openspec/specs), contract count (.espectacular/*/*.toml) and the
+#   per-entry consumer bundle sizes (esbuild over the emitted dist/), then
+#   rewrite the stamped regions of README.md and EVALUATION.md in place.
 # Rationale: the review found README saying specodelic 0.4.0 while CI pins
 #   0.7.0, EVALUATION saying 22 specs vs README's 24, a hand-written "329+"
 #   contract count and a stale bundle size. Every copy is now generated; CI
 #   regenerates and git-diffs to enforce accuracy (docs-accuracy gate).
+#   consolidate-public-surface 4.3: the demo-PWA total was a demo artifact,
+#   not a library fact — the README now stamps what a CONSUMER ships,
+#   per entry.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -16,16 +19,24 @@ SPK_VERSION=$(sed -n 's/^specodelic = "\([^"]*\)".*/\1/p' versions.ddl.toml)
 SPEC_COUNT=$(ls -1 openspec/specs | wc -l | tr -d ' ')
 CONTRACT_COUNT=$(ls -1 .espectacular/*/*.toml | wc -l | tr -d ' ')
 
-# Bundle size needs a fresh build with a metafile (ACC-004: never hand-stamp).
-# add-spa-delivery: the build script minifies + splits into demo-dist/ —
-# the stamped number is the TOTAL shipped demo-artifact bytes (spa shell
-# + hashed chunks + workers), not a single monolithic spa.js.
-node scripts/build-spa.mjs >/dev/null
-BUNDLE_KB=$(node -e '
-  const m = require("./demo-dist/meta.json");
-  const total = Object.values(m.outputs).reduce((s, o) => s + o.bytes, 0);
-  process.stdout.write((total / 1024).toFixed(1) + " kB");
-')
+# Per-entry consumer sizes (consolidate-public-surface 4.3, ACC-004: never
+# hand-stamp): the README quotes what a CONSUMER ships — the tutorial's
+# counter on ./core, and the same app through the ./spa mount — measured
+# from the emitted package with esbuild (minified ESM, tree-shaken). A
+# fresh tsc emit feeds the fixtures; demo-dist is a demo concern and is
+# NOT built here.
+npx tsc -p tsconfig.build.json
+SIZES=$(node tools/consumer-size.mjs)
+fmt() { # fmt <bytes> <gzBytes> — "14.0 kB (4.9 kB gz)"
+  node -e '
+    const [raw, gz] = process.argv.slice(1).map(Number);
+    process.stdout.write(`${(raw / 1024).toFixed(1)} kB (${(gz / 1024).toFixed(1)} kB gz)`);
+  ' "$1" "$2"
+}
+CORE_SIZE=$(fmt "$(node -e 'console.log(JSON.parse(process.argv[1]).core)' "$SIZES")" \
+  "$(node -e 'console.log(JSON.parse(process.argv[1]).coreGz)' "$SIZES")")
+MOUNT_SIZE=$(fmt "$(node -e 'console.log(JSON.parse(process.argv[1]).mount)' "$SIZES")" \
+  "$(node -e 'console.log(JSON.parse(process.argv[1]).mountGz)' "$SIZES")")
 
 stamp() { # stamp <file> <marker> <value> — replace text between markers
   local file=$1 marker=$2 value=$3
@@ -47,7 +58,8 @@ EOF
 stamp README.md   spk-version    "$SPK_VERSION"
 stamp README.md   spec-count     "$SPEC_COUNT"
 stamp README.md   contract-count "$CONTRACT_COUNT contracts"
-stamp README.md   bundle-size    "$BUNDLE_KB"
+stamp README.md   core-size      "$CORE_SIZE"
+stamp README.md   mount-size     "$MOUNT_SIZE"
 stamp EVALUATION.md spec-count   "$SPEC_COUNT specs"
 
-echo "stamped: spk=$SPK_VERSION specs=$SPEC_COUNT contracts=$CONTRACT_COUNT bundle=$BUNDLE_KB"
+echo "stamped: spk=$SPK_VERSION specs=$SPEC_COUNT contracts=$CONTRACT_COUNT core=$CORE_SIZE mount=$MOUNT_SIZE"

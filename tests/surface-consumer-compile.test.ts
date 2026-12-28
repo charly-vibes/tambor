@@ -3,18 +3,23 @@
  *   the exports map (consolidate-public-surface 1.1): a fresh project that
  *   imports the component set from ./components, the typed core from
  *   ./core and the event router `dispatch` from the root entry compiles
- *   under tsc.
+ *   under tsc. Task 4.1/4.2 extends the same project with every ```ts
+ *   code fence the docs teach — the README Quickstart and the guide
+ *   registry's fences (extracted through check.ts's guideCodeFences, the
+ *   one extraction seam) compile VERBATIM against the package, so no doc
+ *   can teach an unreachable import or code that does not type-check.
  * Responsibilities: emit the build into a temp dir, lay it out as an
  *   installable package (package.json exports mirroring the real map,
  *   ./dist/ rewritten to ./), symlink it into a consumer project's
- *   node_modules and run `tsc --noEmit` over a consumer module that uses
- *   every entry the way the docs teach — no casts.
+ *   node_modules and run `tsc --noEmit` over the consumer module plus
+ *   every README/guide fence — no casts.
  * Rationale: tests/surface-snapshot.test.ts pins the emitted runtime
  *   names; this test pins that the emitted declarations CONSUME
  *   correctly — the subpath imports, the one-name-per-concept surface
  *   (label, Handler the view union, StateHandler, Effect, Path) and the
  *   typed makeApp are consumer-visible contracts that only a real
- *   consumer project proves.
+ *   consumer project proves — and that the docs cannot drift from the
+ *   package they teach (the compile IS the enforcement, not a one-off).
  */
 
 // @ts-expect-error node builtin
@@ -26,6 +31,8 @@ import { tmpdir } from "node:os";
 // @ts-expect-error node builtin
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { guideCodeFences } from "../apps/docs/content/check.ts";
+import { guides } from "../apps/docs/content/guides.ts";
 
 const OUT = mkdtempSync(join(tmpdir(), "consumer-compile-"));
 const PROJECT = join(OUT, "consumer");
@@ -182,6 +189,22 @@ mountSpa({ getElementById: () => null }, appRoot!, () => app);
 mountSpa(document, { setAttribute: () => {} }, () => app);
 `;
 
+/** The docs' runnable fences: README ```ts blocks plus every guide
+ * page's fences, each as its own consumer module named by source. One
+ * fence that fails to compile fails the whole gate naming its file. */
+const docFences: ReadonlyArray<{ readonly name: string; readonly code: string }> = [
+  ...guideCodeFences(readFileSync("README.md", "utf8")).map((code, i) => ({
+    name: `readme-fence-${i}`,
+    code,
+  })),
+  ...guides.flatMap((g) =>
+    guideCodeFences(g.content).map((code, i) => ({
+      name: `guide-${g.id}-${i}`,
+      code,
+    })),
+  ),
+];
+
 beforeAll(() => {
   execFileSync("npx", ["tsc", "-p", "tsconfig.build.json", "--outDir", OUT], { stdio: "pipe" });
   const pkg = JSON.parse(readFileSync("package.json", "utf8")) as {
@@ -220,13 +243,21 @@ beforeAll(() => {
           strict: true,
           noEmit: true,
         },
-        include: ["consumer.ts"],
+        include: ["consumer.ts", "readme-fence-*.ts", "guide-*.ts"],
       },
       null,
       2,
     ),
   );
   writeFileSync(join(PROJECT, "consumer.ts"), CONSUMER);
+  // every docs fence compiles verbatim as its own module (4.1/4.2) —
+  // named by source so a failing fence names the doc that rotted
+  if (docFences.length === 0) {
+    throw new Error("no docs fences extracted — README or guides lost their code");
+  }
+  for (const fence of docFences) {
+    writeFileSync(join(PROJECT, `${fence.name}.ts`), fence.code);
+  }
 }, 240_000);
 
 afterAll(() => rmSync(OUT, { recursive: true, force: true }));
@@ -241,4 +272,19 @@ describe("consumer compile gate", () => {
     },
     180_000,
   );
+
+  it("p_consumer_docs_fences: the README quickstart and every guide's fences compile against the package", () => {
+    // the extraction must have found the docs' runnable snippets: the
+    // README quickstart fences and at least one fence per guide page
+    expect(docFences.some((f) => f.name.startsWith("readme-fence-"))).toBe(true);
+    for (const guide of guides) {
+      expect(
+        docFences.some((f) => f.name.startsWith(`guide-${guide.id}-`)),
+        `guide ${guide.id} has no compiled fence`,
+      ).toBe(true);
+    }
+    expect(() =>
+      execFileSync("npx", ["tsc", "-p", join(PROJECT, "tsconfig.json")], { stdio: "pipe" }),
+    ).not.toThrow();
+  }, 180_000);
 });

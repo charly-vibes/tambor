@@ -1,0 +1,16 @@
+{
+  // Compiler view for the API reference (typedoc.json "tsconfig"): the
+  // emitted declarations of the published package only (consolidate-public-
+  // surface 4.4). TypeDoc reads the .d.ts emit, so include must cover dist/
+  // — the repo tsconfig includes src/apps/tests and would reject the entry
+  // points.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022"],
+    "strict": true,
+    "skipLibCheck": true
+  },
+  "include": ["dist/**/*.d.ts"]
+}

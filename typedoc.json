@@ -1,0 +1,23 @@
+{
+  // API reference source of truth: the EMITTED declarations of the five
+  // public entries (consolidate-public-surface 4.4, design D5 — reference
+  // from declarations, never hand-written). `npm run api-docs` builds
+  // dist/ first, so this config reads dist/*.d.ts.
+  "entryPoints": [
+    "dist/index.d.ts",
+    "dist/core.d.ts",
+    "dist/components/index.d.ts",
+    "dist/dom.d.ts",
+    "dist/spa/mount.d.ts"
+  ],
+  "entryPointStrategy": "expand",
+  "tsconfig": "tsconfig.typedoc.json",
+  "name": "@charly-vibes/tambor",
+  "readme": "none",
+  "includeVersion": true,
+  "out": "docs/api",
+  "json": "docs/api/typedoc.json",
+  "githubPages": false,
+  "treatWarningsAsErrors": false,
+  "logLevel": "Warn"
+}
