@@ -71,6 +71,13 @@ closed effect union is `AppEffect<S, E>`.
 
 ### Added
 
+- A `@charly-vibes/tambor/components` subpath exports the component set
+  with `defineComponent`/`call`/`render` and the component effect and
+  ref maps; `…/core` stays DOM-free. `npm run api-docs` emits the TypeDoc
+  API reference from the packed declarations.
+- Builtin effect names are reserved: an effect map that registers `set`,
+  `update`, `lane` or another builtin type is refused at install
+  (`builtin effect type cannot be registered`).
 - Portable handlers: a ref (`{ ref, with }`, built with `defref`) is
   accepted wherever a handler, button, wrap, bubble or intercept function
   is, by the `update` effect, the `filter` navigator and `start-scroll`;
@@ -99,6 +106,10 @@ closed effect union is `AppEffect<S, E>`.
 
 ### Changed
 
+- DOM reuse keys on element identity plus the inherited paint context:
+  a `withColor`, `with-style` or `with-stroke-width` change repaints
+  stable children instead of leaving stale pixels, while an unchanged
+  context still splices.
 - A hovered select row uses the new `hover` and `on-accent` theme
   tokens. The hover button's fill follows the `hover` token in dark.
 
@@ -117,6 +128,8 @@ closed effect union is `AppEffect<S, E>`.
   finite or above the new `maxPixels` host option.
 - A canvas pointer move is one redraw, not two, and neither backend derives the
   view again for the global-move check when the move changed nothing.
+- Deferred dispatches that queue in turn stop at a cap of 1024 with a
+  named error instead of overflowing the stack.
 - `overflowNodes` reports the wide node, no longer also the event wrappers
   around it.
 - A DOM redraw now matches a fresh draw: hovering a select row no longer
