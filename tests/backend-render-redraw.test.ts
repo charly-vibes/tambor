@@ -51,12 +51,13 @@ function moveCost(name: keyof typeof MOUNTS, view: () => Elem) {
 describe("one raw pointermove", () => {
   /** canvas: route, then the global move's route. dom also derives its redraw */
   it.each([
-    ["canvas", "listening", listening, 2],
-    ["canvas", "deaf", deaf, 1],
+    ["canvas", "listening", listening, 3],
+    ["canvas", "deaf", deaf, 2],
     ["dom", "listening", listening, 3],
     ["dom", "deaf", deaf, 2],
   ] as const)("costs one draw on %s with a %s view", (name, _kind, view, derived) => {
     expect(moveCost(name, view)).toEqual({ draws: 1, derived });
+    /** one extra derivation: requestDraw paints the runtime's current tree (tambor-ln43 freshness), on top of the route's capability-check derivation */
   });
 
   it.each(["canvas", "dom"] as const)("asks the %s capability check of the post-move tree", (name) => {

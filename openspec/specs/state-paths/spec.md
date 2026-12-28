@@ -217,6 +217,13 @@ the host.
 - **THEN** the state is unchanged and the host is told which row was
   missing
 
+#### Scenario: an extra-only stale intent is refused whole
+
+- **WHEN** the row is gone and a stale intent writes only that row's
+  `::extra` scratch through the row's by-key path
+- **THEN** the batch is refused whole and the host is told which row was
+  missing
+
 ### Requirement: Keyed element addressing
 
 The path system SHALL provide `["by-key", field, value]`, addressing

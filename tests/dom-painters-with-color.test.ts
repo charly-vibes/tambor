@@ -29,6 +29,7 @@ import {
   type HostDoc,
 } from "../src/interop/domhost.ts";
 import {
+  button,
   label,
   on,
   rectangle,
@@ -182,6 +183,19 @@ describe("dom backend with-color fill extent", () => {
   // The white selected label: canvas fillStyle colors glyphs and paints
   // no area behind them, so the wrapper's ink must stay on the span and
   // the wrapper must not grow a white chip over the accent row.
+  // tambor-xtc: a button node paints its text with the threaded ink —
+  // the nav buttons are real <button> elements, and without the ink
+  // consumption their glyphs kept the host cascade color.
+  it("paints a wrapped button's text with the threaded ink", () => {
+    const doc = hostDoc();
+    const backend = mount(doc, withColor(WHITE, button("go")));
+    const el = drawn(backend.root).find(
+      (el) => el.tagName === "button" && el.textContent === "go",
+    );
+    expect(el, "the button element drew").toBeDefined();
+    expect(el?.style["color"]).toBe(WHITE_CSS);
+  });
+
   it("keeps a text-only wrapper ink-only in a sized containing block", () => {
     const doc = hostDoc();
     const restore = stubBox(doc, 300, 200);

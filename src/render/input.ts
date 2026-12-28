@@ -1,8 +1,9 @@
 // Purpose: the input normalisation the backends share — keyboard key
 //   normalisation and raw DOM event to TamborEvent conversion.
 // Responsibilities: normalizeKey (printable keys become one-character
-//   strings, Enter/Backspace/arrows become the named keys, modifiers
-//   alone produce nothing), globalMove (the mouse-move-global that
+//   strings, Enter/Backspace/arrows/Delete/Home/End become the named
+//   keys, other named control keys are refused, modifiers alone
+//   produce nothing), globalMove (the mouse-move-global that
 //   follows a pointer move or stands for the pointer leaving) and
 //   normalizeDOMEvent (pointer events become mouse events at the
 //   position minus the canvas origin with the pressed modifiers,
@@ -35,28 +36,51 @@ import type { AnyDraw } from "../views/transforms.ts";
 // them from the multi-char text path too (tambor-hyw).
 export const MODIFIER_KEYS: readonly string[] = ["Shift", "Control", "Alt", "Meta", "CapsLock"];
 
-// The key a raw KeyboardEvent.key forwards as, or null when the key
-// produces no event (key_normalisation).
+// The named control keys with no intent in the editor vocabulary
+// (tambor-jwhb): key_normalisation never composes one into text, so
+// normalizeKeydown refuses them entirely. Enter/Backspace/the arrows/
+// Delete/Home/End are named keys instead; CapsLock is a modifier; the
+// KeyboardEvent names outside these are IME composition output, which
+// stays on the text path.
+export const CONTROL_KEYS: readonly string[] = [
+  "Tab", "Escape", "PageUp", "PageDown", "Insert",
+  "ScrollLock", "Pause", "ContextMenu", "PrintScreen", "NumLock", "Clear", "Help",
+  ...Array.from({ length: 12 }, (_, i) => `F${i + 1}`),
+];
+
+// The marker normalizeKey returns for a refused control key. A unique
+// string, never a real key name.
+export const REFUSED_KEY = "\u0000refused";
+
+// The raw KeyboardEvent.key names that forward as corpus named keys:
+// the corpus keys (key_normalisation) plus Delete/Home/End, the names
+// the textarea vocabulary speaks (buffer-edit.ts: delete-forward,
+// move-to-line-start/end).
+const NAMED_KEYS: Readonly<Record<string, string>> = {
+  Enter: "enter",
+  Backspace: "backspace",
+  ArrowUp: "up",
+  ArrowDown: "down",
+  ArrowLeft: "left",
+  ArrowRight: "right",
+  Delete: "delete",
+  Home: "home",
+  End: "end",
+};
+
+// The key a raw KeyboardEvent.key forwards as, null when the key
+// produces no event, or REFUSED_KEY for a named control key that must
+// not compose text (key_normalisation).
 export function normalizeKey(key: string): string | null {
-  switch (key) {
-    case "Enter":
-      return "enter";
-    case "Backspace":
-      return "backspace";
-    case "ArrowUp":
-      return "up";
-    case "ArrowDown":
-      return "down";
-    case "ArrowLeft":
-      return "left";
-    case "ArrowRight":
-      return "right";
-    default:
-      break;
-  }
+  const named = NAMED_KEYS[key];
+  if (named !== undefined) return named;
+  // modifiers alone produce nothing
   if (MODIFIER_KEYS.includes(key)) return null;
   // printable keys become one-character strings
   if (key.length === 1) return key;
+  // named control keys without vocabulary are refused, never composed
+  // text (tambor-jwhb); other multi-char keys stay on the IME text path
+  if (CONTROL_KEYS.includes(key)) return REFUSED_KEY;
   return null;
 }
 
@@ -167,6 +191,7 @@ function normalizeKeydown(raw: SimEvent): TamborEvent | null {
     const shortcut = clipboardShortcut(key, mods);
     if (shortcut !== undefined) return shortcut;
   }
+  if (key === REFUSED_KEY) return null;
   if (key !== null) return deepFreeze({ type: "key-press", key, mods });
   // Multi-char keys (IME composition output) are text, not key
   // names: they route as paste-like insertion (tambor-hyw).

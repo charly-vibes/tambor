@@ -45,13 +45,13 @@ export function deleteX(): Elem {
   ];
 }
 
-// The textarea scratch of a row's description editor, addressed by the
-// todo's id so rows never share editing state, also after a removal.
-export function rowExtraPath(id: number): Path {
-  return [
-    ["keypath", "::extra"],
-    ["keypath", `textarea-${id}`],
-  ];
+// The textarea scratch of a row's description editor, addressed through
+// the row itself (the todo path, then the row's reserved ::extra) so
+// rows never share editing state and a stale intent for a removed row
+// resolves the dead by-key step: the whole batch is refused and
+// reported (state_paths stale_views), never applied to a dead scratch.
+export function rowExtraPath($todo: Path): Path {
+  return [...$todo, ["keypath", "::extra"], ["keypath", "textarea"]];
 }
 
 // The todo-item row (item_layout, item_bindings, delete_emits,
@@ -60,7 +60,7 @@ export function rowExtraPath(id: number): Path {
 // translated by (10, 4) bound to the todo's complete flag, a 10 px
 // spacer, and the textarea bound to the description — the binding
 // paths run through the todo path.
-export function todoItem(todo: TodoItem, $todo: Path, extraPath: Path = rowExtraPath(todo.id)): Elem {
+export function todoItem(todo: TodoItem, $todo: Path, extraPath: Path = rowExtraPath($todo)): Elem {
   const del = on("mouse-down", [["delete", $todo]], deleteX());
   const complete: Path = [...$todo, ["keypath", "complete?"]];
   const cb = on(

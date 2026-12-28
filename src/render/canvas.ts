@@ -165,6 +165,14 @@ export class CanvasBackend implements BackendContract {
   drawView(): void {
     if (this.runtime) this.draw(this.runtime.render());
   }
+  // The tree the next draw paints: the runtime's current render when a
+  // runtime is hosted — input-derived state reaches the screen at paint
+  // time, the same placement drawView and attach use (tambor-ln43) —
+  // else (a subscriber routes) the last one drawn. Derived per draw;
+  // no caching beyond the runtime's own.
+  private currentView(): AnyDraw {
+    return this.runtime ? this.runtime.render() : this.last;
+  }
 
   // requestDraw: multiple repaint requests in one frame produce one
   // draw (raf_coalesced).
@@ -175,13 +183,13 @@ export class CanvasBackend implements BackendContract {
     ).requestAnimationFrame;
     if (typeof raf !== "function") {
       // headless host without frames: repaint immediately
-      this.draw(this.last);
+      this.draw(this.currentView());
       return this;
     }
     this.scheduled = true;
     raf(() => {
       this.scheduled = false;
-      this.draw(this.last);
+      this.draw(this.currentView());
     });
     return this;
   }
@@ -229,7 +237,7 @@ export class CanvasBackend implements BackendContract {
     wireDomSurface(surface, {
       cellScale: 1,
       /** the runtime's tree, else (a subscriber routes) the last one drawn */
-      view: () => (this.runtime ? this.runtime.render() : this.last),
+      view: () => this.currentView(),
       route: (ev) => this.route(ev),
       redraw: () => this.redraw(),
     });

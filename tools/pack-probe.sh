@@ -2,7 +2,9 @@
 # Purpose: distribution.packaging gate — pack, allowlist diff, clean-install
 #   and ESM-import probe for the publishable tambor package (brief
 #   tambor-y9d.1, tambor-ap6).
-# Responsibilities: build nothing itself beyond npm's prepack hook; pack the
+# Responsibilities: build nothing itself beyond npm's prepack hook, which
+#   runs on a private copy of the working tree so its emit cannot race the
+#   vitest workers reading and writing the shared dist/; pack the
 #   tarball into a temp dir, fail on any file outside or missing from
 #   tools/pack-allowlist.txt, install it into a pristine project, and assert
 #   the clean-project import contract: root entry yields >=5 named exports
@@ -20,8 +22,24 @@ MIN_EXPORTS="${MIN_EXPORTS:-5}"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
+echo "== working tree copy =="
+# exactly what npm pack and the prepack emit need: the manifest, the build
+# configs, the sources and the docs npm auto-includes — a whole-tree copy
+# races the concurrent gates writing .vitest/ during a push
+mkdir -p "$WORK/repo/src"
+cp "$REPO_ROOT/package.json" "$REPO_ROOT/tsconfig.json" \
+   "$REPO_ROOT/tsconfig.build.json" "$WORK/repo/"
+if [ -f "$REPO_ROOT/package-lock.json" ]; then
+  cp "$REPO_ROOT/package-lock.json" "$WORK/repo/"
+fi
+for f in README.md CHANGELOG.md LICENSE; do
+  if [ -f "$REPO_ROOT/$f" ]; then cp "$REPO_ROOT/$f" "$WORK/repo/"; fi
+done
+cp -R "$REPO_ROOT/src/." "$WORK/repo/src/"
+ln -s "$REPO_ROOT/node_modules" "$WORK/repo/node_modules"
+
 echo "== npm pack =="
-TARBALL="$(cd "$REPO_ROOT" && npm pack --silent --pack-destination "$WORK" | tail -n1)"
+TARBALL="$(cd "$WORK/repo" && npm pack --silent --pack-destination "$WORK" | tail -n1)"
 TARBALL_PATH="$WORK/$TARBALL"
 echo "packed: $TARBALL_PATH"
 

@@ -12,10 +12,10 @@
 //   headless), a select-page effect swaps the page and kicks the D6
 //   dynamic import for the body (the wire's async-dispatch path
 //   re-draws on arrival), and the pane draws title, statement,
-//   description and body lines as tambor elems. The docs-focus effect
-//   (task 3.2, apps/docs/dom.ts) records the focus target on the state
-//   and moves DOM focus to the pane heading once the completed page
-//   has been drawn. checkGroups runs at mount so an ungrouped page
+//   description and body lines as tambor elems. The focus move runs
+//   after the arrival draw (tambor-3tq: the arrival batch is builtin
+//   path sets — one dispatch = one draw — and dom.ts's focus hook
+//   fires on it directly). checkGroups runs at mount so an ungrouped page
 //   fails loud before any nav render.
 // Rationale: openspec/changes/add-docs-site/specs/docs-site/spec.md
 //   "Site shell and navigation" is the design authority; the shell is
@@ -70,7 +70,7 @@ interface DocsState {
   readonly page: string;
   readonly body: string | null;
   // The page whose pane heading holds DOM focus (null when none) —
-  // the state path the docs-focus effect writes (task 3.2).
+  // the arrival batch writes it (tambor-3tq).
   readonly focus: string | null;
   // The collapsed-nav dropdown (task 6): the select component writes
   // these through the dispatcher builtins — the open flag and the
@@ -94,6 +94,11 @@ const mmHost = globalThis as {
 
 // The paths the dropdown component speaks (gallery idiom).
 const PAGE_PATH: Path = [["keypath", "page"]];
+// The arrival writes (tambor-3tq): builtin path sets keep the arrival
+// commit's ChangeSet KNOWN, so the routed request frame's pending draw
+// tail skips on the identity-equal view.
+const BODY_PATH: Path = [["keypath", "body"]];
+const FOCUS_PATH: Path = [["keypath", "focus"]];
 const OPEN_PATH: Path = [["keypath", "open?"]];
 const EXTRA_ROOT: Path = [["keypath", "::extra"]];
 
@@ -115,16 +120,36 @@ let dispatchDocs: App["dispatch"] | null = null;
 // live size instead of the mount-time VIEWPORT constant (task 4.2).
 const liveBackend: { backend: DomBackend | null } = { backend: null };
 
+// The navigation sequence: one up-counter per requested navigation, so
+// a load that lost the race to a later navigation lands nothing (the
+// token replaces the old body-loaded page guard — the arrival no
+// longer re-checks the page, tambor-3tq).
+let navSeq = 0;
+
+// The focus hook one mount installs (wireDocsDom): the arrival fires it
+// directly — a docs-focus dispatch here would mark the arrival commit's
+// ChangeSet unknown, and the pending routed draw tail would then be
+// forced to rebuild the identical tree (tambor-3tq's second draw).
+let fireFocusHook: ((page: string) => void) | null = null;
+
 // Body loaders resolve outside the pure handler: the import result
-// comes back as a body-loaded effect, which only lands when it still
-// names the current page (a later select-page wins).
+// comes back as the page-arrival batch — body and focus target as
+// builtin path sets, so the arrival commit's ChangeSet stays KNOWN and
+// the routed request frame's pending draw tail skips on the
+// identity-equal view (one dispatch = one draw, tambor-3tq).
 async function loadBody(name: string): Promise<void> {
+  const token = ++navSeq;
   const load = pageLoaders[name];
   if (load === undefined) {
     throw new Error(`docs: no loader for page ${name}`);
   }
   const mod = await load();
-  dispatchDocs?.([["body-loaded", name, mod.content], ["docs-focus", name]]);
+  if (token !== navSeq) return;
+  dispatchDocs?.([
+    ["set", BODY_PATH, mod.content],
+    ["set", FOCUS_PATH, name],
+  ]);
+  fireFocusHook?.(name);
 }
 
 // select-page swaps the page and drops the stale body, then schedules
@@ -139,20 +164,19 @@ function docsHandler(state: unknown, effects: readonly Effect[]): DocsState {
 
 // The dispatcher builtins (set/update — the dropdown's selection and
 // open toggle): the default handler applies the path write; a set that
-// lands on the page path is page NAVIGATION, so it drops the stale
-// body and kicks the import exactly like select-page.
+// lands on the page path is page NAVIGATION, so it drops the stale body
+// and kicks the import exactly like select-page.
 function builtinEffect(state: DocsState, effect: Effect): DocsState {
   const next = defaultHandler(state, [effect], {}) as DocsState;
   const arg = effect[1];
   const value = effect[2];
   // Structural page-path check (A-CLAR-002): the dropdown's derived set
-  // spells the same one-keypath path as PAGE_PATH; stringify-comparing
-  // serialized arrays was fragile and ran per effect.
+  // spells the same one-keypath path as PAGE_PATH; a runtime path step
+  // is the ["keypath", name] navigator array (an object spelling is
+  // accepted for lens-composed paths).
   const navigates =
     effect[0] === "set" &&
-    Array.isArray(arg) &&
-    arg.length === 1 &&
-    (arg[0] as { keypath?: unknown }).keypath === "page" &&
+    isPagePath(arg) &&
     typeof value === "string" &&
     value !== state.page;
   return navigates ? selectPage(next, value as string) : next;
@@ -169,16 +193,6 @@ function applyEffect(state: DocsState, effect: Effect): DocsState {
   if (kind === "select-page" && typeof arg === "string") {
     return selectPage(state, arg);
   }
-  if (
-    kind === "body-loaded" &&
-    typeof arg === "string" &&
-    typeof effect[2] === "string"
-  ) {
-    return bodyLoaded(state, arg, effect[2]);
-  }
-  if (kind === "select-focus" && typeof arg === "string") {
-    return selectFocus(state, arg);
-  }
   return state;
 }
 
@@ -189,24 +203,17 @@ function selectPage(state: DocsState, page: string): DocsState {
   return withFields(state, { page, body: null, focus: null });
 }
 
-// The fetched body lands — only for the page still current (a load
-// that lost the race lands nothing).
-function bodyLoaded(state: DocsState, page: string, body: string): DocsState {
-  if (page !== state.page) return state;
-  return withFields(state, { body });
-}
-
-// The focus target names the page whose heading holds DOM focus — only
-// for the page still current.
-function selectFocus(state: DocsState, page: string): DocsState {
-  // Identity-preserving no-op when the target is already the current,
-  // focused page: a focus re-dispatch after a resize must NOT change
-  // state identity, or the wire's stale-view window (task 6's cache
-  // contract) could never be exercised — and a redundant focus effect
-  // is not a change.
-  if (page !== state.page) return state;
-  if (state.focus === page) return state;
-  return withFields(state, { focus: page });
+// The structural page-path check builtinEffect navigates on: a
+// runtime path step is the ["keypath", name] navigator array; an
+// object spelling ({ keypath }) is accepted for lens-composed paths.
+function isPagePath(arg: unknown): boolean {
+  if (!Array.isArray(arg) || arg.length !== 1) return false;
+  const step: unknown = arg[0];
+  if (Array.isArray(step)) return step[0] === "keypath" && step[1] === "page";
+  if (step !== null && typeof step === "object") {
+    return (step as { keypath?: unknown }).keypath === "page";
+  }
+  return false;
 }
 
 // A nav entry: a real DOM control (the corpus button node paints a
@@ -214,7 +221,8 @@ function selectFocus(state: DocsState, page: string): DocsState {
 // carrying the select-page intent.
 function navEntry(page: GeneratedPage, current: string): Elem {
   const text = page.name === current ? CURRENT + page.title : page.title;
-  return button(text, () => [["select-page", page.name]]);
+  // the nav role ink paints the button text (tambor-xtc)
+  return withColor(ambientColor("nav"), button(text, () => [["select-page", page.name]]));
 }
 
 function navGroup(group: NavGroup, current: string): Elem[] {
@@ -340,9 +348,10 @@ export function mountDocs(doc: HostDoc, container: HostElement): DocsHandle {
   // The host seams: the keyboard activation of a nav control and the
   // focus effect (task 3.2), and the live size source
   // (task 4.2) — observed container boxes re-derive the shell.
-  const dropDom = wireDocsDom(handle.surface.host, container, handle.app, (batch) => {
+  const dom = wireDocsDom(handle.surface.host, container, handle.app, (batch) => {
     handle.app.dispatch(batch);
   });
+  fireFocusHook = dom.focusHook;
   // the app's backend reads the live container size, and its bound view
   // carries the mount's label measure
   const dropHost = wireDocsHost(container, handle.backend, () => handle.app.view());
@@ -356,7 +365,8 @@ export function mountDocs(doc: HostDoc, container: HostElement): DocsHandle {
       dropEmbed();
       dropHost();
       unmount();
-      dropDom();
+      fireFocusHook = null;
+      dom.drop();
     },
   };
 }

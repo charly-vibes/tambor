@@ -32,6 +32,7 @@ closed effect union is `AppEffect<S, E>`.
 - Fixed: the textarea's fallback `indexAt` passes the click's y to the shared `indexForPosition`, so membrane-profile textareas place clicks on the clicked line when the prop route is absent.
 - Fixed: the shared `indexForPosition` places multi-line text on the clicked line — the line from y over the measure's line box, the column from x — so the canvas, DOM and text backends put the cursor where a click landed (past a line's end at its content end, an empty line at its start); without y the walk stays single-line. The shipped examples' textareas dropped their `indexForPosition: () => 0` stubs and the editor demo passes its line pitch as `metrics: { lineHeight }` data, so the editor, logo, notebook and form-200 views hold no closures of their own and pass `toJson`/`assertPortable` for the textarea's sake.
 - Fixed: `["lane", key, ref]` and, in ops apps (which now take `refs`), `["update", path, ref]` apply the ref; calling an effect uninstall twice no longer removes a later install; an effect that keeps deferring itself fails with `deferred dispatch cap (1024) exceeded` instead of overflowing the stack; registering a builtin effect name throws.
+- Fixed: the canvas backend's `requestDraw` repaints the hosted runtime's current render in both its flushes (headless immediate and raf-scheduled), so an input event's state change reaches the screen without waiting for a resize or an explicit draw; raf coalescing keeps one draw per event.
 
 ### Breaking
 
@@ -112,15 +113,32 @@ closed effect union is `AppEffect<S, E>`.
   context still splices.
 - A hovered select row uses the new `hover` and `on-accent` theme
   tokens. The hover button's fill follows the `hover` token in dark.
+- A `button` node paints its text with the threaded with-color ink like
+  a label does (the docs nav buttons consume the `nav` role).
+- A docs navigation costs one full doc-tree draw: the arrival batch
+  carries the body and focus writes as builtin path sets (the commit's
+  ChangeSet stays known, so the routed request frame's pending tail
+  skips on the identical tree), and the page-path navigation check
+  recognizes the `["keypath", ...]` step spelling, so a dropdown
+  selection kicks the body import again.
 
 ### Fixed
 
+- Keydown normalisation refuses every named control key without an editor
+  intent (Tab, Escape, PageUp/Down, Insert, F-keys, ...): none of them
+  composes its name into text any more; Delete forwards as `delete`,
+  Home/End as `home`/`end`.
 - `fromJson` refuses a node whose type is not a string, which could slip a
   ref's data past its check.
 - `fromJson` holds the effect list of a `start-scroll` to the allow list.
 - The top handler no longer emits a plain list found in `scroll-state`, so
   a `set` cannot plant effects there; a list-form `start-scroll` is stored
   as a function.
+- Stale textarea intents that write only a removed todo row's editing
+  scratch are refused like any stale keyed-row intent: the row's scratch
+  is addressed through the row's by-key path (its reserved `::extra`),
+  so the batch changes nothing and is reported via `onMissingRow`
+  instead of applying to the dead scratch (tambor-53gx).
 - A shared (`handlers`) node naming no event forwards to its drawables
   instead of throwing.
 - A node type such as `constructor` is unknown like any other foreign type.

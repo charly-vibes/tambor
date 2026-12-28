@@ -6,10 +6,11 @@
 //   attaches the keydown listener that turns a keyboard activation of a
 //   focused nav control into the same select-page intent the pointer
 //   path emits, and installs docsFocusEffects — the
-//   effect-dispatch seam whose handler records the focus target on the
-//   docs state path and runs the host hook (focus the pane heading)
-//   once the draw carrying the completed page has landed in the DOM;
-//   the returned disposer drops both on unmount.
+//   effect-dispatch seam whose handler runs the host hook (focus the
+//   pane heading; the state write folded into the arrival batch,
+//   tambor-3tq) once the draw carrying the completed page has landed
+//   in the DOM. The returned record carries the disposer and the
+//   arrival focus hook loadBody fires directly.
 // Rationale: openspec/changes/add-docs-site/specs/docs-site/spec.md
 //   "Site shell and navigation" — the navigation SHALL be operable by
 //   keyboard alone and completing a page change SHALL move focus to the
@@ -46,9 +47,10 @@ export function docsFocusEffects(mounted: () => DocsInstance | null): EffectMap 
       // draw that follows this dispatch has landed, so the focus waits
       // for the microtask after it
       void Promise.resolve().then(() => focusHeading(mounted(), page));
-      /** the state path: the docs state names the page whose heading
-       * holds DOM focus */
-      return [["select-focus", page]];
+      // the state write folded into loadBody's arrival batch
+      // (tambor-3tq): this effect carries the hook only — a follow-up
+      // dispatch here would cost every navigation a second full
+      // doc-tree draw.
     },
   };
 }
@@ -139,12 +141,20 @@ export function wireDocsDom(
   container: HostElement,
   app: App,
   dispatch: (batch: readonly Effect[]) => void,
-): () => void {
+): { drop: () => void; focusHook: (page: string) => void } {
   let mounted: DocsInstance | null = { container, app };
   const removeFocus = app.install?.(docsFocusEffects(() => mounted));
   wireKeyboard(root, dispatch);
-  return () => {
-    mounted = null;
-    removeFocus?.();
+  return {
+    drop: () => {
+      mounted = null;
+      removeFocus?.();
+    },
+    // The arrival's focus move, fired directly by loadBody (tambor-3tq):
+    // the draw that carries the completed page has landed by the time
+    // this microtask runs, and no dispatch marks the commit unknown.
+    focusHook: (page: string) => {
+      void Promise.resolve().then(() => focusHeading(mounted, page));
+    },
   };
 }

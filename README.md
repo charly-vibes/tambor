@@ -35,7 +35,7 @@ ESM-only, zero runtime dependencies. Subpath exports: `@charly-vibes/tambor` (ev
 What you ship: the counter app below — state, view, effects, dispatcher on
 `…/core` — bundles to <!-- stamp:core-size -->19.4 kB (7.1 kB gz)<!-- /stamp:core-size -->
 minified ESM; adding the `…/spa` mount brings it to
-<!-- stamp:mount-size -->59.1 kB (20.2 kB gz)<!-- /stamp:mount-size --> (per entry,
+<!-- stamp:mount-size -->59.3 kB (20.3 kB gz)<!-- /stamp:mount-size --> (per entry,
 measured from the emitted package; the demo-PWA artifact is a demo, not a
 library fact).
 
@@ -168,7 +168,7 @@ The full loop for a spec change:
     ah sync                         # derive/refresh contracts
     # 2. wire any new contract: append [[tests.shell]] scaffold binding
     #    (copy the pattern from an existing .espectacular/<spec>/*.toml)
-    ah check --run-tests            # verify all <!-- stamp:contract-count -->562 contracts<!-- /stamp:contract-count -->
+    ah check --run-tests            # verify all <!-- stamp:contract-count -->563 contracts<!-- /stamp:contract-count -->
 
 Enforcement (hard gates in `lefthook.yml`, mirrored in CI):
 

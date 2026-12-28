@@ -165,9 +165,19 @@ export function buildLabel(ctx: BuildCtx, node: DomNode, parent: ElementLike): v
   parent.appendChild(el);
 }
 
-export function buildButton(_ctx: BuildCtx, node: DomNode, parent: ElementLike): void {
+/** The button shell styles that keep the drawn box == laid-out == hit-tested geometry (tambor-8cu's explicit size + border-box contract). */
+function buttonShellStyles(el: ElementLike): void {
+  el.style["box-sizing"] = "border-box";
+  el.style["padding"] = "0";
+  el.style["margin"] = "0";
+  el.style["display"] = "flex";
+  el.style["align-items"] = "center";
+  el.style["justify-content"] = "center";
+}
+
+export function buildButton(ctx: BuildCtx, node: DomNode, parent: ElementLike): void {
   // a real button element: natively accessible and selectable
-  const el = _ctx.make("button");
+  const el = ctx.make("button");
   atOrigin(el);
   // the emitted box is sized from the corpus measure, so the glyphs must
   // use that same font: a <button> otherwise renders at the UA's 13.33px
@@ -177,21 +187,21 @@ export function buildButton(_ctx: BuildCtx, node: DomNode, parent: ElementLike):
   // a corpus label is a single line and its spaces are layout (see
   // buildLabel) — pre keeps the measured box honest (tambor-0rp)
   el.style["white-space"] = "pre";
+  // text ink (tambor-xtc): the threaded with-color ink paints the
+  // button glyphs (the buildLabel path); a button carries no color of
+  // its own, so without a threaded ink the host cascade stays.
+  const ink = ctx.ink ?? nodeColor(node);
+  if (ink) el.style["color"] = ink;
   // the emitted box IS the corpus button_bounds via the shared formula
   // (geometry.ts buttonBounds): label bounds + 12, floored at 44/axis
   // (tambor-8cu) — browser-intrinsic padding/border would inflate the
   // rendered box past the layout math and collide with siblings. Explicit
-  // size + border-box keeps rendered == laid-out == hit-tested geometry.
-  const [tw, th] = buttonMeasure(node as unknown as ButtonNode)(node.text ?? "");
-  const [bw, bh] = buttonBounds([tw, th]);
+  // size + border-box (buttonShellStyles) keeps rendered == laid-out ==
+  // hit-tested geometry.
+  const [bw, bh] = buttonBounds(buttonMeasure(node as unknown as ButtonNode)(node.text ?? ""));
   el.style["width"] = `${bw}px`;
   el.style["height"] = `${bh}px`;
-  el.style["box-sizing"] = "border-box";
-  el.style["padding"] = "0";
-  el.style["margin"] = "0";
-  el.style["display"] = "flex";
-  el.style["align-items"] = "center";
-  el.style["justify-content"] = "center";
+  buttonShellStyles(el);
   el.textContent = node.text ?? "";
   parent.appendChild(el);
 }

@@ -106,6 +106,20 @@ test.each(PROFILES)("the row is gone (%s): nothing of the batch applies and the 
   expect(missing).toEqual([2]);
 });
 
+test.each(PROFILES)("the row is gone (%s): an extra-only stale intent touches nothing and is reported", (profile) => {
+  const { app, missing } = staleApp(stateOf(3), profile);
+  const old = todoRows(app.getState() as TodoState)[1]!;
+  app.dispatch([removal(2)]);
+  const before = app.getState();
+  let commits = 0;
+  app.subscribe!(() => commits++);
+  // the textarea press yields only ::extra scratch writes — refusal must ride the row's by-key steps
+  app.dispatch([["set", [["keypath", "next-todo-text"]], "half"], ...press(old, [32, 3])]);
+  expect(app.getState()).toBe(before);
+  expect(commits).toBe(0);
+  expect(missing).toEqual([2]);
+});
+
 test("the list changed after the view was made: row 2 goes and row 3 remains", () => {
   const { app } = staleApp(stateOf(3));
   const old = todoRows(app.getState() as TodoState)[1]!;
