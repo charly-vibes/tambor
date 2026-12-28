@@ -34,7 +34,7 @@ import type { Elem, MeasureFn } from "../views/model.ts";
 import { currentLabelMeasure, withLabelMeasure } from "../label.ts";
 import { assertPortable } from "../portable.ts";
 import { refHost, type RefHost, type Refs } from "../refs.ts";
-import { defaultHandler } from "./builtins.ts";
+import { defaultHandler, tap } from "./builtins.ts";
 import {
   makeCommitStream,
   type ChangeCollector,
@@ -43,6 +43,7 @@ import {
 } from "./commits.ts";
 import { installEffects, reportDisposed, runTransaction, type ApplyDeps } from "./apply.ts";
 import type { AppDispatch, Effects } from "./effect-types.ts";
+import type { MissingRow } from "./paths-walk-keyed.ts";
 
 export type {
   ChangeSet,
@@ -169,6 +170,9 @@ export interface AppOptions<S = unknown, E extends Effects = Effects> {
   /** a custom dispatch for tests, undo history or an external store */
   dispatch?: ((effect: Effect) => unknown) | undefined;
   backend?: Backend | undefined;
+  /** told when a batch is refused because a by-key row it addresses is
+   * gone (a view older than the state); reported through tap by default */
+  onMissingRow?: ((missing: MissingRow) => void) | undefined;
 }
 
 export interface App<S = unknown, E extends Effects = EffectMap> {
@@ -275,6 +279,7 @@ function makeDeps(options: AppOptions, later: EffectContext["later"]): ApplyDeps
     cell: options.cell,
     deferred: null,
     disposed: false,
+    onMissingRow: options.onMissingRow ?? ((missing) => tap(missing.message)),
   };
   installEffects(deps.registry, [options.effects ?? []].flat() as EffectMap[]);
   return deps;
@@ -352,7 +357,7 @@ function makeAppDispatch(
     const collector: ChangeCollector = { paths: [], unknownReason: null, intents: batch };
     const previousState = deps.box.state;
     const deferred = runTransaction(options.dispatch, deps, batch, collector);
-    // an effect disposed the app mid-batch: nothing publishes or repaints
+    // disposed mid-batch or a missing row: nothing publishes or repaints
     if (deferred === null) return;
 
     /** a lane-only batch still publishes its commit (commits_published),

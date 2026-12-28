@@ -26,9 +26,9 @@ Acceptance spec from `src/membrane/example/todo.cljc` (and `terminal_todo.clj`, 
 | filter_default | invariant | selected-filter defaults to the unfiltered option | [[example.todo]] |
 | filter_fns | invariant | unfiltered shows every todo, active shows todos with complete? false and complete shows todos with complete? true | [[example.todo]] |
 | unknown_filter_all | advisory | an unknown filter name shows all todos, whereas the original falls back to a keyword that hides everything | [[example.todo]] |
-| filtered_paths_original | invariant | an item shown at visible index j under a filter has the path todos then filter then seq-nth(j), so select, set, toggle and delete reach the matching original element | [[example.todo]] |
+| filtered_paths_original | invariant | an item shown under a filter has the path todos then by-key of its id, so select, set, toggle and delete reach that item even after rows were removed or reordered since the view was made | [[example.todo]] |
 | add_button | invariant | the Add Todo button returns add-todo with the todos path and the current next-todo-text, then set next-todo-text to the empty string | [[example.todo]] |
-| add_appends | invariant | applying add-todo appends a todo with that description and complete? false to the end of the underlying list | [[example.todo]] |
+| add_appends | invariant | applying add-todo appends a todo with an id no earlier todo had, that description and complete? false to the end of the underlying list | [[example.todo]] |
 | enter_adds | invariant | the Enter key while the new-todo textarea is focused returns the same two effects as the Add Todo button instead of inserting a newline | [[example.todo]] |
 | enter_unfocused_nothing | invariant | the Enter key while the new-todo textarea is not focused returns nothing | [[example.todo]] |
 | other_keys_default | invariant | any key other than Enter returns the textarea's default effects unchanged | [[example.todo]] |

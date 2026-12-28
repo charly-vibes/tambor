@@ -29,7 +29,7 @@ import {
   type ViewFn,
 } from "../effects/dispatch.ts";
 import type { Elem, Vec2 } from "../views/model.ts";
-import type { AnyDraw } from "../views/transforms.ts";
+import type { AnyDraw, LayerRaster } from "../views/transforms.ts";
 
 // A font: the port's minimal font shape — its size in cells; the
 // default (unit) font is one cell per character.
@@ -106,6 +106,8 @@ export interface RuntimeOptions {
   handler?: Handler | undefined;
   /** what the view's ref names mean */
   refs?: Refs | undefined;
+  /** draws the view's named canvas layers */
+  layers?: LayerRaster | undefined;
 }
 
 export class Runtime {

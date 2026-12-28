@@ -16,7 +16,7 @@
 //   ImageBuffer — headless_render is the canvas backend's native mode,
 //   so no window, no DOM, no lib.dom is involved.
 
-import type { AnyDraw } from "../../views/transforms.ts";
+import { noLayers, type AnyDraw, type LayerRaster } from "../../views/transforms.ts";
 import type { CanvasNode } from "../../render/canvas-painters.ts";
 import { PAINTERS } from "../../render/canvas-painters.ts";
 import { Painter } from "../../render/image.ts";
@@ -30,6 +30,7 @@ export function rasterize(
   view: AnyDraw,
   width: number,
   height: number,
+  layers: LayerRaster = noLayers,
 ): ImageBuffer {
   const buf = new ImageBuffer(width, height);
   const painter = new Painter(buf);
@@ -47,7 +48,7 @@ export function rasterize(
       for (const child of node.drawables ?? []) paint(child);
       return;
     }
-    fn(paint, painter, node);
+    fn(paint, painter, node, layers);
   };
   paint(view);
   return buf;

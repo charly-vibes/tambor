@@ -30,7 +30,7 @@
 
 import type { ElementLike } from "./domsim.ts";
 import type { ImageBuffer } from "../views/image-buffer.ts";
-import type { AnyDraw } from "../views/transforms.ts";
+import type { AnyDraw, LayerRaster } from "../views/transforms.ts";
 import type { Color } from "../views/model.ts";
 import { buttonBounds } from "../views/geometry.ts";
 import { buttonMeasure, keyedInner, type ButtonNode } from "../views/nodes.ts";
@@ -92,6 +92,8 @@ export type DomBuilder = (view: AnyDraw, parent: ElementLike) => void;
 // the recursive traversal (build) — the reuse half comes from
 // ReuseCtx (dom-reuse.ts). Builders stay pure module functions.
 export interface BuildCtx extends ReuseCtx {
+  /** draws named canvas layers */
+  readonly layers: LayerRaster;
   // The inherited with-style mode (fill | stroke | stroke-and-fill) for
   // the node currently being built — the DOM counterpart of the canvas
   // painter's setStyle: with-color wrappers and bare rectangles read it

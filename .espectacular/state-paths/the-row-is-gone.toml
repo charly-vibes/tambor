@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "the state is unchanged and the host is told which row was missing"
+falsifiability_class = "safety"
+id = "the-row-is-gone"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=the.row.is.gone"

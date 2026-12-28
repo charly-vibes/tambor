@@ -71,6 +71,8 @@ export interface ReuseCtx {
   // containers a matching keyed path KEPT this frame (§5.1): the draw
   // swap removes the previous frame's top-level children except these
   keptContainers: Set<ElementLike>;
+  /** set by readsHost: the frame holds pixels its view does not */
+  live?: boolean;
 }
 
 // One keyed container's previous children (add-keyed-dom-reconciliation
@@ -113,6 +115,16 @@ function canTake(ctx: ReuseCtx, owner: BuiltRange | undefined): boolean {
 // incomplete and must rebuild instead of splicing.
 function tear(owner: BuiltRange | undefined): void {
   for (let o = owner; o !== undefined && o.torn !== true; o = o.owner) o.torn = true;
+}
+
+/**
+ * What is being built shows pixels the view does not hold (a named canvas
+ * layer's), so an identical node may look different next time: neither
+ * the ranges around it nor this frame may be reused.
+ */
+export function readsHost(ctx: ReuseCtx): void {
+  tear(ctx.owner);
+  ctx.live = true;
 }
 
 // Splice a previous range into the frame being built.

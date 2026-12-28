@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "the mount shows the new pixels"
+falsifiability_class = "safety"
+id = "a-mounted-layer-follows-its-data"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=a.mounted.layer.follows.its.data"

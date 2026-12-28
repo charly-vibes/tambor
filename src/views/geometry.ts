@@ -67,7 +67,7 @@ const ORIGINS: Readonly<Record<string, Handler1>> = {
   // clip rect, not its children, so its origin stays [0, 0].
   "text-selection": atZero,
   "text-cursor": atZero,
-  "image": atZero,
+  "image": atZero, "canvas-layer": atZero,
   "arc": atZero,
   "rotate": atZero,
   "scale": atZero,
@@ -158,7 +158,7 @@ const SIZES: Readonly<Record<string, Handler1>> = {
   "text-selection": sizeFields,
   // the caret is a one-unit-wide vertical bar
   "text-cursor": (n) => [1, (n as { height: number }).height],
-  "image": sizeFields,
+  "image": sizeFields, "canvas-layer": sizeFields,
   // the far corner of the circle's box
   "arc": (n) => {
     const { cx, cy, radius } = n as ArcNode;
@@ -277,7 +277,7 @@ const CHILDREN: Readonly<Record<string, ChildrenFn>> = {
   "button": noChildren,
   "text-selection": noChildren,
   "text-cursor": noChildren,
-  "image": noChildren,
+  "image": noChildren, "canvas-layer": noChildren,
   "arc": noChildren,
   "rotate": drawablesOf,
   "scale": drawablesOf,
@@ -376,7 +376,7 @@ const REBUILDERS: Readonly<Record<string, Rebuilder>> = {
   "button": leaf,
   "text-selection": leaf,
   "text-cursor": leaf,
-  "image": leaf,
+  "image": leaf, "canvas-layer": leaf,
   "arc": leaf,
   "rotate": withDrawables,
   "scale": withDrawables,

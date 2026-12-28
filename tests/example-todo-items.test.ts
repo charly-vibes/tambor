@@ -33,7 +33,7 @@ import { mouseDown } from "../src/events/event.ts";
 import type { Path } from "../src/effects/paths.ts";
 import { deleteX, todoItem, todoList, type TodoItem } from "../apps/examples/todo/todo.ts";
 import { findNode, scanOf } from "./helpers/scan.ts";
-import { $todo0, $todo1, arbTodoItem, todoPathOf, HOST } from "./helpers/todo.ts";
+import { $todo0, $todo1, arbTodoItem, arbTodos, todoPathOf, HOST } from "./helpers/todo.ts";
 
 // The last step of a path (what the binding ends in).
 function lastStep(path: Path): unknown {
@@ -76,7 +76,7 @@ it("p_delete_x: two path nodes with width 3, red, endpoints as stated, and bound
 // stated order and the checkbox origin is [10, 4] relative to the row
 it("p_item_layout: x offsets are increasing in the stated order and the checkbox origin is [10, 4] relative to the row", () => {
   // The spec's example value must hold verbatim.
-  const row = todoItem({ description: "second", "complete?": false }, $todo1);
+  const row = todoItem({ id: 2, description: "second", "complete?": false }, $todo1);
   expect(isGroup(row)).toBe(true);
   const kids = (row as readonly Elem[]).map((el) => el as TranslateNode);
   // stated order: delete X, checkbox, spacer, textarea
@@ -118,7 +118,7 @@ it("p_item_layout: x offsets are increasing in the stated order and the checkbox
 // and description
 it("p_item_bindings: checkbox is unchecked and textarea text is second, and the paths end in complete? and description", () => {
   // The spec's example value must hold verbatim.
-  const todo: TodoItem = { description: "second", "complete?": false };
+  const todo: TodoItem = { id: 2, description: "second", "complete?": false };
   const row = todoItem(todo, $todo1);
   const cb = findNode(row, (f) => f.node.type === "checkbox")?.node as CheckboxNode;
   expect(cb.checked).toBe(false);
@@ -157,7 +157,7 @@ it("p_item_bindings: checkbox is unchecked and textarea text is second, and the 
 // first returns delete with the todo path and the second does not
 it("p_delete_emits: the first returns delete with the todo path and the second does not", () => {
   // The spec's example value must hold verbatim.
-  const row = todoItem({ description: "first", "complete?": false }, $todo0);
+  const row = todoItem({ id: 1, description: "first", "complete?": false }, $todo0);
   const inside = dispatch(row, mouseDown([8, 8]), "strict", HOST);
   expect(inside).toEqual([["delete", $todo0]]);
   const outside = dispatch(row, mouseDown([20, 8]), "strict", HOST);
@@ -181,9 +181,9 @@ it("p_delete_emits: the first returns delete with the todo path and the second d
 it("p_spacing: row offsets differ by row height plus 5 plus the gap", () => {
   // The spec's example value must hold verbatim: the initial three todos.
   const rows = [
-    todoItem({ description: "first", "complete?": false }, $todo0),
-    todoItem({ description: "second", "complete?": false }, $todo1),
-    todoItem({ description: "third", "complete?": true }, todoPathOf(2)),
+    todoItem({ id: 1, description: "first", "complete?": false }, $todo0),
+    todoItem({ id: 2, description: "second", "complete?": false }, $todo1),
+    todoItem({ id: 3, description: "third", "complete?": true }, todoPathOf(3)),
   ];
   const placed = todoList(rows) as readonly Elem[];
   // rows keep their order; a 5 px spacer is interposed between rows
@@ -208,10 +208,10 @@ it("p_spacing: row offsets differ by row height plus 5 plus the gap", () => {
   // consecutive rows; zero rows lay out to nothing.
   fc.assert(
     fc.property(
-      fc.array(arbTodoItem, { minLength: 0, maxLength: 6 }),
+      arbTodos({ minLength: 0, maxLength: 6 }),
       fc.constantFrom(1, 2, 3),
       (items, gapN) => {
-        const rs = items.map((t, i) => todoItem(t, todoPathOf(i)));
+        const rs = items.map((t, i) => todoItem(t, todoPathOf(i + 1)));
         const pl = todoList(rs, gapN);
         if (items.length === 0) {
           expect(pl).toBeNull();

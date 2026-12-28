@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "the portability check reports nothing"
+falsifiability_class = "safety"
+id = "portable-input-gives-a-portable-view"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=portable.input.gives.a.portable.view"

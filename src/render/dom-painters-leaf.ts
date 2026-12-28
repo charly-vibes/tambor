@@ -14,8 +14,10 @@
 
 import { checkerboard } from "./canvas-painters.ts";
 import { atOrigin, type BuildCtx, type DomNode } from "./dom-painters.ts";
+import { readsHost } from "./dom-reuse.ts";
 import type { ElementLike } from "./domsim.ts";
 import type { ImageBuffer } from "../views/image-buffer.ts";
+import type { CanvasLayerNode } from "../views/transforms.ts";
 import { pngDataUrl } from "./png.ts";
 
 interface Encoded {
@@ -64,6 +66,13 @@ export function buildImage(ctx: BuildCtx, node: DomNode, parent: ElementLike): v
   if (width > 0 && height > 0)
     el.attrs["src"] = node.data ? dataUrl(node.data) : checkerboardUrl(width, height);
   parent.appendChild(el);
+}
+
+/** A named layer is the image of the host's pixels. */
+export function buildCanvasLayer(ctx: BuildCtx, node: DomNode, parent: ElementLike): void {
+  readsHost(ctx);
+  const data = ctx.layers(node as unknown as CanvasLayerNode);
+  buildImage(ctx, { type: "image", data }, parent);
 }
 
 function checkMark(ctx: BuildCtx): ElementLike {

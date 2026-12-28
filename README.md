@@ -30,20 +30,22 @@ ESM-only, zero runtime dependencies. Subpath exports: `@charly-vibes/tambor` (ev
 The library is plain data in, plain values out — no classes, no `this`:
 
 ```ts
-import { todoApp, todoEffects, todoState } from "./apps/examples/todo/todo.ts";
+import { todoApp, todoEffects, todoRefs, todoState, type TodoState } from "./apps/examples/todo/todo.ts";
+import { textareaRefs } from "./src/components/textarea/textarea.ts";
 import { makeApp } from "./src/effects/dispatch.ts";
 import { dispatch } from "./src/events/dispatch.ts";
 
 // 1. an app is a pure view over plain state
 const app = makeApp({
-  view: (state, context) => todoApp(state as typeof todoState, context),
+  view: (state, context) => todoApp(state as TodoState, context),
   state: todoState(),
   effects: todoEffects, // the custom effects this app's intents use
+  refs: [todoRefs, textareaRefs], // the handlers its views name
   backend: { containerSize: [300, 300] },
 });
 
 // 2. route an input event against the view tree; get intents back
-const intents = dispatch(app.view(), { type: "mouse-down", pos: [15, 15] });
+const intents = dispatch(app.view(), { type: "mouse-down", pos: [15, 15] }, "strict", app.refs);
 
 // 3. hand the intents to the dispatcher; state changes, view re-derives
 if (intents.length > 0) app.dispatch(intents);
@@ -70,7 +72,7 @@ throws on an unknown effect type or a path that addresses nothing;
 Run the SPA locally:
 
     npm ci
-    npm run build:spa        # esbuild → demo-dist/ (<!-- stamp:bundle-size -->511.1 kB<!-- /stamp:bundle-size --> minified + chunked, ESM, no runtime deps; PWA shell incl.)
+    npm run build:spa        # esbuild → demo-dist/ (<!-- stamp:bundle-size -->514.3 kB<!-- /stamp:bundle-size --> minified + chunked, ESM, no runtime deps; PWA shell incl.)
     npx serve .              # then open http://localhost:3000
 
 Or run the test suite:
@@ -130,7 +132,7 @@ The full loop for a spec change:
     ah sync                         # derive/refresh contracts
     # 2. wire any new contract: append [[tests.shell]] scaffold binding
     #    (copy the pattern from an existing .espectacular/<spec>/*.toml)
-    ah check --run-tests            # verify all <!-- stamp:contract-count -->443 contracts<!-- /stamp:contract-count -->
+    ah check --run-tests            # verify all <!-- stamp:contract-count -->451 contracts<!-- /stamp:contract-count -->
 
 Enforcement (hard gates in `lefthook.yml`, mirrored in CI):
 

@@ -337,6 +337,12 @@ data it receives.
   a closure
 - **THEN** it throws an error naming the closure's place in the view
 
+#### Scenario: a round trip changes nothing
+
+- **WHEN** random events are sent to an app whose view passes through
+  JSON before each event, and to the same app without that step
+- **THEN** both reach the same state after every event
+
 #### Scenario: a received view cannot exceed its allow list
 
 - **WHEN** a view is read with an allow list and names a ref or an effect
@@ -348,3 +354,15 @@ data it receives.
 - **WHEN** a view is read whose ref declares a data check and carries
   data the check refuses
 - **THEN** reading fails and names the ref
+
+### Requirement: Shipped components are portable
+
+A component shipped with the library SHALL NOT place in its view a value
+that JSON would not preserve, except label measures and values its caller
+passed in.
+
+#### Scenario: portable input gives a portable view
+
+- **WHEN** any shipped component is rendered with props that JSON
+  preserves
+- **THEN** the portability check reports nothing

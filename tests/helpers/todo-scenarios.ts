@@ -32,7 +32,7 @@ import {
 } from "../../apps/examples/todo/todo.ts";
 import { scanOf, type Found } from "./scan.ts";
 import { centreOf, toggleOptionOf } from "./appview.ts";
-import { rowDescriptionsOf } from "./todo.ts";
+import { rowDescriptionsOf, todoPathOf } from "./todo.ts";
 
 // One scenario of an example: a state, the example's view over it (built
 // once and run unchanged on every backend), a scripted list of routed
@@ -86,9 +86,7 @@ function todoDeleteFirstScenario(): Scenario {
           expect(is).toHaveLength(1);
           expect(is[0]![0]).toBe("delete");
           const p = is[0]![1] as readonly unknown[];
-          expect(p[0]).toEqual(["keypath", "todos"]);
-          expect((p[1] as readonly unknown[])[0]).toBe("filter");
-          expect(p[2]).toEqual(["seq-nth", 0]);
+          expect(p).toEqual(todoPathOf(1));
         },
       },
       {
@@ -116,16 +114,15 @@ function todoCompleteSecondScenario(): Scenario {
           expect(is).toHaveLength(1);
           expect(is[0]![0]).toBe("update");
           const p = is[0]![1] as readonly unknown[];
-          expect(p[p.length - 1]).toEqual(["keypath", "complete?"]);
-          expect(p[2]).toEqual(["seq-nth", 1]);
+          expect(p).toEqual([...todoPathOf(2), ["keypath", "complete?"]]);
         },
       },
     ],
     expectState: (s) =>
       expect((s as TodoState).todos).toEqual([
-        { description: "first", "complete?": false },
-        { description: "second", "complete?": true },
-        { description: "third", "complete?": true },
+        { id: 1, description: "first", "complete?": false },
+        { id: 2, description: "second", "complete?": true },
+        { id: 3, description: "third", "complete?": true },
       ]),
   };
 }
@@ -179,7 +176,7 @@ function todoDeleteVisibleScenario(): Scenario {
           expect(is).toHaveLength(1);
           expect(is[0]![0]).toBe("delete");
           const p = is[0]![1] as readonly unknown[];
-          expect(p[2]).toEqual(["seq-nth", 1]);
+          expect(p).toEqual(todoPathOf(2));
         },
       },
     ],
@@ -206,13 +203,12 @@ function todoUncheckVisibleScenario(): Scenario {
           expect(is).toHaveLength(1);
           expect(is[0]![0]).toBe("update");
           const p = is[0]![1] as readonly unknown[];
-          expect(p[2]).toEqual(["seq-nth", 0]);
-          expect(p[p.length - 1]).toEqual(["keypath", "complete?"]);
+          expect(p).toEqual([...todoPathOf(3), ["keypath", "complete?"]]);
         },
       },
     ],
     expectState: (s) => {
-      expect((s as TodoState).todos[2]).toEqual({ description: "third", "complete?": false });
+      expect((s as TodoState).todos[2]).toEqual({ id: 3, description: "third", "complete?": false });
       // the next render under complete shows no rows
       expect(rowDescriptionsOf(todoApp(s as TodoState, {}))).toEqual([]);
     },
@@ -239,7 +235,7 @@ function todoAddButtonScenario(): Scenario {
     expectState: (s) => {
       const todos = (s as TodoState).todos;
       expect(todos).toHaveLength(4);
-      expect(todos[todos.length - 1]).toEqual({ description: "hello", "complete?": false });
+      expect(todos[todos.length - 1]).toEqual({ id: 4, description: "hello", "complete?": false });
       expect((s as TodoState)["next-todo-text"]).toBe("");
     },
   };

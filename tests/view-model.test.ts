@@ -35,7 +35,7 @@ import {
   type Style,
   type Vec2,
 } from "../src/views/model.ts";
-import { arc, image, rotate, scale, scissor, textCursor, textSelection } from "../src/views/transforms.ts";
+import { arc, canvasLayerNode, image, rotate, scale, scissor, textCursor, textSelection } from "../src/views/transforms.ts";
 import { onBubble, wrapOn } from "../src/events/bubble.ts";
 
 // Inert handler — handler wrappers carry it as data; dispatch is T2/T3.
@@ -130,6 +130,7 @@ it("p_frozen: assigning to a node throws or is ignored", () => {
     "text-selection": ["width", textSelection(1, 1)],
     "text-cursor": ["height", textCursor(1)],
     image: ["width", image(1, 1)],
+    "canvas-layer": ["draw", canvasLayerNode("dots", 1, 1, "series")],
     arc: ["radius", arc(1, 1, 1, 0, 1)],
     rotate: ["theta", rotate(1, box)],
     scale: ["x", scale(1, 1, box)],

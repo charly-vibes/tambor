@@ -18,3 +18,9 @@ name SHALL behave as before and SHALL be reported as not portable.
 - **WHEN** a view with a named layer is received twice and the data
   behind its id has not changed
 - **THEN** the layer is rasterized once
+
+#### Scenario: a mounted layer follows its data
+
+- **WHEN** a mounted app's data behind a layer id changes while the view
+  holds the same layer node
+- **THEN** the mount shows the new pixels

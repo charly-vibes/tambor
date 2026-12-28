@@ -35,10 +35,10 @@ import { isKeyed, keyedInner } from "../views/nodes.ts";
 import { wireDomSurface } from "./dom-attach.ts";
 import { phaseTimers } from "../events/phase-timers.ts";
 import { ambientScheme } from "./ambient-theme.ts";
-import type { AnyDraw } from "../views/transforms.ts";
+import { noLayers, type AnyDraw, type LayerRaster } from "../views/transforms.ts";
 import { type FrameHint, buildArrayChildren, type KeyedRecord } from "./dom-reuse.ts";
 import { buildArc, buildPath } from "./dom-painters-svg.ts";
-import { buildCheckbox, buildImage } from "./dom-painters-leaf.ts";
+import { buildCanvasLayer, buildCheckbox, buildImage } from "./dom-painters-leaf.ts";
 import { buildRotate, buildScale, buildScissor } from "./dom-painters-transform.ts";
 import {
   type BuildCtx,
@@ -103,6 +103,7 @@ export class DomBackend implements BackendContract {
   private clipboard: Clipboard | undefined;
   private measure: (text: string, font?: Font | null) => Vec2;
   private readonly make: (tag: string) => ElementLike;
+  private readonly layers: LayerRaster;
   // the persistent scale(k) wrapper under the root (cellScale > 1)
   private cellWrap: ElementLike | undefined;
   // Whole-view short-circuit state (add-runtime-invalidation §3): the
@@ -130,6 +131,7 @@ export class DomBackend implements BackendContract {
     this.containerSize = options.containerSize ?? [512, 512];
     this.clipboard = options.clipboard;
     this.measure = options.measure ?? measureUnit;
+    this.layers = options.layers ?? noLayers;
     this.cellScale = options.cellScale ?? 1;
     const baseMake =
       options.createElement ?? ((tag: string) => new SimElement(tag));
@@ -317,6 +319,7 @@ export class DomBackend implements BackendContract {
       stroke: undefined as string | undefined,
       strokeWidth: undefined as number | undefined,
       fills: [],
+      layers: this.layers,
       reusePrev: this.reuseDisabled
         ? undefined
         : this.reusePrev as WeakMap<object, BuiltRange> | undefined,
@@ -327,6 +330,8 @@ export class DomBackend implements BackendContract {
       keptContainers: this.keptContainers,
     };
     this.buildWith(ctx, view, parent);
+    /** with no size on record the next draw cannot skip as a whole */
+    if (ctx.live) this.lastSize = null;
     // the tree is attached bottom-up, so percentage sizes only resolve
     // now (see settleFillExtents)
     settleFillExtents(ctx);
@@ -382,6 +387,7 @@ const BUILDERS: Readonly<Record<string, DomPainter>> = {
   "text-selection": buildTextSelection,
   "text-cursor": buildTextCursor,
   image: buildImage,
+  "canvas-layer": buildCanvasLayer,
   arc: buildArc,
   path: buildPath,
   // keyed is unwrapped before the lookup, so it has no builder

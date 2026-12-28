@@ -1,7 +1,7 @@
 /**
  * Purpose: the textarea as data — both profiles survive JSON, and a
  *   host using applyTextareaIntents alone keeps cursor moves.
- * Rationale: openspec/changes/portable-handlers, tasks 3.3.
+ * Rationale: openspec/changes/archive/2026-12-27-portable-handlers, tasks 3.3.
  */
 
 import { expect, test } from "vitest";

@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "row 2 is removed and row 3 remains"
+falsifiability_class = "safety"
+id = "the-list-changed-after-the-view-was-made"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=the.list.changed.after.the.view.was.made"

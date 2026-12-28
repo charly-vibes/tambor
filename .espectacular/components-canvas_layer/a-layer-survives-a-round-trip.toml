@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "the layer paints the same pixels as without the round trip"
+falsifiability_class = "safety"
+id = "a-layer-survives-a-round-trip"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=a.layer.survives.a.round.trip"

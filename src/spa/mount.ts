@@ -63,6 +63,7 @@ import { DomBackend } from "../render/dom.ts";
 import { type App } from "../effects/dispatch.ts";
 import { type Elem } from "../views/model.ts";
 import { type TamborEvent } from "../events/event.ts";
+import type { LayerRaster } from "../views/transforms.ts";
 import {
   RealDomElement,
   realDomFactory,
@@ -131,6 +132,8 @@ export interface MountOptions {
    * mount leaves it alone and the unmount does not disable it.
    */
   readonly counters?: boolean;
+  /** Draws the view's named canvas layers (layerHost). */
+  readonly layers?: LayerRaster;
 }
 
 export { type DebugSnapshot };
@@ -143,11 +146,12 @@ export { domMeasure, whenHostFontsReady } from "./font.ts";
 // The demo backend: the real-DOM factory plus real font metrics
 // (tambor-0rp) — measure with the host's computed face; jsdom falls
 // back to the unit measure.
-function demoBackend(doc: HostDoc, measure: LabelMeasure): DomBackend {
+function demoBackend(doc: HostDoc, measure: LabelMeasure, layers: LayerRaster | undefined): DomBackend {
   return new DomBackend({
     createElement: realDomFactory(doc),
     containerSize: VIEWPORT,
     measure,
+    layers,
   });
 }
 
@@ -179,9 +183,9 @@ function bindApp(app: App, measure: LabelMeasure, drop: () => void): () => void 
 // metrics (tambor-0rp), one measure for layout and painting. The bound
 // app's dispose, and unbind, kill the coalescer and the wire: no frame
 // re-derives or draws into a disposed app or a detached tree.
-function mountWire(doc: HostDoc, app: App, coalescer: Coalescer | undefined) {
+function mountWire(doc: HostDoc, app: App, coalescer: Coalescer | undefined, layers: LayerRaster | undefined) {
   const measure = domMeasure(doc);
-  const backend = demoBackend(doc, measure);
+  const backend = demoBackend(doc, measure, layers);
   const wire = wireSurface(backend, app, coalescer?.paint, measure);
   const drop = (): void => {
     coalescer?.drop();
@@ -258,7 +262,7 @@ export function mountDemo(
   const coalescer = mountCoalescer(mode);
   const app = create();
   const releaseCounters = mountCounters(opts);
-  const { backend, wire, unbind } = mountWire(doc, app, coalescer);
+  const { backend, wire, unbind } = mountWire(doc, app, coalescer, opts?.layers);
 
   const root = backend.root as RealDomElement;
   const surface = mountSurface(backend, container, wire.route, wire.viewFor);

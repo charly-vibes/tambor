@@ -78,6 +78,15 @@ it("p_paste: insert-text or nothing", () => {
   expect(send(unfocused, clipboard("pasted")).intents).toEqual([]);
 });
 
+it("extended profile: cut and paste edit the text", () => {
+  const overrides = { profile: "extended" } as const;
+  const selected = harnessState("hello", { cursor: 3, "select-cursor": 1 }, TEXT_PATH);
+  const cut = send(selected, clipboard("cut"), overrides);
+  expect(cut.state.text).toBe("hlo");
+  expect(cut.external).toEqual([["clipboard-cut", "el", [1, 3]]]);
+  expect(send(cut.state, clipboard("pasted"), overrides).state.text).toBe("hpastedlo");
+});
+
 // p_state_split — derives_from: components.textarea.text_state_split
 // generator: editing and moving
 // predicate: text paths point into app state and cursor paths into extra

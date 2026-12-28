@@ -44,7 +44,7 @@ import { type SimCanvas, type SimEvent } from "./domsim.ts";
 import { globalMove, normalizeDOMEvent } from "./input.ts";
 import { phaseTimers } from "../events/phase-timers.ts";
 import { accessibilityTree, type A11yNode } from "./a11y.ts";
-import type { AnyDraw } from "../views/transforms.ts";
+import { noLayers, type AnyDraw, type LayerRaster } from "../views/transforms.ts";
 import { PAINTERS, type CanvasNode } from "./canvas-painters.ts";
 
 // The device pixel ratio default: the host's, or 1 headless.
@@ -80,6 +80,7 @@ export class CanvasBackend implements BackendContract {
   private measure: (text: string, font?: Font | null) => Vec2;
   private insets: Insets | undefined;
   private surface: SimCanvas | undefined;
+  private readonly layers: LayerRaster;
   private scheduled = false;
   private last: AnyDraw = null;
 
@@ -92,6 +93,7 @@ export class CanvasBackend implements BackendContract {
     const [w, h] = this.backingSize();
     this.image = new ImageBuffer(w, h);
     this.painter = new Painter(this.image);
+    this.layers = options.layers ?? noLayers;
     if (options.view) {
       this.runtime = new Runtime(
         {
@@ -284,7 +286,7 @@ export class CanvasBackend implements BackendContract {
       for (const child of node.drawables ?? []) this.paintTree(child);
       return this;
     }
-    painter(this.paintTree.bind(this), this.painter, node);
+    painter(this.paintTree.bind(this), this.painter, node, this.layers);
     return this;
   }
 }

@@ -12,7 +12,7 @@ import type { Node, Vec2 } from "../views/model.ts";
 import type { Color } from "./image.ts";
 import { toRGBA } from "./image.ts";
 import { ImageBuffer } from "../views/image-buffer.ts";
-import type { AnyDraw } from "../views/transforms.ts";
+import type { AnyDraw, CanvasLayerNode, LayerRaster } from "../views/transforms.ts";
 import type { Painter } from "./image.ts";
 
 // A drawable node, as the draw tree actually carries it.
@@ -42,7 +42,7 @@ export interface CanvasNode {
 // Painters receive the tree-walk (for recursion) and the painter
 // instance, so none of them needs the backend itself.
 type TreePainter = (view: AnyDraw) => void;
-type CanvasPainter = (paint: TreePainter, painter: Painter, node: CanvasNode) => void;
+type CanvasPainter = (paint: TreePainter, painter: Painter, node: CanvasNode, layers: LayerRaster) => void;
 
 // Paint a box honouring the current style mode: fill, stroke, or both.
 function paintBox(painter: Painter, x: number, y: number, w: number, h: number): void {
@@ -197,6 +197,10 @@ function paintImage(_paint: TreePainter, painter: Painter, node: CanvasNode): vo
   painter.drawImage(node.data ?? checkerboard(node.width ?? 8, node.height ?? 8), 0, 0);
 }
 
+function paintCanvasLayer(_paint: TreePainter, painter: Painter, node: CanvasNode, layers: LayerRaster): void {
+  painter.drawImage(layers(node as unknown as CanvasLayerNode), 0, 0);
+}
+
 // One painter per drawable type; the pass-through types (with-*
 // wrappers, handler) just paint their children.
 export const PAINTERS: Readonly<Record<string, CanvasPainter>> = {
@@ -223,6 +227,7 @@ export const PAINTERS: Readonly<Record<string, CanvasPainter>> = {
   "text-selection": paintTextSelection,
   "text-cursor": paintTextCursor,
   "image": paintImage,
+  "canvas-layer": paintCanvasLayer,
 } satisfies Record<Node["type"], CanvasPainter>;
 
 

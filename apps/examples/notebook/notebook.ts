@@ -68,13 +68,13 @@ function textPathOf(effect: Intent): unknown {
   return effect[0] === "insert-text" ? effect[2] : effect[1];
 }
 
-// The seq-nth index in a path (the cell position a textarea edits).
-function seqIndexOf(path: unknown): number | null {
+// The id of the cell a textarea's text path edits.
+function cellIdOf(path: unknown): number | null {
   if (!Array.isArray(path)) return null;
   for (const step of path) {
-    if (Array.isArray(step) && step[0] === "seq-nth") {
-      const idx = step[1];
-      if (typeof idx === "number") return idx;
+    if (Array.isArray(step) && step[0] === "by-key") {
+      const id = step[2];
+      if (typeof id === "number") return id;
     }
   }
   return null;
@@ -88,10 +88,8 @@ export function applyEdit(
   hooks: { current: NotebookHooks },
 ): NotebookState {
   const next = applyTextareaIntents(s, [effect]).state as NotebookState;
-  const idx = seqIndexOf(textPathOf(effect));
-  if (idx === null) return next;
-  const id = next.cells[idx]?.id;
-  if (id === undefined) return next;
+  const id = cellIdOf(textPathOf(effect));
+  if (id === null) return next;
   const sliders = { ...next.sliders };
   delete sliders[id];
   return launch({ ...next, sliders }, hooks, [id], []);

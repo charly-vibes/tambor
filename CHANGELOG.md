@@ -38,6 +38,9 @@ breaking renames would call a minor bump too (0.x semver convention).
 - A scrollbar drag is a ref: an app that routes drags through
   `makeTopApp` passes `refs: scrollbarRefs`. `topEventHandler` takes the
   app (`{ profile, refs }`) instead of a profile.
+- A batch with a `by-key` step that matches no row no longer throws from
+  `app.dispatch`: it changes nothing and is given to
+  `makeApp({ onMissingRow })`, or logged.
 
 ### Added
 
@@ -46,6 +49,10 @@ breaking renames would call a minor bump too (0.x semver convention).
   is, by the `update` effect, the `filter` navigator and `start-scroll`;
   a list of intents is a constant handler. Names belong to the app:
   `makeApp({ refs })`. Closures keep working.
+- Named canvas layers: `canvasLayer({ name, width, height, draw })`
+  builds a `canvas-layer` node from a data id, so the view is plain data.
+  `layerHost(layers, find)` redraws it by name; pass the result as
+  `layers` to `mountDemo`, a backend or `rasterize`.
 - Every node is one `Elem` union: the backend primitives (`arc`, `rotate`,
   `scale`, `scissor`, text selection and cursor, image) and the `onBubble`
   and `wrapOn` nodes have bounds, children and `makeNode`. The `EventElem`,
@@ -80,6 +87,7 @@ breaking renames would call a minor bump too (0.x semver convention).
 - Routing no longer throws on `image` and `scissor` nodes.
 - Slider dragging works, and releasing off the track ends it.
 - `on-hover` and the hover button respond to real pointer events.
+- Paste and cut edit the text of an `extended`-profile textarea.
 
 ## [0.2.1] — 2026-12-16
 

@@ -73,14 +73,14 @@ it("p_host: the same effects result with no conversion calls", () => {
     expect(tsAdd).toEqual([["add-todo", TODOS_PATH, "hello"], ["set", NEXT_TEXT_PATH, ""]]);
     // interaction 2 — the second todo's checkbox
     const secondRow = todoItem(
-      { description: "second", "complete?": false },
+      { id: 2, description: "second", "complete?": false },
       [["keypath", "todos"], ["seq-nth", 1]],
     );
     const tsComplete = dispatch(secondRow, mouseDown([11, 5]), "strict", HOST);
     expect(tsComplete[0]![0]).toBe("update");
     // interaction 3 — the third todo's delete X
     const thirdRow = todoItem(
-      { description: "third", "complete?": true },
+      { id: 3, description: "third", "complete?": true },
       [["keypath", "todos"], ["seq-nth", 2]],
     );
     const tsDelete = dispatch(thirdRow, mouseDown([8, 8]), "strict", HOST);
@@ -100,12 +100,13 @@ it("p_host: the same effects result with no conversion calls", () => {
     const kwComplete = kw(null, "complete?");
     const kwNext = kw(null, "next-todo-text");
     const kwFilter = kw(null, "selected-filter");
-    const hostTodo = (description: string, complete: boolean): PMap =>
-      pmap([["description", description], [kwComplete, complete]]);
+    const hostTodo = (id: number, description: string, complete: boolean): PMap =>
+      pmap([["id", id], ["description", description], [kwComplete, complete]]);
     const cljsInitial = (): PMap =>
       pmap([
-        ["todos", [hostTodo("first", false), hostTodo("second", false), hostTodo("third", true)]],
+        ["todos", [hostTodo(1, "first", false), hostTodo(2, "second", false), hostTodo(3, "third", true)]],
         [kwNext, ""],
+        ["next-todo-id", 4],
         [kwFilter, "all"],
       ]);
     // the add-todo effect is host-written, like any ClojureScript
@@ -115,7 +116,9 @@ it("p_host: the same effects result with no conversion calls", () => {
       const [path, text] = args as [readonly unknown[], string];
       const key = path[0];
       const todos = cljsOps.get(state, key) as unknown[];
-      return cljsOps.assoc(state, key, [...todos, hostTodo(text, false)]);
+      const id = cljsOps.get(state, "next-todo-id") as number;
+      const added = cljsOps.assoc(state, key, [...todos, hostTodo(id, text, false)]);
+      return cljsOps.assoc(added, "next-todo-id", id + 1);
     });
     const initial = cljsInitial();
     const firstTodo = (cljsOps.get(initial, kwTodos) as unknown[])[0];

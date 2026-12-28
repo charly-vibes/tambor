@@ -269,7 +269,16 @@ A top-level dispatch SHALL apply its full expanded batch against a
 working copy of the state; on success it SHALL swap the copy in and
 publish exactly one commit and one repaint request. On any failure the
 state SHALL be unchanged, no commit SHALL be published, no repaint
-SHALL be scheduled, and the error SHALL be re-thrown.
+SHALL be scheduled, and the error SHALL be re-thrown. The exception is a
+`by-key` step that matches no element (`keyed-not-found`): under both
+profiles the batch is refused the same way, but the error SHALL be given
+to the app's `onMissingRow` (the tap log by default) instead of being
+thrown. A custom dispatch owns its store, so there it is re-thrown.
+
+#### Scenario: a stale batch is refused whole
+
+- **WHEN** a batch holds a set and a delete of a row that is gone
+- **THEN** neither applies and the host is told which row was missing
 
 #### Scenario: throwing batch rolls back
 

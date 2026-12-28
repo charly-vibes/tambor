@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "neither applies and the host is told which row was missing"
+falsifiability_class = "safety"
+id = "a-stale-batch-is-refused-whole"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=nothing.of.the.batch.applies"

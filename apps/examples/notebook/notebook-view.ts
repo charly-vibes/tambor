@@ -170,14 +170,14 @@ function outputView(s: NotebookState, c: Cell, o: OutEntry): Elem {
 }
 
 // One card: chips, the src textarea, the output.
-function card(s: NotebookState, c: Cell, idx: number, focus: unknown): Elem {
+function card(s: NotebookState, c: Cell, focus: unknown): Elem {
   const inf = s.info[c.id];
   const o = s.out[c.id] ?? {};
   const rows: Elem[] = [
     chips(c, inf ?? { name: null, reads: [] }),
     textarea({
       text: c.src,
-      textPath: cellSrcPath(idx),
+      textPath: cellSrcPath(c.id),
       extraPath: cellExtraPath(c.id),
       focus,
       state: storedExtra(s, c.id),
@@ -241,7 +241,7 @@ function controlsRows(): Elem[] {
 // load-failure line when the boundary degraded.
 export function notebookView(s: NotebookState, context: { focus?: unknown } = {}): Elem {
   const focus = context.focus ?? null;
-  const cards = s.cells.map((c, idx) => card(s, c, idx, focus));
+  const cards = s.cells.map((c) => card(s, c, focus));
   const body: Elem[] = [
     labelNode(NOTEBOOK_TITLE),
     statsRow(s),

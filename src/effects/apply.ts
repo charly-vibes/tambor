@@ -16,6 +16,7 @@
 
 import { isBuiltin } from "../portable.ts";
 import { tap } from "./builtins.ts";
+import { MissingRow } from "./paths-walk-keyed.ts";
 import { annotateChange, type ChangeCollector, type PendingDispatch } from "./commits.ts";
 import type {
   Cell,
@@ -47,6 +48,8 @@ export interface ApplyDeps {
   /** dispatches made while a transaction runs; null when none runs */
   deferred: PendingDispatch[] | null;
   disposed: boolean;
+  /** told of a batch refused because a row it addresses is gone */
+  onMissingRow: (missing: MissingRow) => void;
 }
 
 export function reportDisposed(type: unknown): void {
@@ -194,9 +197,11 @@ function applyCustom(
 
 /**
  * Runs one top-level batch as a transaction. Returns the dispatches made
- * while it ran, to run after its commit, or null when the app was
- * disposed mid-batch (nothing swapped). A throw leaves state and lane as
- * they were and drops those dispatches.
+ * while it ran, to run after its commit, or null when nothing is to be
+ * committed: the app was disposed mid-batch, or a row the batch
+ * addresses is gone (reported, not thrown; a custom dispatch owns its
+ * store, so there it throws). A refused or throwing batch leaves state
+ * and lane as they were and drops those dispatches.
  */
 export function runTransaction(
   custom: ((effect: Effect) => unknown) | undefined,
@@ -213,6 +218,11 @@ export function runTransaction(
       const effects = expandBatch(batch, deps, collector);
       if (effects !== null) applyBatch(effects, deps, collector);
     }
+  } catch (error) {
+    if (custom || !(error instanceof MissingRow)) throw error;
+    deps.deferred = null;
+    deps.onMissingRow(error);
+    return null;
   } finally {
     deps.deferred = null;
   }

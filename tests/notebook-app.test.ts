@@ -50,12 +50,12 @@ function send(app: ReturnType<typeof createNotebookApp>, effect: readonly unknow
   app.dispatch([effect] as unknown as Parameters<typeof app.dispatch>[0]);
 }
 
-// The typing intent: insert text at cell idx's src path start.
-function insertAt(idx: number, text: string): readonly unknown[] {
+// The typing intent: insert text at cell id's src path start.
+function insertAt(id: number, text: string): readonly unknown[] {
   return [
     "insert-text",
     text,
-    cellSrcPath(idx),
+    cellSrcPath(id),
     [["keypath", "::extra"], ["keypath", "cell-x"]],
   ];
 }
@@ -78,7 +78,7 @@ describe("notebook app — edits launch incremental runs", () => {
     const app = createNotebookApp(silentRunner);
     send(app, ["add"]);
     await settle();
-    send(app, insertAt(8, "2"));
+    send(app, insertAt(9, "2"));
     const s = app.getState() as NotebookState;
     expect(s.cells[8]?.src).toBe("21 + 1");
     expect(s.runId).toBe(2);
@@ -98,7 +98,7 @@ describe("notebook app — edits launch incremental runs", () => {
     const before = app.getState() as NotebookState;
     send(app, [
       "backward-char",
-      cellSrcPath(0),
+      cellSrcPath(1),
       [["keypath", "::extra"], ["keypath", "cell-1"]],
     ]);
     const s = app.getState() as NotebookState;
@@ -266,7 +266,7 @@ describe("notebook app — the end-to-end in-thread wire", () => {
     send(app, ["add"]);
     await settle();
     expect((app.getState() as NotebookState).out[9]?.v).toBe(2);
-    send(app, insertAt(8, "2"));
+    send(app, insertAt(9, "2"));
     await settle();
     const s = app.getState() as NotebookState;
     expect(s.cells[8]?.src).toBe("21 + 1");

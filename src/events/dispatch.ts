@@ -103,6 +103,7 @@ const LEAVES = {
   "text-selection": true,
   "text-cursor": true,
   "image": true,
+  "canvas-layer": true,
   "arc": true,
 } satisfies Partial<Record<Childless, true>>;
 

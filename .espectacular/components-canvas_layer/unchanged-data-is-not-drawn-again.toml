@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "the layer is rasterized once"
+falsifiability_class = "safety"
+id = "unchanged-data-is-not-drawn-again"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=unchanged.data.is.not.drawn.again"

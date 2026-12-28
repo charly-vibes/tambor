@@ -53,12 +53,17 @@ export {
 } from "../components/worker_effect/effect.ts";
 export {
   canvasLayer,
+  layerHost,
   cachedRaster,
   rasterize,
   bufferEquals,
   type CanvasLayerOpts,
   type CanvasLayerFn,
+  type NamedLayerOpts,
+  type NamedLayerFn,
   type LayerDraw,
+  type CanvasLayerNode,
+  type LayerRaster,
 } from "../components/canvas_layer/index.ts";
 export {
   appendSeries,

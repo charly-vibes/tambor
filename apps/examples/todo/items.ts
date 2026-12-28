@@ -1,6 +1,6 @@
 // Purpose: the todo-item row and the filter toggle of the example.todo
 //   app.
-// Responsibilities: rowExtraPath / ROW_EXTRA_PATH (the per-row textarea
+// Responsibilities: rowExtraPath (the per-row textarea
 //   scratch), todoItem (item_layout, item_bindings, delete_emits,
 //   complete_toggles), and toggle (toggle_render, toggle_sets_filter).
 //   The delete-X strokes are the ambient danger role; the unselected
@@ -46,20 +46,13 @@ export function deleteX(): Elem {
 }
 
 // The textarea scratch of a row's description editor, addressed by the
-// visible index so rows never share editing state.
-
-export function rowExtraPath(visibleIndex: number): Path {
+// todo's id so rows never share editing state, also after a removal.
+export function rowExtraPath(id: number): Path {
   return [
     ["keypath", "::extra"],
-    ["keypath", `textarea-${visibleIndex}`],
+    ["keypath", `textarea-${id}`],
   ];
 }
-
-// The default scratch for a standalone row (tests, single-item views).
-const ROW_EXTRA_PATH: Path = [
-  ["keypath", "::extra"],
-  ["keypath", "textarea-0"],
-];
 
 // The todo-item row (item_layout, item_bindings, delete_emits,
 // complete_toggles): the delete X translated by (5, 5) whose pointer
@@ -67,7 +60,7 @@ const ROW_EXTRA_PATH: Path = [
 // translated by (10, 4) bound to the todo's complete flag, a 10 px
 // spacer, and the textarea bound to the description — the binding
 // paths run through the todo path.
-export function todoItem(todo: TodoItem, $todo: Path, extraPath: Path = ROW_EXTRA_PATH): Elem {
+export function todoItem(todo: TodoItem, $todo: Path, extraPath: Path = rowExtraPath(todo.id)): Elem {
   const del = on("mouse-down", [["delete", $todo]], deleteX());
   const complete: Path = [...$todo, ["keypath", "complete?"]];
   const cb = on(

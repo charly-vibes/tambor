@@ -7,7 +7,7 @@
  *   (wheel_defers_to_children) wrap refs; gateRefs, the meanings of
  *   those names, installed through scrollbarRefs.
  * Rationale: openspec/specs/components-scrollview/spec.md is the design
- *   authority; openspec/changes/portable-handlers requires that a view
+ *   authority; openspec/changes/archive/2026-12-27-portable-handlers requires that a view
  *   holds no closure, so every function here is a ref.
  */
 

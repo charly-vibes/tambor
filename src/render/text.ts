@@ -302,6 +302,7 @@ const PAINTERS: Readonly<
   "text-selection": paintChildrenOf,
   "text-cursor": paintChildrenOf,
   image: paintChildrenOf,
+  "canvas-layer": paintChildrenOf,
   arc: paintChildrenOf,
   "with-color": paintChildrenOf,
   "with-style": paintChildrenOf,

@@ -41,6 +41,7 @@ const SURFACE: Surface = {
     "interDispatch",
     "jsOps",
     "label",
+    "layerHost",
     "layout",
     "makeOpsApp",
     "makeRegistry",

@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "both reach the same state after every event"
+falsifiability_class = "safety"
+id = "a-round-trip-changes-nothing"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=a.round.trip.changes.nothing"

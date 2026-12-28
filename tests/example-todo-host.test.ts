@@ -26,7 +26,7 @@ import { canvasBackend, domBackend, textBackend } from "../apps/examples/todo/ba
 import { todoApp, todoState, type TodoState } from "../apps/examples/todo/todo.ts";
 import type { Path } from "../src/effects/paths.ts";
 import { scanOf } from "./helpers/scan.ts";
-import { arbTodoItem } from "./helpers/todo.ts";
+import { arbTodoItem, arbTodos, stateOfTodos, todoPathOf } from "./helpers/todo.ts";
 
 // p_image — derives_from: example.todo.image_render
 // generator: initial state and no DOM — predicate: an image buffer of
@@ -43,8 +43,8 @@ it("p_image: an image buffer of non-zero size is produced", () => {
   // Generalized property: whatever the todos, the app renders to a
   // non-zero image with content.
   fc.assert(
-    fc.property(fc.array(arbTodoItem, { minLength: 0, maxLength: 4 }), (items) => {
-      const im = saveImage(todoApp({ todos: items, "next-todo-text": "hi" }, {}));
+    fc.property(arbTodos({ minLength: 0, maxLength: 4 }), (items) => {
+      const im = saveImage(todoApp(stateOfTodos(items, "hi"), {}));
       expect(im.width).toBeGreaterThan(0);
       expect(im.height).toBeGreaterThan(0);
       expect(Array.from(im.data).some((v) => v !== 0)).toBe(true);
@@ -83,9 +83,7 @@ it("p_portable: each renders the app and routes a click to the same effect", () 
     expect(e).toHaveLength(1);
     expect(e[0]![0]).toBe("delete");
     const p = e[0]![1] as Path;
-    expect(p[0]).toEqual(["keypath", "todos"]);
-    expect((p[1] as readonly unknown[])[0]).toBe("filter");
-    expect(p[2]).toEqual(["seq-nth", 0]);
+    expect(p).toEqual(todoPathOf(1));
   }
   expect(effects[1]).toEqual(effects[0]);
   expect(effects[2]).toEqual(effects[0]);
@@ -95,8 +93,9 @@ it("p_portable: each renders the app and routes a click to the same effect", () 
   fc.assert(
     fc.property(arbTodoItem, fc.string({ minLength: 1, maxLength: 6 }), (first, second) => {
       const st: TodoState = {
-        todos: [first, { description: second, "complete?": false }],
+        todos: [first, { id: 2, description: second, "complete?": false }],
         "next-todo-text": "",
+        "next-todo-id": 3,
       };
       const v = todoApp(st, {});
       const d = scanOf(v).find(
@@ -150,8 +149,8 @@ it("p_todo_touch: each hit area is at least 44 by 44 and the visual bounds are u
   // and toggle label has a hit area of at least 44 by 44 on touch while
   // its drawn size is unchanged.
   fc.assert(
-    fc.property(fc.array(arbTodoItem, { minLength: 1, maxLength: 4 }), (items) => {
-      const v = todoApp({ todos: items, "next-todo-text": "" }, {});
+    fc.property(arbTodos({ minLength: 1, maxLength: 4 }), (items) => {
+      const v = todoApp(stateOfTodos(items), {});
       const interactive = scanOf(v).filter((f) => f.node.type === "handler");
       expect(interactive.length).toBeGreaterThan(0);
       for (const f of interactive) {

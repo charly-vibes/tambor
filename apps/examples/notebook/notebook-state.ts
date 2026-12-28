@@ -75,11 +75,11 @@ export const CELLS_PATH: Path = [["keypath", "cells"]];
 export const SLIDERS_PATH: Path = [["keypath", "sliders"]];
 export const EXTRA_ROOT: Path = [["keypath", "::extra"]];
 
-// A cell textarea's text path: cells → seq-nth(idx) → src. Focus
-// deep-equals this path, so focus survives every re-derive that keeps
-// the cell order stable (the e2e focus contract).
-export function cellSrcPath(idx: number): Path {
-  return [...CELLS_PATH, ["seq-nth", idx], ["keypath", "src"]];
+// A cell textarea's text path: cells → by-key(id) → src. Focus
+// deep-equals this path, so focus stays with its cell across every
+// re-derive (the e2e focus contract).
+export function cellSrcPath(id: number): Path {
+  return [...CELLS_PATH, ["by-key", "id", id], ["keypath", "src"]];
 }
 
 // A cell textarea's scratch path (cursor/selection/mpos per cell).

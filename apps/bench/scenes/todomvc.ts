@@ -20,7 +20,7 @@ import { VIEWPORT } from "../../../src/spa/viewport.ts";
 
 // The todo item the bench seeds: "todo <n>", every fifth complete.
 function benchTodo(n: number): TodoItem {
-  return { description: `todo ${n}`, "complete?": n % 5 === 0 };
+  return { id: n, description: `todo ${n}`, "complete?": n % 5 === 0 };
 }
 
 // The seeded list: 200 todos.
@@ -36,6 +36,7 @@ export function todoBenchState(): TodoState {
   return {
     todos: seededTodos(),
     "next-todo-text": "",
+    "next-todo-id": 201,
     "selected-filter": "all",
   };
 }

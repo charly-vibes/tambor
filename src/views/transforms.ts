@@ -38,6 +38,24 @@ export interface ImageNode {
   readonly data?: ImageBuffer | undefined;
 }
 
+/** A named canvas layer as data: the host finds the data behind the id
+ * and draws it with the layer of that name. */
+export interface CanvasLayerNode {
+  readonly type: "canvas-layer";
+  readonly draw: string;
+  readonly width: number;
+  readonly height: number;
+  readonly data: unknown;
+}
+
+/** The host's pixels for a named layer node. */
+export type LayerRaster = (node: CanvasLayerNode) => ImageBuffer;
+
+/** A host with no layers: every name is unknown. */
+export const noLayers: LayerRaster = (node) => {
+  throw new Error(`unknown layer: ${node.draw}`);
+};
+
 export interface ArcNode {
   readonly type: "arc";
   readonly cx: number;
@@ -73,6 +91,7 @@ export type RenderNode =
   | TextSelection
   | TextCursor
   | ImageNode
+  | CanvasLayerNode
   | ArcNode
   | RotateNode
   | ScaleNode
@@ -117,6 +136,10 @@ export function image(
   };
   if (data !== undefined) node.data = data;
   return freeze(node);
+}
+
+export function canvasLayerNode(draw: string, width: number, height: number, data: unknown): CanvasLayerNode {
+  return freeze({ type: "canvas-layer", draw, width, height, data });
 }
 
 export function arc(

@@ -54,6 +54,18 @@ function matchIndexAndCount(
   return { index, matches };
 }
 
+/** A by-key step matched nothing: the row is gone, or never was. */
+export class MissingRow extends Error {
+  readonly field: string;
+  readonly value: unknown;
+
+  constructor(field: string, value: unknown, detail: string) {
+    super(`keyed-not-found: ${detail}no element with ${field} = ${safeValue(value)}`);
+    this.field = field;
+    this.value = value;
+  }
+}
+
 export function stepByKey(
   walk: WalkFn,
   value: unknown,
@@ -66,13 +78,11 @@ export function stepByKey(
   const field = step[1] as string;
   const val = step[2];
   if (!Array.isArray(value)) {
-    throw new Error(
-      `keyed-not-found: target is not a sequence, no element with ${field} = ${safeValue(val)}`,
-    );
+    throw new MissingRow(field, val, "target is not a sequence, ");
   }
   const { index, matches } = matchIndexAndCount(value, field, val);
   if (matches === 0) {
-    throw new Error(`keyed-not-found: no element with ${field} = ${safeValue(val)}`);
+    throw new MissingRow(field, val, "");
   }
   if (matches > 1) {
     throw new Error(

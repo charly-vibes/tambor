@@ -37,7 +37,8 @@ import {
 } from "../apps/examples/todo/todo.ts";
 import { findNode, scanOf } from "./helpers/scan.ts";
 import {
-  arbTodoItem,
+  arbTodos,
+  stateOfTodos,
   listGroupOf,
   rowDescriptionsOf,
   stateWithoutFilter,
@@ -184,8 +185,8 @@ it("p_filter_default: the unfiltered option is selected and three rows render", 
   // Generalized property: whatever the todos, a missing selected-filter
   // shows every row.
   fc.assert(
-    fc.property(fc.array(arbTodoItem, { minLength: 0, maxLength: 5 }), (items) => {
-      const view = todoApp({ todos: items, "next-todo-text": "" }, {});
+    fc.property(arbTodos({ minLength: 0, maxLength: 5 }), (items) => {
+      const view = todoApp(stateOfTodos(items), {});
       expect(rowDescriptionsOf(view)).toEqual(items.map((t) => t.description));
     }),
   );
@@ -212,7 +213,7 @@ it("p_filter_fns: unfiltered shows 3, active shows first and second, complete sh
   // shows exactly those with complete? false, complete exactly those
   // with complete? true, unfiltered everything.
   fc.assert(
-    fc.property(fc.array(arbTodoItem, { minLength: 0, maxLength: 8 }), (items) => {
+    fc.property(arbTodos({ minLength: 0, maxLength: 8 }), (items) => {
       const shown = (name: string) => items.filter(filterFn(name)).map((t) => t.description);
       expect(shown("all")).toEqual(items.map((t) => t.description));
       expect(shown("active")).toEqual(items.filter((t) => t["complete?"] !== true).map((t) => t.description));
@@ -234,9 +235,9 @@ it("p_unknown_filter: three rows render", () => {
   fc.assert(
     fc.property(
       fc.string({ minLength: 1, maxLength: 10 }).filter((s) => !["all", "active", "complete"].includes(s)),
-      fc.array(arbTodoItem, { minLength: 1, maxLength: 4 }),
+      arbTodos({ minLength: 1, maxLength: 4 }),
       (bogus, items) => {
-        const view2 = todoApp({ todos: items, "next-todo-text": "", "selected-filter": bogus }, {});
+        const view2 = todoApp({ ...stateOfTodos(items), "selected-filter": bogus }, {});
         expect(rowDescriptionsOf(view2)).toEqual(items.map((t) => t.description));
       },
     ),

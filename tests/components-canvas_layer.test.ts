@@ -20,12 +20,17 @@
 import { describe, expect, it } from "vitest";
 import {
   canvasLayer,
+  layerHost,
   cachedRaster,
   rasterize,
   bufferEquals,
   type LayerDraw,
 } from "../src/components/canvas_layer/index.ts";
-import { label as labelNode, path, rectangle } from "../src/views/model.ts";
+import { bounds, defaultMeasure, label as labelNode, path, rectangle, translate } from "../src/views/model.ts";
+import { CanvasBackend } from "../src/render/canvas.ts";
+import { DomBackend } from "../src/render/dom.ts";
+import type { ElementLike } from "../src/render/domsim.ts";
+import { closures, fromJson, toJson } from "../src/portable.ts";
 import type { Elem } from "../src/views/model.ts";
 import { ImageBuffer } from "../src/views/image-buffer.ts";
 import { render, call, defineComponent } from "../src/model/component.ts";
@@ -183,4 +188,71 @@ describe("canvas_layer × the component wire", () => {
     const out = render(call(host, { view })) as unknown;
     expect(imageNode(out).data === imageNode(view).data).toBe(true); // the same buffer, un-walked
   });
+});
+
+/** named layers: the node is data, the host redraws it by name */
+const SIZE: [number, number] = [120, 100];
+
+/** dots alone: draw's filled rectangle would hide where the points are */
+const dots: LayerDraw = (data) => (data as readonly Pt[]).map((p) => translate(p.x, p.y, rectangle(2, 2)));
+
+function namedSetup() {
+  let draws = 0;
+  const chart = canvasLayer({
+    name: "chart",
+    width: 100,
+    height: 80,
+    draw: (data) => {
+      draws++;
+      return dots(data);
+    },
+  });
+  const store: Record<string, readonly Pt[]> = { series: points(4) };
+  const layers = layerHost([chart], (id) => store[id as string]);
+  return { chart, store, layers, draws: () => draws };
+}
+
+const carried = (view: Elem): Elem => fromJson(toJson(view), { measure: defaultMeasure }) as Elem;
+
+it("a layer survives a round trip", () => {
+  const { chart, layers, store } = namedSetup();
+  const view = translate(3, 4, chart("series"));
+  const received = rasterize(carried(view), ...SIZE, layers);
+  expect(bufferEquals(received, rasterize(view, ...SIZE, layers))).toBe(true);
+  /** the pixels are the data's: the unnamed layer over it paints the same */
+  const unnamed = translate(3, 4, canvasLayer({ width: 100, height: 80, draw: dots })(store["series"]));
+  expect(bufferEquals(received, rasterize(unnamed, ...SIZE))).toBe(true);
+  expect(bounds(chart("series"))).toEqual([100, 80]);
+});
+
+it("unchanged data is not drawn again", () => {
+  const { chart, layers, store, draws } = namedSetup();
+  const canvas = new CanvasBackend({ containerSize: SIZE, layers });
+  canvas.draw(carried(chart("series"))).draw(carried(chart("series")));
+  expect(draws()).toBe(1);
+  store["series"] = points(5);
+  canvas.draw(carried(chart("series")));
+  expect(draws()).toBe(2);
+});
+
+it("the dom backend shows a named layer's pixels", () => {
+  const { chart, layers, store } = namedSetup();
+  const dom = new DomBackend({ layers });
+  const src = () => (dom.draw(chart("series")).root.children[0] as ElementLike).attrs["src"];
+  const first = src();
+  expect(first).toContain("data:image/png");
+  store["series"] = points(9, 2);
+  expect(src()).not.toBe(first);
+});
+
+it("a layer the host does not have, or a second of one name, throws", () => {
+  const { chart, layers } = namedSetup();
+  const other = canvasLayer({ name: "other", width: 4, height: 4, draw });
+  expect(() => rasterize(other("series"), 4, 4, layers)).toThrow("unknown layer: other");
+  expect(() => rasterize(chart("series"), 4, 4)).toThrow("unknown layer: chart");
+  expect(() => layerHost([chart, chart], () => [])).toThrow("duplicate layer: chart");
+});
+
+it("a layer without a name is reported as not portable", () => {
+  expect(closures(layer(points(2)))).toEqual(["/data"]);
 });

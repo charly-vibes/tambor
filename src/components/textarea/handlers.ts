@@ -324,7 +324,7 @@ export function onClipboard(c: TextareaCtx, args: readonly unknown[]): IntentLis
   }
   // paste: the data is the pasted string
   if (c.profile === "extended") {
-    return [single("insert-text", data, c.textPath, c.extraPath, c.now())];
+    return single("insert-text", data, c.textPath, c.extraPath, c.now());
   }
   return [[ "insert-text", data, c.textPath, c.extraPath ]];
 }
@@ -338,7 +338,7 @@ function clipboardCut(c: TextareaCtx): IntentList {
     // grapheme handling); the clipboard effect carries the removed text
     // and the range for the app-level dispatcher
     return [
-      single("delete-backward", c.textPath, c.extraPath),
+      ["delete-backward", c.textPath, c.extraPath],
       ["clipboard-cut", c.t.slice(start, end), [start, end]],
     ];
   }

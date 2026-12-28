@@ -11,14 +11,14 @@
 //   plus the gap); the filter fns (unfiltered shows every todo, active
 //   shows complete? false, complete shows complete? true, an unknown
 //   filter shows all) and the visible-row builder whose item paths are
-//   todos then filter then seq-nth(j).
+//   todos then by-key id.
 // Rationale: openspec/specs/example-todo/spec.md is the design authority — never
 //   improvise semantics beyond its constraint rows. The central
 //   subtlety is that the list shown is filter(filter-fn, todos), yet
 //   every item path still reaches the original list: each row's $todo
-//   is the todos path then the filter navigator then seq-nth of the
-//   visible index, so select, set, toggle and delete reach the matching
-//   original element (state.paths filter navigators). Pointer handlers
+//   is the todos path then by-key of the todo's id, so select, set,
+//   toggle and delete reach the same todo however the list has changed
+//   since the view was made (state.paths by-key). Pointer handlers
 //   receive the local position and the event (the K5 additive ruling).
 //   No behavior beyond the corpus.
 
@@ -37,12 +37,14 @@ import { wrapOn, type IntentList } from "../../../src/events/bubble.ts";
 import { defref, type RefMap } from "../../../src/refs.ts";
 import { textarea } from "../../../src/components/textarea/textarea.ts";
 import { initialTextareaExtra } from "../../../src/components/textarea/edit.ts";
-import { negate, rowExtraPath, todoItem, toggle } from "./items.ts";
+import { negate, todoItem, toggle } from "./items.ts";
 
 export { deleteX, todoItem, toggle } from "./items.ts";
 
 // The todo item shape of the example.
 export interface TodoItem {
+  /** stable across removals and reorders; never given out twice */
+  readonly id: number;
   readonly description: string;
   readonly "complete?"?: boolean;
 }
@@ -52,6 +54,7 @@ export interface TodoItem {
 export interface TodoState {
   readonly todos: readonly TodoItem[];
   readonly "next-todo-text": string;
+  readonly "next-todo-id": number;
   readonly "selected-filter"?: string;
 }
 
@@ -60,28 +63,35 @@ export interface TodoState {
 export function todoState(): TodoState {
   return {
     todos: [
-      { description: "first", "complete?": false },
-      { description: "second", "complete?": false },
-      { description: "third", "complete?": true },
+      { id: 1, description: "first", "complete?": false },
+      { id: 2, description: "second", "complete?": false },
+      { id: 3, description: "third", "complete?": true },
     ],
     "next-todo-text": "",
+    "next-todo-id": 4,
     "selected-filter": "all",
   };
 }
 
-/** add-todo (add_appends): appends a todo with the carried description
- * and complete? false to the end of the underlying list. An app
- * installs the map, so app.dispatch applies it. */
+/** add-todo (add_appends): appends a todo with the next id, the carried
+ * description and complete? false to the end of the underlying list. The
+ * id counter sits beside the list. An app installs the map, so
+ * app.dispatch applies it. */
 export const todoEffects: EffectMap = {
   "add-todo": (_ctx, ...raw: unknown[]) => {
+    const $todos = raw[0] as Path;
     const text = raw[1] as string;
     return [[
       "update",
-      raw[0] as Path,
-      (todos: unknown) => [
-        ...(todos as readonly TodoItem[]),
-        { description: text, "complete?": false },
-      ],
+      $todos.slice(0, -1),
+      (state: TodoState): TodoState => {
+        const id = state["next-todo-id"];
+        return {
+          ...state,
+          todos: [...state.todos, { id, description: text, "complete?": false }],
+          "next-todo-id": id + 1,
+        };
+      },
     ]];
   },
 };
@@ -111,9 +121,6 @@ export function filterFn(name: string | undefined): Pred {
   }
 }
 
-/** The filter predicate of one filter name, for the rows' item paths. */
-export const shown = defref("todo/shown", (name: string | null) => filterFn(name ?? undefined));
-
 /** The Enter middleware: the new-todo textarea's newline is replaced by
  * the Add Todo button's effects. */
 const enterAdds = defref(
@@ -131,7 +138,7 @@ const enterAdds = defref(
 );
 
 /** The names todoApp's views carry; its textareas need textareaRefs too. */
-export const todoRefs: RefMap = { ...negate.refs, ...shown.refs, ...enterAdds.refs };
+export const todoRefs: RefMap = { ...negate.refs, ...enterAdds.refs };
 
 // The delete X and the item/toggle vocabulary live in ./items.ts;
 // re-exported here (delete_x_geometry).
@@ -211,21 +218,11 @@ export function todoList(rows: readonly Elem[], gap = 1): readonly Elem[] | null
 }
 
 // The rows the app shows: the todos under the selected filter's
-// predicate, each carrying the path todos then filter then seq-nth of
-// the visible index, so edits reach the matching original element
-// (filtered_paths_original).
+// predicate, each addressed by its id (filtered_paths_original), so an
+// intent from a view older than the state reaches that todo or none.
 export function todoRows(state: TodoState, $todos: Path = TODOS_PATH): readonly Elem[] {
-  const name = state["selected-filter"] ?? null;
-  const pred = filterFn(name ?? undefined);
-  const filtered = ["filter", shown(name)] as const;
+  const pred = filterFn(state["selected-filter"]);
   return state.todos
-    .map((todo, i) => ({ todo, i }))
-    .filter(({ todo }) => pred(todo))
-    .map(({ todo }, visible) =>
-      // the item shown at visible index j has the path todos then
-      // filter then seq-nth(j): the filter navigator's sub-sequence is
-      // the matching elements, so seq-nth(j) reaches the j-th visible
-      // item at its original position
-      todoItem(todo, [...$todos, filtered, ["seq-nth", visible]], rowExtraPath(visible)),
-    );
+    .filter((todo) => pred(todo))
+    .map((todo) => todoItem(todo, [...$todos, ["by-key", "id", todo.id]]));
 }
