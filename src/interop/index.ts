@@ -21,7 +21,7 @@ export {
   type InterHandler,
 } from "./seam.ts";
 export { makeOpsApp, type OpsApp, type OpsAppOptions } from "./app.ts";
-export { label, vstack, type LabelNode, type VStackNode } from "./views.ts";
+export { label, vstack } from "./views.ts";
 export {
   type ChangeSet,
   type CommitListener,

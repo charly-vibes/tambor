@@ -16,7 +16,7 @@
 //   directly (input_forwarded's normalisation is the terminal driver's
 //   job). No behavior beyond the corpus.
 
-import type { Vec2 } from "../views/model.ts";
+import type { Node, Vec2 } from "../views/model.ts";
 import type { TamborEvent } from "../events/event.ts";
 import {
   type BackendContract,
@@ -284,6 +284,9 @@ function paintChildrenOf(
 const PAINTERS: Readonly<
   Record<string, (b: TextBackend, node: PaintNode, state: CellState) => void>
 > = {
+  bubble: paintChildrenOf,
+  wrap: paintChildrenOf,
+  keyed: paintChildrenOf,
   label: paintLabel,
   rectangle: paintRectangle,
   "rounded-rectangle": paintRectangle,
@@ -303,4 +306,4 @@ const PAINTERS: Readonly<
   "with-style": paintChildrenOf,
   "with-stroke-width": paintChildrenOf,
   handler: paintChildrenOf,
-};
+} satisfies Record<Node["type"], (b: TextBackend, node: PaintNode, state: CellState) => void>;

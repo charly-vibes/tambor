@@ -27,13 +27,13 @@ import {
   virtualListState,
 } from "../apps/bench/scenes/virtual-list.ts";
 import type { VirtualListState } from "../apps/bench/scenes/virtual-list.ts";
+import type { Elem } from "../src/views/model.ts";
 import { drawnRows } from "./helpers/virtual_list.ts";
 import { walk, type EventNode } from "./helpers/scrollview.ts";
-import type { EventElem } from "../src/events/bubble.ts";
 
 // The labels of every drawn text node, depth-first (the event-layer
 // walk — the component's wrap wrappers are part of the tree).
-function texts(view: EventElem): readonly string[] {
+function texts(view: Elem): readonly string[] {
   const out: string[] = [];
   for (const n of walk(view) as readonly EventNode[]) {
     const t = n as { type?: string; text?: string };
@@ -44,8 +44,8 @@ function texts(view: EventElem): readonly string[] {
 
 // The windowed view as an event-layer tree (the top level is a group
 // of the head stack and the component).
-function windowedTree(state: VirtualListState): EventElem {
-  return virtualListView(state) as unknown as EventElem;
+function windowedTree(state: VirtualListState): Elem {
+  return virtualListView(state) as unknown as Elem;
 }
 
 // The state after k +1-row scroll ops from the given start.
@@ -85,7 +85,7 @@ describe("virtual-list bench app — parity and guards", () => {
   it("window-vs-whole draw parity: the same offset places the same rows", () => {
     const state = scrolled(7, "window");
     // the whole view's rows at that offset: the drawn (index, y) slice
-    const wholeLabels = texts(virtualListView({ ...state, mode: "full" }) as unknown as EventElem);
+    const wholeLabels = texts(virtualListView({ ...state, mode: "full" }) as unknown as Elem);
     const wholeAt = new Map(
       wholeLabels
         .filter((t) => t.startsWith("row "))

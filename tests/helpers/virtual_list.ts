@@ -10,9 +10,9 @@
 
 import { virtualList } from "../../src/components/virtual_list/index.ts";
 import { call, render, type ComponentCall } from "../../src/model/component.ts";
-import type { EventElem } from "../../src/events/bubble.ts";
 import {
   label,
+  type Elem,
   type TranslateNode,
   type Vec2,
 } from "../../src/views/model.ts";
@@ -54,12 +54,12 @@ export function vlView(opts: {
   overscan?: number;
   offset?: Vec2;
   viewport: Vec2;
-}): EventElem {
-  return render(vlCall(opts)) as EventElem;
+}): Elem {
+  return render(vlCall(opts)) as Elem;
 }
 
 // The view tree's translate nodes — the only nodes that place rows.
-function translatesOf(view: EventElem): readonly TranslateNode[] {
+function translatesOf(view: Elem): readonly TranslateNode[] {
   return (walk(view) as readonly (EventNode | null)[]).flatMap((n) =>
     n != null && !Array.isArray(n) && n.type === "translate" ? [n as TranslateNode] : [],
   );
@@ -77,7 +77,7 @@ function rowIndexOf(t: TranslateNode): number | null {
 
 // The drawn rows: every row-translate in the tree, as (index, y) — the
 // row renderer's "row <i>" label identifies the index it drew.
-export function drawnRows(view: EventElem): readonly (readonly [number, number])[] {
+export function drawnRows(view: Elem): readonly (readonly [number, number])[] {
   return translatesOf(view).flatMap((t) => {
     const i = rowIndexOf(t);
     return i === null ? [] : [[i, t.y] as const];

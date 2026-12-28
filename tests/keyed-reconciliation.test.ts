@@ -25,7 +25,8 @@ import {
   height,
 } from "../src/views/model.ts";
 import { accessibilityTree } from "../src/render/a11y.ts";
-import { button, defaultMeasure, rectangle, translate } from "../src/views/nodes.ts";
+import { button, rectangle, translate } from "../src/views/nodes.ts";
+import { defaultMeasure } from "../src/label.ts";
 
 // A memo-stable row fixture: the SAME inner Elem object flows into both
 // frames (memo's contract — the wrapper keyed() wraps is fresh per call,

@@ -25,12 +25,13 @@ import {
   bounds,
   children,
   type ButtonNode,
+  type Elem,
   type HandlerNode,
   type Node,
   type Vec2,
 } from "../views/model.ts";
 import { dispatch } from "../events/dispatch.ts";
-import type { EventElem, IntentList } from "../events/bubble.ts";
+import type { IntentList } from "../events/bubble.ts";
 import type { TamborEvent } from "../events/event.ts";
 import { MIN_TARGET } from "../app/touch.ts";
 
@@ -55,9 +56,10 @@ export interface TouchTarget {
   readonly origin: Vec2;
 }
 
-// Descendants of a node across the view and event layers: the event
-// layer's bubble/wrap nodes carry drawables that views/model
-// children() does not know about.
+/**
+ * Descendants of a node: a drawables list (union or foreign host node),
+ * else the model's children.
+ */
 function descendantsOf(node: Node): readonly unknown[] {
   const d = (node as { drawables?: readonly unknown[] }).drawables;
   if (Array.isArray(d)) return d;
@@ -157,7 +159,7 @@ function deliver(target: TouchTarget, event: TamborEvent): IntentList {
     const result = (target.node.handler as (p: Vec2, e: TamborEvent) => unknown)(local, event);
     return result == null ? [] : (result as IntentList);
   }
-  return dispatch(target.node.drawables as EventElem, event);
+  return dispatch(target.node.drawables, event);
 }
 
 // Route an event through the slop layer: touch pointer events resolve
@@ -170,5 +172,5 @@ export function slopDispatch(elem: unknown, event: TamborEvent): IntentList {
     if (winner === null) return [];
     return deliver(winner, event);
   }
-  return dispatch(elem as EventElem, event);
+  return dispatch(elem as Elem, event);
 }

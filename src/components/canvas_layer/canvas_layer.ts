@@ -58,10 +58,11 @@ interface Entry {
   readonly buf: ImageBuffer;
 }
 
-// The layer's type: called per derive with the data BY REFERENCE. The
-// node is a render primitive (ImageNode — the draw traversal's
-// vocabulary, AnyDraw), not a view-model Node: apps embed it in their
-// view the way any image primitive rides the draw tree.
+/**
+ * The layer's type: called per derive with the data BY REFERENCE. The
+ * node is the image primitive (ImageNode, a member of the node union):
+ * apps embed it in their view like any other node.
+ */
 export type CanvasLayerFn = (data: unknown) => ImageNode;
 
 // The canvas-layer component: created once per call site, called per

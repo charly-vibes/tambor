@@ -27,7 +27,6 @@ import {
 } from "../../views/model.ts";
 import {
   wrapOn,
-  type EventElem,
   type WrapHandler,
 } from "../../events/bubble.ts";
 import type { Path } from "../../effects/paths.ts";
@@ -107,7 +106,7 @@ function scrollbarBars(
   viewport: Vec2,
   offset: Vec2,
   $offset: Path,
-): readonly EventElem[] {
+): readonly Elem[] {
   if (summary.extent <= viewport[1]) return [];
   return [
     verticalScrollbar({
@@ -122,7 +121,7 @@ function scrollbarBars(
 // The virtual-list's view: the window's rows at their arithmetic
 // offsets under the scrollview clip, plus the vertical scrollbar when
 // the extent exceeds the viewport. The stored offset is used as-is.
-export function virtualListView(props: Props): readonly EventElem[] {
+export function virtualListView(props: Props): readonly Elem[] {
   const offset = (props["offset"] as Vec2 | undefined) ?? [0, 0];
   const viewport = props["scroll-bounds"] as Vec2;
   const count = props["count"] as number;

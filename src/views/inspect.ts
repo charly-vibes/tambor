@@ -42,20 +42,6 @@ interface AnyNodeFields {
   readonly drawables?: unknown;
 }
 
-// Known node types outside the view model (the event layer and the
-// backend primitives): reported by name, but geometry does not cover them.
-const UNMEASURED_TYPES: Readonly<Record<string, true>> = {
-  "wrap": true,
-  "bubble": true,
-  "text-selection": true,
-  "text-cursor": true,
-  "image": true,
-  "arc": true,
-  "rotate": true,
-  "scale": true,
-  "scissor": true,
-};
-
 function eventsOf(node: AnyNodeFields): readonly string[] {
   switch (node.type) {
     case "handler":
@@ -84,7 +70,7 @@ function boundsOf(elem: Elem, kids: ViewReport["children"]): ViewBounds | null {
 
 /**
  * The nodes to report under a node: the geometry queries' children for a
- * view-model node, whatever a foreign or draw node carries otherwise.
+ * node of the union, whatever a foreign node carries otherwise.
  */
 function childrenOf(elem: unknown, modelled: boolean): readonly unknown[] {
   if (modelled) return children(elem as Elem);
@@ -109,20 +95,18 @@ function factsOf(node: AnyNodeFields): Pick<ViewReport, "key" | "text"> {
 function nodeReport(elem: unknown): ViewReport {
   const node = elem as AnyNodeFields;
   const modelled = isElem(elem);
-  const known = modelled || UNMEASURED_TYPES[node.type as string] === true;
   const kids = childrenOf(elem, modelled).map(inspectView);
   return {
-    type: known ? (node.type as string) : "unknown",
+    type: modelled ? (node.type as string) : "unknown",
     ...(modelled ? factsOf(node) : {}),
     bounds: modelled ? boundsOf(elem as Elem, kids) : null,
-    events: known ? eventsOf(node) : [],
+    events: modelled ? eventsOf(node) : [],
     children: kids,
   };
 }
 
 /**
- * Project a view tree (view-model, event-layer or draw nodes) to plain
- * JSON data. Nil projects to null.
+ * Project a view tree to plain JSON data. Nil projects to null.
  */
 export function inspectView(elem: unknown): ViewReport | null {
   if (elem == null) return null;

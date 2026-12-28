@@ -8,7 +8,7 @@
 //   per-node painters keeps no single function carrying the whole
 //   vocabulary (tambor-272).
 
-import type { Vec2 } from "../views/model.ts";
+import type { Node, Vec2 } from "../views/model.ts";
 import type { Color } from "./image.ts";
 import { toRGBA } from "./image.ts";
 import { ImageBuffer } from "../views/image-buffer.ts";
@@ -216,10 +216,13 @@ export const PAINTERS: Readonly<Record<string, CanvasPainter>> = {
   "button": paintButtonC,
   "checkbox": paintCheckboxC,
   "handler": paintChildrenOf,
+  "bubble": paintChildrenOf,
+  "wrap": paintChildrenOf,
+  "keyed": paintChildrenOf,
   "text-selection": paintTextSelection,
   "text-cursor": paintTextCursor,
   "image": paintImage,
-};
+} satisfies Record<Node["type"], CanvasPainter>;
 
 
 // The image pattern for an image primitive without pixel data.

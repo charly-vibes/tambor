@@ -1,8 +1,7 @@
-// Purpose: the backend.render primitive set that the view model does
-//   not already carry — text-selection, text-cursor, image, arc, plus
-//   the transform/clip wrappers rotate, scale and scissor — and the
-//   AnyDraw target type that spans the view-model Elem union and these
-//   backend-side nodes.
+// Purpose: the backend.render primitives of the node union —
+//   text-selection, text-cursor, image, arc, plus the transform/clip
+//   wrappers rotate, scale and scissor — and the AnyDraw target type
+//   that adds unknown host nodes to Elem.
 // Responsibilities: the frozen node constructors and their types; the
 //   UnknownNode shape whose children a backend falls back to drawing
 //   (primitive_set's unknown-node rule); AnyDraw as the draw target.
@@ -86,9 +85,8 @@ export interface UnknownNode {
   readonly drawables?: readonly AnyDraw[] | undefined;
 }
 
-// The draw target: the view model's Elem union plus the backend-side
-// primitives, their wrappers, groups and unknown nodes.
-export type AnyDraw = Elem | RenderNode | UnknownNode | readonly AnyDraw[] | null | undefined;
+/** The draw target: the closed Elem union, unknown nodes and groups holding them. */
+export type AnyDraw = Elem | UnknownNode | readonly AnyDraw[] | null | undefined;
 
 function freeze<T>(value: T): T {
   if (value !== null && typeof value === "object") Object.freeze(value);
@@ -131,12 +129,16 @@ export function arc(
   return freeze({ type: "arc", cx, cy, radius, start, end });
 }
 
+/**
+ * The wrappers freeze their own child list, not the children: bounds are
+ * memoised per frozen node (immutable_nodes).
+ */
 export function rotate(theta: number, ...drawables: readonly AnyDraw[]): RotateNode {
-  return freeze({ type: "rotate", theta, drawables });
+  return freeze({ type: "rotate", theta, drawables: freeze(drawables) });
 }
 
 export function scale(x: number, y: number, ...drawables: readonly AnyDraw[]): ScaleNode {
-  return freeze({ type: "scale", x, y, drawables });
+  return freeze({ type: "scale", x, y, drawables: freeze(drawables) });
 }
 
 export function scissor(
@@ -146,5 +148,5 @@ export function scissor(
   height: number,
   ...drawables: readonly AnyDraw[]
 ): ScissorNode {
-  return freeze({ type: "scissor", x, y, width, height, drawables });
+  return freeze({ type: "scissor", x, y, width, height, drawables: freeze(drawables) });
 }

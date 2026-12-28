@@ -53,41 +53,16 @@ interface Pen {
 
 const DEFAULT_PEN: Pen = { color: [0, 0, 0], mode: "fill", width: 1 };
 
-// The event layer's wrap/bubble type tags sit outside the Node union;
-// they are read through a cast.
-function kindOf(elem: Elem): string {
-  return elem !== null && typeof elem === "object" && !Array.isArray(elem)
-    ? ((elem as unknown as { type?: string }).type ?? "")
-    : "";
-}
-
-function drawablesOf(elem: Elem): readonly Elem[] {
-  return ((elem as unknown as { drawables?: readonly Elem[] }).drawables ?? []);
-}
-
-// The tree's pixel size, event-layer roots included: a wrap or bubble
-// root is sized by its drawables (views/model bounds cannot size it).
-export function sizeOf(view: Elem): Vec2 {
-  const kind = kindOf(view);
-  if (kind === "wrap" || kind === "bubble") return bounds(drawablesOf(view));
-  return bounds(view);
-}
-
 function draw(elem: Elem, ox: number, oy: number, pen: Pen, surface: Surface): void {
   if (elem == null) return;
   if (isGroup(elem)) {
     for (const child of elem) draw(child, ox, oy, pen, surface);
     return;
   }
-  const kind = kindOf(elem);
-  if (kind === "wrap" || kind === "bubble") {
-    for (const child of drawablesOf(elem)) draw(child, ox, oy, pen, surface);
-    return;
-  }
   const node = elem as PainterNode;
   const painter = PAINTERS[node.type];
   if (painter === undefined) {
-    for (const child of children(node as unknown as Elem)) draw(child, ox, oy, pen, surface);
+    for (const child of children(elem)) draw(child, ox, oy, pen, surface);
     return;
   }
   painter(node, ox, oy, pen, surface);
@@ -231,7 +206,7 @@ class PixelSurface implements Surface {
 // Render a view tree to an image buffer with no window and no mounted
 // DOM (image_render, as save-image does in the original).
 export function saveImage(view: Elem): ImageBuffer {
-  const [w, h] = sizeOf(view);
+  const [w, h] = bounds(view);
   const width = Math.max(1, Math.ceil(w));
   const height = Math.max(1, Math.ceil(h));
   const surface = new PixelSurface(width, height);

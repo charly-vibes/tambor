@@ -16,11 +16,8 @@
 //   rides alone as its own line (a line cannot shrink below its longest
 //   word).
 
-import {
-  currentLabelMeasure,
-  label,
-  type Elem,
-} from "./nodes.ts";
+import { currentLabelMeasure } from "../label.ts";
+import { label, type Elem } from "./nodes.ts";
 
 /** The corpus viewport width: the wrap width of a caller that names none. */
 const CORPUS_WIDTH = 300;

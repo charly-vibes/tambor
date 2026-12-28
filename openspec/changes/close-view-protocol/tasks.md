@@ -2,16 +2,17 @@
 
 ## 1. One node union
 
-- [ ] 1.1 Red→Green: move the union home to `src/views/nodes.ts`;
+- [x] 1.1 Red→Green: move the union home to `src/views/nodes.ts`;
       `views/transforms.ts` and `interop/views.ts` constructors produce
       core-tagged nodes (interop `label`/`vstack` map onto core types;
       `vstack` keeps its interop-specific children handling).
-- [ ] 1.2 Red→Green: `BubbleNode`/`WrapNode` join the union; the
+- [x] 1.2 Red→Green: `BubbleNode`/`WrapNode` join the union; the
       todo example's `as unknown as Elem` cast and the textarea's
       `as Elem` casts compile without casts (or become plain args).
-- [ ] 1.3 `switch-exhaustiveness-check` green across the renderer and
+- [x] 1.3 `switch-exhaustiveness-check` green across the renderer and
       router on the closed union (a scratch wrapper type added and
-      removed fails the switch).
+      removed fails the switch). Renderer and geometry tables pin the
+      union with `satisfies`; the router's wire-table pin is 2.1.
 
 ## 2. Exhaustive router
 

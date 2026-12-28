@@ -46,14 +46,13 @@ import { CanvasBackend } from "../src/render/canvas.ts";
 import type { ImageBuffer } from "../src/views/image-buffer.ts";
 import { walk, type EventNode } from "./helpers/scrollview.ts";
 import type { Elem } from "../src/views/model.ts";
-import type { EventElem } from "../src/events/bubble.ts";
 import type { Path } from "../src/effects/paths.ts";
 import { makeApp, type App } from "../src/effects/dispatch.ts";
 
 // Every drawn node of a view, depth-first, keyed by node type.
-function countByType(view: Elem | EventElem): Map<string, number> {
+function countByType(view: Elem): Map<string, number> {
   const counts = new Map<string, number>();
-  for (const node of walk(view as EventElem) as readonly EventNode[]) {
+  for (const node of walk(view as Elem) as readonly EventNode[]) {
     const t = (node as { type?: string }).type;
     if (typeof t === "string") counts.set(t, (counts.get(t) ?? 0) + 1);
   }
@@ -63,7 +62,7 @@ function countByType(view: Elem | EventElem): Map<string, number> {
 // The image buffer the layered arm's view carries (the single image
 // node's data — the cached raster).
 function imageBufOf(view: Elem): ImageBuffer | undefined {
-  for (const node of walk(view as EventElem) as readonly EventNode[]) {
+  for (const node of walk(view as Elem) as readonly EventNode[]) {
     const t = node as { type?: string; data?: ImageBuffer };
     if (t.type === "image") return t.data;
   }

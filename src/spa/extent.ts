@@ -18,10 +18,10 @@ import { VIEWPORT } from "./viewport.ts";
  * outside it. Ground truth is the host's own scrollHeight (the real
  * browser reports the positioned children's overflow area; jsdom
  * reports 0) with the corpus memoized extent (bounds,
- * container_bounds_max) as the jsdom fallback; a view that carries an
- * events-tier wrap node has no bounds entry there, and keeps the last
- * size rather than throwing (the wrap root's real height is already
- * covered by the scrollHeight path in browsers).
+ * container_bounds_max) as the jsdom fallback; a view that carries a
+ * foreign node has no bounds entry there, and keeps the last size
+ * rather than throwing (its real height is already covered by the
+ * scrollHeight path in browsers).
  */
 export function wireExtentSizing(
   backend: DomBackend,

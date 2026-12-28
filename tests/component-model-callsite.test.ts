@@ -20,10 +20,9 @@ import {
   type Props,
 } from "../src/model/component.ts";
 import { select, type Path } from "../src/effects/paths.ts";
-import { on, spacer } from "../src/views/model.ts";
+import { on, spacer, type Elem } from "../src/views/model.ts";
 import { dispatch } from "../src/events/dispatch.ts";
 import { mouseDown } from "../src/events/event.ts";
-import type { EventElem } from "../src/events/bubble.ts";
 import { propsBody, renderOf } from "./helpers/component-model.ts";
 
 // The defui_test child/parent pair, ported: child has props a, b, c
@@ -81,7 +80,7 @@ it("p_defaults: mouse-down returns data with a equal 42 and b nil", () => {
     context: { focus: 42 },
     $context: [["keypath", "foo"]],
   });
-  const intents = dispatch(render(top) as EventElem, mouseDown([0, 0]));
+  const intents = dispatch(render(top) as Elem, mouseDown([0, 0]));
   expect(intents.length).toBe(1);
   const intent = intents[0] as readonly unknown[];
   expect(intent[0]).toBe("data");
@@ -113,7 +112,7 @@ it("p_contextual: c is nil without context c, and reads 13 with path context the
     context: { focus: 42 },
     $context: [["keypath", "foo"]],
   });
-  const intents = dispatch(render(without) as EventElem, mouseDown([0, 0]));
+  const intents = dispatch(render(without) as Elem, mouseDown([0, 0]));
   const m1 = (intents[0] as readonly unknown[])[4] as Props;
   expect(m1["c"]).toBeUndefined();
   // the contextual path is the context path plus keypath c
@@ -126,7 +125,7 @@ it("p_contextual: c is nil without context c, and reads 13 with path context the
     context: state.context,
     $context: [["keypath", "context"]],
   });
-  const intents2 = dispatch(render(withC) as EventElem, mouseDown([0, 0]));
+  const intents2 = dispatch(render(withC) as Elem, mouseDown([0, 0]));
   const intent2 = intents2[0] as readonly unknown[];
   expect(intent2[3]).toBe(13);
   const m2 = intent2[4] as Props;

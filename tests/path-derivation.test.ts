@@ -21,9 +21,8 @@ import fc from "fast-check";
 
 import {select, setPath, updatePath, type Path } from "../src/effects/paths.ts";
 import {
-  bindDollar,
-  dollar,
   ifLet,
+  makeDollarTable,
   rootRef,
   whenLet,
   type Ref,
@@ -63,8 +62,9 @@ it("p_every_binding: every bound name has a dollar path", () => {
   fc.assert(
     fc.property(fc.integer(), chainBinding, (i, { ref }) => {
       const name = `x${i}`;
-      bindDollar(name, ref);
-      const d = dollar(name);
+      const table = makeDollarTable();
+      table.bindDollar(name, ref);
+      const d = table.dollar(name);
       // a bound name resolves to a ref whose dollar path is a real path
       expect(typeof d).toBe("object");
       expect((d as Ref).path).toBeInstanceOf(Array);

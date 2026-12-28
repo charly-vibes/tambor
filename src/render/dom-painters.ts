@@ -33,7 +33,7 @@ import type { ImageBuffer } from "../views/image-buffer.ts";
 import type { AnyDraw } from "../views/transforms.ts";
 import type { Color } from "../views/model.ts";
 import { buttonBounds } from "../views/geometry.ts";
-import { currentLabelMeasure, keyedInner } from "../views/nodes.ts";
+import { buttonMeasure, keyedInner, type ButtonNode } from "../views/nodes.ts";
 import { cssVarColor } from "./ambient-theme.ts";
 import { buildChildWithReuse, withKeyedSegment, type ReuseCtx } from "./dom-reuse.ts";
 // Public surface kept: the reuse machinery lives in dom-reuse.ts, the
@@ -193,7 +193,7 @@ export function buildButton(_ctx: BuildCtx, node: DomNode, parent: ElementLike):
   // (tambor-8cu) — browser-intrinsic padding/border would inflate the
   // rendered box past the layout math and collide with siblings. Explicit
   // size + border-box keeps rendered == laid-out == hit-tested geometry.
-  const [tw, th] = currentLabelMeasure()(node.text ?? "");
+  const [tw, th] = buttonMeasure(node as unknown as ButtonNode)(node.text ?? "");
   const [bw, bh] = buttonBounds([tw, th]);
   el.style["width"] = `${bw}px`;
   el.style["height"] = `${bh}px`;

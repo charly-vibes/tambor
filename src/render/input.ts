@@ -24,10 +24,9 @@
 //   (global_move_all, capability_queries) and components-hover, which
 //   detects leaving by them. No behavior beyond the corpus.
 
-import type { EventElem } from "../events/bubble.ts";
 import { hasMouseMoveGlobal } from "../events/dispatch.ts";
 import type { Mods, PointerType, TamborEvent } from "../events/event.ts";
-import type { Vec2 } from "../views/model.ts";
+import type { Elem, Vec2 } from "../views/model.ts";
 import type { SimEvent } from "./domsim.ts";
 import type { AnyDraw } from "../views/transforms.ts";
 
@@ -117,7 +116,7 @@ const OUTSIDE: Vec2 = [-1e9, -1e9];
 export function globalMove(raw: SimEvent, origin: Vec2, view: () => AnyDraw): TamborEvent | null {
   if (raw.type !== "pointermove" && raw.type !== "pointerleave") return null;
   const held = (raw.buttons ?? 0) > 0;
-  if (!held && !hasMouseMoveGlobal(view() as EventElem)) return null;
+  if (!held && !hasMouseMoveGlobal(view() as Elem)) return null;
   const pos = raw.type === "pointerleave" && !held ? OUTSIDE : viewPos(raw, origin);
   return pointerEvent("mouse-move-global", raw, pos, held);
 }

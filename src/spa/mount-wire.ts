@@ -1,7 +1,8 @@
 // Purpose: the SPA mount's wire machinery (tambor-e2y), extracted from
 //   mount.ts as a mechanical split (zero behavior change).
 // Responsibilities: the frame coalescer (add-frame-coalescing D2), the
-//   route-time view cache (tambor-8xm) with the drawn-scheme record,
+//   route-time view cache (tambor-8xm) with its drawn-scheme answer, the
+//   mount's label measure around events and deferred draws,
 //   the lane transform/overlay draws (interaction-lane), the event wire
 //   (route → dispatch → draw tail, the routeClick shape), the async
 //   re-render wrapper (tambor-a45) and the input surface attach
@@ -29,19 +30,7 @@ import { type TamborEvent } from "../events/event.ts";
 import { ambientScheme } from "../render/ambient-theme.ts";
 import type { Scheme } from "../ui/theme.ts";
 import { VIEWPORT } from "./viewport.ts";
-
-// The scheme the last DERIVED tree resolved with (recorded by the
-// route-time view cache at derive time, not at paint time): the
-// shell's boot-scheme watcher compares the host's live answer against
-// this, because the query answer WOBBLES during early page init and a
-// boot-vs-now comparison never converges.
-let drawnScheme: Scheme | null = null;
-
-// True when the host's live answer equals the scheme of the last
-// derived tree.
-export function drawnSchemeIs(scheme: Scheme): boolean {
-  return drawnScheme !== null && drawnScheme === scheme;
-}
+import { currentLabelMeasure, withLabelMeasure, type LabelMeasure } from "../label.ts";
 
 // The coalescer contract (add-frame-coalescing D2): paint defers a
 // draw to once per frame, flush drains a pending draw synchronously,
@@ -132,19 +121,20 @@ function laneTransform(lane: LaneStore): Vec2 {
 // `onMiss` reports an ACTUAL re-derivation (add-runtime-invalidation
 // §4.0 counter semantics): the §4.0 derive count moves only here — a
 // cache-hit viewFor() call counts nothing, so the routed path counts a
-// derive once per event instead of twice.
-function viewCache(app: App, size: () => unknown, onMiss?: () => void): () => Elem {
+// derive once per event instead of twice. The boot-scheme watcher
+// compares the host's live answer with the cached tree's scheme: the
+// query WOBBLES during page init, so boot-vs-now never converges.
+function viewCache(app: App, size: () => unknown, onMiss?: () => void): Pick<Wire, "viewFor" | "drawnSchemeIs"> {
   let cache: {
     state: unknown;
     size: unknown;
     scheme: Scheme;
     view: Elem;
   } | null = null;
-  return () => {
+  const viewFor = (): Elem => {
     const state = app.getState();
     const box = size();
     const scheme = ambientScheme();
-    drawnScheme = scheme;
     if (
       cache !== null &&
       cache.state === state &&
@@ -157,6 +147,7 @@ function viewCache(app: App, size: () => unknown, onMiss?: () => void): () => El
     onMiss?.();
     return view;
   };
+  return { viewFor, drawnSchemeIs: (scheme) => cache?.scheme === scheme };
 }
 
 // The drag overlay (interaction-lane lane_overlay_drawn, Phase 4): a
@@ -265,13 +256,14 @@ function wireRerender(
   app: App,
   viewFor: () => Elem,
   changes: () => ChangeSet,
-): { setRouted(routed: boolean): void } {
+): Rerender {
   const wrap = laneWrap(app);
   let routed = false;
+  let dropped = false;
   const rawDispatch = app.dispatch;
   app.dispatch = (batch, ...rest: unknown[]): undefined => {
     const applied = rawDispatch(batch, ...rest);
-    if (!routed) {
+    if (!routed && !dropped) {
       // The rerender derives (usually a cache hit) outside the routed
       // wire, so it opens its own derive span; the §4.0 derive counter
       // moves only on a viewCache miss — no-ops while the seam is off.
@@ -282,7 +274,18 @@ function wireRerender(
     }
     return applied;
   };
-  return { setRouted: (routedNow: boolean) => void (routed = routedNow) };
+  return {
+    setRouted: (routedNow) => void (routed = routedNow),
+    drop: () => void (dropped = true),
+    dropped: () => dropped,
+  };
+}
+
+interface Rerender {
+  setRouted(routed: boolean): void;
+  /** dispose or unmount: no further draw */
+  drop(): void;
+  dropped(): boolean;
 }
 
 // One forwarded event = one corpus wire round trip, the routeClick
@@ -293,6 +296,8 @@ function wireRerender(
 interface Wire {
   route(ev: TamborEvent): void;
   viewFor(): Elem;
+  drawnSchemeIs(scheme: Scheme): boolean;
+  drop(): void;
 }
 
 // The routed event's closure (see wireSurface): routing, intent
@@ -306,7 +311,7 @@ function wireRoute(
   app: App,
   viewFor: () => Elem,
   wrap: (tree: Elem) => Elem,
-  rerender: { setRouted(routed: boolean): void },
+  rerender: Rerender,
   changes: () => ChangeSet,
   paint: ((draw: () => void) => void) | undefined,
 ): (ev: TamborEvent) => void {
@@ -327,9 +332,9 @@ function wireRoute(
     }
     phaseTimers.endSpan();
     if (intents.length === 0) return;
-    (paint ?? ((draw: () => void) => draw()))(() =>
-      wireDrawTail(backend, app, viewFor, wrap, intents, changes),
-    );
+    (paint ?? ((draw: () => void) => draw()))(() => {
+      if (!rerender.dropped()) wireDrawTail(backend, app, viewFor, wrap, intents, changes);
+    });
   };
 }
 
@@ -337,6 +342,7 @@ export function wireSurface(
   backend: DomBackend,
   app: App,
   paint?: (draw: () => void) => void,
+  measure: LabelMeasure = currentLabelMeasure(),
 ): Wire {
   // Phase-timer seams (tambor-54j.1, opt-in): derive is accumulated
   // over the view derivations of the wire (a cache hit records a ~zero
@@ -346,7 +352,7 @@ export function wireSurface(
   // one derive count per ACTUAL re-derivation: the counter rides the
   // viewCache miss seam, so the routed path (route viewFor + draw tail
   // viewFor) counts a derive once per event, never twice
-  const viewFor = viewCache(app, () => backend.containerSize, () =>
+  const { viewFor, drawnSchemeIs } = viewCache(app, () => backend.containerSize, () =>
     phaseTimers.count("derive"),
   );
   const wrap = laneWrap(app);
@@ -368,9 +374,12 @@ export function wireSurface(
   const changes = (): ChangeSet =>
     lastCommit?.changes ?? { kind: "unknown", reason: "no commit yet" };
   const rerender = wireRerender(backend, app, viewFor, changes);
-  const route = wireRoute(backend, app, viewFor, wrap, rerender, changes, paint);
+  // events and deferred draws take the mount's label measure here
+  const paintScoped = paint && ((draw: () => void) => paint(() => withLabelMeasure(measure, draw)));
+  const routeEvent = wireRoute(backend, app, viewFor, wrap, rerender, changes, paintScoped);
+  const route = (ev: TamborEvent): void => withLabelMeasure(measure, () => routeEvent(ev));
   backend.subscribe(route);
-  return { route, viewFor };
+  return { route, viewFor, drawnSchemeIs, drop: rerender.drop };
 }
 
 // The input surface IS the drawn root (tambor-huu): pointer events on

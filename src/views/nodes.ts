@@ -1,8 +1,9 @@
 // Purpose: tambor's immutable view-node model — the vocabulary and the
 //   node constructors.
 // Responsibilities: the primitive types (Vec2, Color, MeasureFn, Style,
-//   Handler, StretchOptions), the drawable node interfaces, the
-//   Node/Elem unions, isGroup, deepFreeze, the default measure, and the
+//   Handler, StretchOptions), the drawable and event node interfaces, the
+//   one closed Node/Elem union (the backend primitives of transforms.ts
+//   included), isGroup, deepFreeze, the default measure, and the
 //   constructors (label, rectangle, roundedRectangle, path, spacer,
 //   translate, button, on, checkbox, withColor, withStyle,
 //   withStrokeWidth) plus the ui checkbox draw geometry.
@@ -12,7 +13,8 @@
 //   from model.ts so the model stays a thin hub (tambor-272). No
 //   behavior beyond the corpus.
 
-import type { AnyDraw } from "./transforms.ts";
+import type { AnyDraw, RenderNode } from "./transforms.ts";
+import { currentLabelMeasure } from "../label.ts";
 
 export type Vec2 = readonly [number, number];
 export type Color = readonly number[];
@@ -88,11 +90,23 @@ export interface WithStrokeWidthNode {
   readonly drawables: readonly Elem[];
 }
 
+/** Where a button keeps the measure it was built under: symbol-keyed, so
+ * the node's string keys stay the corpus' type, text and onClick, and
+ * registered, so the node stays plain data (interop.model). */
+const BUTTON_MEASURE: unique symbol = Symbol.for("tambor/button-measure");
+
 export interface ButtonNode {
   readonly type: "button";
   readonly text: string;
   readonly onClick?: Handler;
   readonly hover?: boolean;
+  readonly [BUTTON_MEASURE]?: MeasureFn;
+}
+
+/** The measure a button's box is sized with; a literal host node carries
+ * none and takes the one in scope. */
+export function buttonMeasure(node: ButtonNode): MeasureFn {
+  return node[BUTTON_MEASURE] ?? currentLabelMeasure();
 }
 
 export interface HandlerNode {
@@ -107,6 +121,32 @@ export interface CheckboxNode {
   readonly checked: boolean;
 }
 
+/** Intents are plain data: [type, ...args]. */
+export type Intent = readonly unknown[];
+export type IntentList = readonly Intent[];
+
+/** An on-bubble node's function: its return replaces the child intent list. */
+export type BubbleFn = (intents: IntentList) => IntentList;
+
+export interface BubbleNode {
+  readonly type: "bubble";
+  readonly bubble: BubbleFn;
+  readonly drawables: readonly Elem[];
+}
+
+/** A wrap-on handler gets the default handler first (wrap_on_middleware). */
+export type WrapHandler = (
+  defaultHandler: (...args: readonly unknown[]) => IntentList,
+  ...args: readonly unknown[]
+) => IntentList;
+
+export interface WrapNode {
+  readonly type: "wrap";
+  readonly eventType: string;
+  readonly handler: WrapHandler;
+  readonly drawables: readonly Elem[];
+}
+
 export type Node =
   | Label
   | Rectangle
@@ -119,14 +159,14 @@ export type Node =
   | WithStrokeWidthNode
   | ButtonNode
   | HandlerNode
-  | CheckboxNode;
+  | CheckboxNode
+  | BubbleNode
+  | WrapNode
+  | KeyedDraw
+  | RenderNode;
 
-// Collections are drawables too: a vector of nodes is a group, and nil
-// draws nothing (group_is_node). A keyed wrapper rides the union as
-// renderer metadata (add-keyed-dom-reconciliation): geometry and the
-// painters read through it to the inner drawable (the key is metadata;
-// the wrapper is transparent), so a keyed row is a first-class Elem.
-export type Elem = Node | KeyedDraw | readonly Elem[] | null | undefined;
+/** Collections are drawables too: a vector is a group, nil draws nothing (group_is_node). */
+export type Elem = Node | readonly Elem[] | null | undefined;
 
 // Array.isArray does not narrow readonly arrays, so groups get an
 // explicit predicate.
@@ -146,37 +186,10 @@ export function deepFreeze<T>(value: T): T {
   return value;
 }
 
-// Headless default measure: one cell per character, matching the text
-// backend's metrics (backend.render.text_backend_metrics). Real
-// backends inject their own measureText-derived function.
-export const defaultMeasure: MeasureFn = (text) => [text.length, 1];
-
-// Startup metrics override (tambor-0rp): the advisory text_backend_metrics
-// invariant lays apps out in unit cells, but a real-DOM or canvas rendering
-// paints glyphs at real font metrics — siblings offset by unit measures
-// overlap ('addcomplete' overdraw). A browser entry configures a real
-// measureText-derived function BEFORE constructing views; every label
-// built afterwards captures it (text_measure_injected: the measure rides
-// the node). Unset (tests, headless) the corpus unit default applies.
-let measureOverride: MeasureFn | undefined;
-
-export function configureLabelMeasure(measure: MeasureFn): void {
-  measureOverride = measure;
-}
-
-function currentMeasure(): MeasureFn {
-  return measureOverride ?? defaultMeasure;
-}
-
-// The active label measure — for emitters that must compute the SAME box
-// the layout math used (dom-painters button sizing: button_bounds = label
-// bounds + 12, geometry.ts). Exported so rendered geometry equals layout
-// geometry and hit-testing geometry (tambor-0rp alignment).
-export function currentLabelMeasure(): MeasureFn {
-  return currentMeasure();
-}
-
-export function label(text: string, measure: MeasureFn = currentMeasure()): Label {
+/** A label captures the measure in scope (text_measure_injected: the
+ * measure rides the node): a mount's real font metrics, else the unit
+ * default. */
+export function label(text: string, measure: MeasureFn = currentLabelMeasure()): Label {
   return deepFreeze({ type: "label", text, measure });
 }
 
@@ -214,9 +227,10 @@ export function translate(x: number, y: number, drawable: Elem): TranslateNode {
 }
 
 export function button(text: string, onClick?: Handler): ButtonNode {
-  const node: { type: "button"; text: string; onClick?: Handler; hover?: boolean } = {
+  const node: { type: "button"; text: string; onClick?: Handler; [BUTTON_MEASURE]: MeasureFn } = {
     type: "button",
     text,
+    [BUTTON_MEASURE]: currentLabelMeasure(),
   };
   if (onClick !== undefined) node.onClick = onClick;
   return deepFreeze(node);

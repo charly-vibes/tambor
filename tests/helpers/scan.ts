@@ -55,25 +55,6 @@ interface Flags {
 
 const NO_FLAGS: Flags = { color: false, handler: false };
 
-// A node's type tag: event-layer nodes (wrap/bubble) carry drawables
-// that views/model children() does not know about; their type tag is
-// outside the Node union, so it is read through a cast.
-function kindOf(node: Node): string {
-  return (node as unknown as { type?: string }).type ?? "";
-}
-
-// The event-layer drawables of a wrap or bubble node.
-function drawablesOf(node: Node): readonly Elem[] {
-  return (node as unknown as { drawables?: readonly Elem[] }).drawables ?? [];
-}
-
-// Event-layer nodes dispatch through their drawables instead of the
-// model's child query.
-function isEventLayer(node: Node): boolean {
-  const kind = kindOf(node);
-  return kind === "wrap" || kind === "bubble";
-}
-
 // The flags a node passes to its children: inherited, plus the node's
 // own with-color wrapper or handler contribution.
 function flagsUnder(node: Node, flags: Flags): Flags {
@@ -97,20 +78,15 @@ function walkGroup(group: readonly Elem[], ox: number, oy: number, flags: Flags,
 // children at the translated origin.
 function walkNode(elem: Elem, ox: number, oy: number, flags: Flags, out: Found[]): void {
   const node = elem as Node;
-  if (isEventLayer(node)) {
-    walkEventLayer(node, ox, oy, flags, out);
+  /** event-layer nodes draw nothing: walk through them unrecorded */
+  if (node.type === "wrap" || node.type === "bubble") {
+    for (const child of children(node)) walkElem(child, ox, oy, flags, out);
     return;
   }
   const under = flagsUnder(node, flags);
   out.push({ node, x: ox, y: oy, underColor: under.color, underHandler: under.handler });
   const [dx, dy] = offsetOf(node);
   for (const child of children(node)) walkElem(child, ox + dx, oy + dy, under, out);
-}
-
-// Event-layer nodes (wrap/bubble) carry drawables that views/model
-// children() does not know about.
-function walkEventLayer(node: Node, ox: number, oy: number, flags: Flags, out: Found[]): void {
-  for (const child of drawablesOf(node)) walkElem(child, ox, oy, flags, out);
 }
 
 // One element of the tree: null, group, or drawable node.

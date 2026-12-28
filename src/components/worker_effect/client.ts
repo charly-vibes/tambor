@@ -146,10 +146,10 @@ interface PendingQueue {
 function sendRequest(
   live: WorkerLike,
   pending: PendingQueue,
+  id: number,
   handler: string,
   input: unknown,
 ): Promise<WorkerEffectResponse> {
-  const id = nextId();
   return new Promise((resolve) => {
     pending.add(id, resolve);
     live.postMessage({ id, handler, input } satisfies WorkerEffectRequest);
@@ -202,6 +202,7 @@ function liveClient(
   handlers: Readonly<Record<string, WorkerEffectHandler>>,
 ): WorkerEffectClient {
   const pending = makePending();
+  const nextId = idSequence();
   const fallback = threadRunner(handlers);
   let w: WorkerLike | null = start;
   let dead = false;
@@ -220,7 +221,7 @@ function liveClient(
       if (dead) return fallback.run(handler, input);
       const live = w ?? respawn();
       if (live === null) return fallback.run(handler, input);
-      return sendRequest(live, pending, handler, input);
+      return sendRequest(live, pending, nextId(), handler, input);
     },
     terminate: () => {
       const live = w;
@@ -238,6 +239,7 @@ function liveClient(
 function threadRunner(
   handlers: Readonly<Record<string, WorkerEffectHandler>>,
 ): WorkerEffectClient {
+  const nextId = idSequence();
   return {
     worker: false,
     run: (handler, input) =>
@@ -246,12 +248,12 @@ function threadRunner(
   };
 }
 
-// Monotonic request ids: the echo routes every reply to its own
-// promise, so a superseded run's late reply never cross-resolves.
-let idCounter = 0;
-function nextId(): number {
-  idCounter += 1;
-  return idCounter;
+// Monotonic request ids, one sequence per client: the echo routes every
+// reply to its own promise, so a superseded run's late reply never
+// cross-resolves.
+function idSequence(): () => number {
+  let last = 0;
+  return () => ++last;
 }
 
 /** The host-aware client: Worker-backed when the host offers a Worker

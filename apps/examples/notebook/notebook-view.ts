@@ -33,7 +33,7 @@ import { textarea } from "../../../src/components/textarea/textarea.ts";
 import { initialTextareaExtra, type TextareaExtra } from "../../../src/components/textarea/edit.ts";
 import { slider } from "../../../src/components/numeric/slider.ts";
 import { call, render } from "../../../src/model/component.ts";
-import { currentLabelMeasure } from "../../../src/views/nodes.ts";
+import { currentLabelMeasure } from "../../../src/label.ts";
 import { VIEWPORT } from "../../../src/spa/viewport.ts";
 import type { Cell, CellInfo, OutEntry, Val } from "./notebook-core.ts";
 

@@ -296,13 +296,11 @@ export function textarea(props: TextareaProps): Elem {
     indexAt: (pos): number => props.indexForPosition(props.font, t, pos[0], pos[1]),
   };
 
-  // onPairs over handler-only pairs returns a handler node — an Elem
-  // (EventElem only widens when wrap/bubble pairs are used).
   return onPairs([
     ["mouse-down", (...args) => onMouseDown(c, args)],
     ["mouse-move", (...args) => onMouseMove(c, args)],
     ["mouse-up", (...args) => onMouseUp(c, args)],
     ["key-press", (key, mods) => onKeyPress(c, key, mods)],
     ["clipboard", (...args) => onClipboard(c, args)],
-  ], frame) as Elem;
+  ], frame);
 }

@@ -29,6 +29,7 @@ import {
   on,
   rectangle,
   spacer,
+  type Elem,
   type Rectangle,
 } from "../src/views/model.ts";
 import { dispatch, hasKeyEvent, hasKeyPress, hasMouseMoveGlobal } from "../src/events/dispatch.ts";
@@ -39,7 +40,6 @@ import {
   mouseDown,
   mouseMoveGlobal,
 } from "../src/events/event.ts";
-import type { EventElem } from "../src/events/bubble.ts";
 
 // p_forward — derives_from: component.model.event_forwarding
 // generator: events at a component
@@ -53,7 +53,7 @@ it("p_forward: the rendered view's handlers receive them", () => {
     on("mouse-move-global", (pos: unknown) => [["hit", "mouse-move-global", pos]]),
     on("mouse-down", () => [["hit", "mouse-down", props["tag"]]], spacer(10, 10)),
   ]);
-  const view = render(call(forwarder, { tag: "t" })) as EventElem;
+  const view = render(call(forwarder, { tag: "t" })) as Elem;
   // pointer, key, key-event and global-move events forward to the
   // rendered view
   expect(dispatch(view, mouseDown([0, 0]))).toEqual([["hit", "mouse-down", "t"]]);
@@ -84,7 +84,7 @@ it("p_clipboard: the selected text effect is emitted", () => {
     (props) =>
       on("clipboard", (data: unknown) => [["clipboard-copy", `${data}`]], labelNode(props["text"] as string)),
   );
-  const view = render(call(textareaish, { text: "copy me" })) as EventElem;
+  const view = render(call(textareaish, { text: "copy me" })) as Elem;
   const intents = dispatch(view, clipboard("copied text"));
   expect(intents).toEqual([["clipboard-copy", "copied text"]]);
 });

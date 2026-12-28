@@ -18,7 +18,6 @@ import { scrollview, wheelIntents } from "../src/components/scrollview/scrollvie
 import { clampScalar, scrollMax } from "../src/components/scrollview/geometry.ts";
 import { call } from "../src/model/component.ts";
 import { label, rectangle, type Elem, type TranslateNode, type Vec2 } from "../src/views/model.ts";
-import type { EventElem } from "../src/events/bubble.ts";
 import { OFFSET_PATH, applyUpdate, svView, walk } from "./helpers/scrollview.ts";
 
 const viewportArb = fc.tuple(fc.nat(400), fc.nat(400));
@@ -26,7 +25,7 @@ const bodyArb = fc.tuple(fc.nat(400), fc.nat(400)).map(([w, h]) => rectangle(w, 
 const offsetArb = fc.tuple(fc.integer({ min: -200, max: 200 }), fc.integer({ min: -200, max: 200 }));
 
 // The translate node that carries the body (content_translated).
-function findTranslate(view: EventElem, body: Elem): TranslateNode | undefined {
+function findTranslate(view: Elem, body: Elem): TranslateNode | undefined {
   return walk(view).find(
     (n) => n != null && "drawable" in n && n.drawable === body,
   ) as TranslateNode | undefined;

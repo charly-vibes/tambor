@@ -102,10 +102,6 @@ const d = document;`,
 // generator: a switch missing the Scale case — predicate: tsc reports
 // an error on the never check
 it("p_union: a switch missing a case of the node union errors on the never check", () => {
-  // The spine's Node union has no Scale port (membrane.ui's Scale is
-  // not among the node types the spine landed); the exhaustiveness
-  // mechanics are identical for any union member, so the generator's
-  // missing case is the union's "checkbox".
   const file = fixture(
     "union-missing-case",
     `import type { Node } from "../../src/views/model.ts";
@@ -115,6 +111,8 @@ function describe(node: Node): string {
       return node.text;
     case "rectangle":
       return "rect";
+    case "scale":
+      return "scale";
     default: {
       const exhaustive: never = node;
       return exhaustive;

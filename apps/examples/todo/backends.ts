@@ -18,11 +18,11 @@
 //   backend's one cell per unit follows the text-backend metrics
 //   advisory. No behavior beyond the corpus.
 
-import { isGroup, type Elem, type Vec2 } from "../../../src/views/model.ts";
+import { bounds, isGroup, type Elem, type Vec2 } from "../../../src/views/model.ts";
 import { dispatch } from "../../../src/events/dispatch.ts";
 import { mouseDown } from "../../../src/events/event.ts";
 import type { IntentList } from "../../../src/events/bubble.ts";
-import { drawTo, saveImage, sizeOf, type ImageBuffer } from "./image.ts";
+import { drawTo, saveImage, type ImageBuffer } from "./image.ts";
 
 // A dom-backend element: labels carry their text, every other node an
 // element tagged with its node kind and its children.
@@ -124,7 +124,7 @@ export function textBackend(): ExampleBackend<CellGrid> {
   return {
     name: "text",
     render: (view) => {
-      const [w, h] = sizeOf(view);
+      const [w, h] = bounds(view);
       const cols = Math.max(1, Math.ceil(w));
       const rows = Math.max(1, Math.ceil(h));
       const surface = new CharSurface(cols, rows);

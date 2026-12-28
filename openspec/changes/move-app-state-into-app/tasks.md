@@ -33,25 +33,25 @@
 
 ## 3. Context-owned settings
 
-- [ ] 3.1 Red→Green: label measure comes from the view context
+- [x] 3.1 Red→Green: label measure comes from the view context
       (`ViewContext.measure`); `configureLabelMeasure` deleted; the
       mount passes the measured font metrics; headless/tests keep the
       corpus unit default.
-- [ ] 3.2 Red→Green: scheme lives in the mount closure
+- [x] 3.2 Red→Green: scheme lives in the mount closure
       (`spa/mount-wire.ts:38` drawnScheme); two mounts track schemes
       independently.
-- [ ] 3.3 Move `commits.ts:88` collector into the dispatch pass,
+- [x] 3.3 Move `commits.ts:88` collector into the dispatch pass,
       `ref.ts:191` dollarTable into the ops-app, worker id counter
       into the client factory closure, hover instance counter behind
       defineComponent's id source.
 
 ## 4. App disposal
 
-- [ ] 4.1 Red: `app.dispose()` — a dispatch after dispose changes no
+- [x] 4.1 Red: `app.dispose()` — a dispatch after dispose changes no
       state, publishes no commit, schedules no repaint; a second
       dispose is a no-op; the scheduling seam is dropped (rAF guard
       today).
-- [ ] 4.2 Green: implement minimal dispose on the core App; document
+- [x] 4.2 Green: implement minimal dispose on the core App; document
       the composition point for add-resource-scopes (mount root scope)
       and the strict-profile upgrade path (throw) owned by
       make-effects-transactional.

@@ -10,10 +10,10 @@
 import { expect, it } from "vitest";
 import { deletePath, select, setPath, updatePath, type Path } from "../src/effects/paths.ts";
 import {
-  dollar,
   each,
   forKv,
   forWithLast,
+  makeDollarTable,
   fori,
   literalRef,
   opaqueRef,
@@ -155,8 +155,9 @@ it("p_unsupported: each raises the documented error", () => {
 // p_unbound — derives_from: path.derivation.unbound_dollar_literal
 // generator: dollar name with no base — predicate: the symbol is left alone
 it("p_unbound: the symbol is left alone", () => {
-  expect(dollar("x")).toBe("$x");
-  expect(dollar("num")).toBe("$num");
+  const table = makeDollarTable();
+  expect(table.dollar("x")).toBe("$x");
+  expect(table.dollar("num")).toBe("$num");
 });
 
 // p_strategy — derives_from: path.derivation.strategy_agnostic

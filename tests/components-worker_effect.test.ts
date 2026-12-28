@@ -247,7 +247,7 @@ describe("worker effect — per-id routing", () => {
     if (w === undefined) throw new Error("expected a spawned worker");
     expect(w.posted).toHaveLength(2);
     // the ids are echoed back verbatim (read them off the posted
-    // requests — they are monotonic across the module, not per-test)
+    // requests)
     const req1 = w.posted[0] as { readonly id: number };
     const req2 = w.posted[1] as { readonly id: number };
     // the replies arrive REVERSED: the second request's value first

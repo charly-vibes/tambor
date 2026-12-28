@@ -37,7 +37,7 @@ import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { CONTAINER_SIZE_KEY } from "../src/effects/dispatch.ts";
 import { screenPos, type Positioned } from "./helpers/pin.ts";
-import { configureLabelMeasure } from "../src/views/nodes.ts";
+import { withLabelMeasure } from "../src/label.ts";
 
 const TOOL = resolve("tools/gen_docs_content.py");
 const CORPUS = resolve("openspec/specs");
@@ -48,7 +48,7 @@ const GENERATED = resolve("apps/docs/content/generated");
 // the whole page ≈ 10 lines tall — the pin window would be sub-sample).
 // Every label built during the derivations captures this measure
 // (text_measure_injected); the navigation buttons grow with it too.
-configureLabelMeasure((text) => [text.length * 8, 16]);
+const REAL_ISH = (text: string): [number, number] => [text.length * 8, 16];
 
 const gen = spawnSync("python3", [TOOL, "--corpus", CORPUS, "--out", GENERATED], {
   encoding: "utf8",
@@ -110,7 +110,7 @@ async function deriveSample(width: number, oy: number): Promise<Sample> {
     "::extra": {},
     offset: [0, oy],
   };
-  const view = docsView(state, { [CONTAINER_SIZE_KEY]: [width, 700] });
+  const view = withLabelMeasure(REAL_ISH, () => docsView(state, { [CONTAINER_SIZE_KEY]: [width, 700] }));
   const leaves = screenPos(view);
   const marker = markerLeaf(leaves, embedMarker("counter"));
   const prose = proseLeaf(leaves);

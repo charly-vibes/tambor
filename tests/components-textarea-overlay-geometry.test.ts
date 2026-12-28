@@ -6,10 +6,11 @@
 //   exactly N one-unit-tall rects each covering its line's selected range,
 //   and that overlays stay inside the label box.
 // Rationale: openspec/specs/components-textarea/spec.md is the design
-//   authority; the label measure is process-global, so it is reset in
-//   afterEach. Lines are '\n'-separated (soft wrap is tambor-3i9).
+//   authority; labels capture the measure in scope at construction, so
+//   bodies are built under one. Lines are '\n'-separated (soft wrap is
+//   tambor-3i9).
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { CURSOR_COLOR, SELECTION_HIGHLIGHT, textareaBody } from "../src/components/textarea/textarea.ts";
 import type { Metrics } from "../src/components/textarea/buffer.ts";
@@ -22,7 +23,7 @@ import {
   type TranslateNode,
   type Vec2,
 } from "../src/views/model.ts";
-import { configureLabelMeasure, defaultMeasure } from "../src/views/nodes.ts";
+import { withLabelMeasure } from "../src/label.ts";
 import { harnessState, propsOf, TEXT_PATH } from "./helpers/textarea.ts";
 
 const CHAR_W = 8;
@@ -33,9 +34,6 @@ function pixelMeasure(text: string): Vec2 {
   const lines = text.split("\n");
   return [Math.max(...lines.map((l) => l.length)) * CHAR_W, lines.length * LINE_H];
 }
-
-beforeEach(() => configureLabelMeasure(pixelMeasure));
-afterEach(() => configureLabelMeasure(defaultMeasure));
 
 interface Rect {
   readonly x: number;
@@ -76,8 +74,14 @@ const TEXT = "hello\nworld!!\nab";
 const BOX_W = 7 * CHAR_W;
 const BOX_H = 3 * LINE_H;
 
-function body(extra: Parameters<typeof harnessState>[1], metrics: Metrics = METRICS, text = TEXT) {
-  return textareaBody(propsOf(harnessState(text, extra, TEXT_PATH), { overlayMetrics: metrics }));
+function body(
+  extra: Parameters<typeof harnessState>[1],
+  metrics: Metrics = METRICS,
+  text = TEXT,
+  labelMeasure: (t: string) => Vec2 = pixelMeasure,
+) {
+  const props = propsOf(harnessState(text, extra, TEXT_PATH), { overlayMetrics: metrics });
+  return withLabelMeasure(labelMeasure, () => textareaBody(props));
 }
 
 describe("cursor", () => {
@@ -96,8 +100,8 @@ describe("cursor", () => {
 
   it("uses the supplied measure, not the character count", () => {
     const wide: Metrics = { measure: (t) => t.length * 10, lineHeight: 20 };
-    configureLabelMeasure((t) => [pixelMeasure(t)[0] * 2, pixelMeasure(t)[1] * 2]);
-    expect(rectsOf(body({ cursor: 9 }, wide), CURSOR_COLOR)).toEqual([{ x: 30, y: 20, w: 1, h: 1 }]);
+    const doubled = (t: string): Vec2 => [pixelMeasure(t)[0] * 2, pixelMeasure(t)[1] * 2];
+    expect(rectsOf(body({ cursor: 9 }, wide, TEXT, doubled), CURSOR_COLOR)).toEqual([{ x: 30, y: 20, w: 1, h: 1 }]);
   });
 
   it("is absent when unfocused", () => {

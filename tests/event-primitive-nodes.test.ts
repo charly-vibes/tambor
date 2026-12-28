@@ -15,10 +15,7 @@ import { mouseDown } from "../src/events/event.ts";
 import { image, scissor } from "../src/views/transforms.ts";
 import { bounds, on, rectangle, type Elem } from "../src/views/model.ts";
 
-// The backend-side primitives sit outside the Elem union.
-const asElem = (node: unknown): Elem => node as Elem;
-
-const hit = () => on("mouse-down", () => [["hit"]], asElem(image(10, 10)));
+const hit = () => on("mouse-down", () => [["hit"]], image(10, 10));
 
 describe("routing over image and scissor nodes", () => {
   it("delivers a mouse-down inside a wrapped image's box only", () => {
@@ -27,7 +24,7 @@ describe("routing over image and scissor nodes", () => {
   });
 
   it.each([3, 70])("routes a group of %i siblings containing a scissor", (count) => {
-    const clip = asElem(scissor(0, 0, 10, 10, rectangle(10, 10)));
+    const clip = scissor(0, 0, 10, 10, rectangle(10, 10));
     const siblings: Elem[] = [hit(), clip];
     while (siblings.length < count) siblings.push(rectangle(1, 1));
 
@@ -35,6 +32,7 @@ describe("routing over image and scissor nodes", () => {
   });
 
   it("still throws on an unlisted node type", () => {
-    expect(() => bounds(asElem({ type: "mystery" }))).toThrow("unreachable node type: mystery");
+    const foreign = { type: "mystery" } as unknown as Elem;
+    expect(() => bounds(foreign)).toThrow("unreachable node type: mystery");
   });
 });

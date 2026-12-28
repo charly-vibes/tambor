@@ -26,6 +26,7 @@ import {
   withColor,
   withStyle,
   withStrokeWidth,
+  keyed,
   type Color,
   type Elem,
   type MeasureFn,
@@ -33,6 +34,8 @@ import {
   type Style,
   type Vec2,
 } from "../src/views/model.ts";
+import { arc, image, rotate, scale, scissor, textCursor, textSelection } from "../src/views/transforms.ts";
+import { onBubble, wrapOn } from "../src/events/bubble.ts";
 
 // Inert handler — handler wrappers carry it as data; dispatch is T2/T3.
 const noopHandler = (): null => null;
@@ -104,23 +107,35 @@ function* walk(elem: Elem): Generator<Elem> {
 // p_frozen — derives_from: view.model.immutable_nodes
 // generator: random nodes — predicate: assigning to a node throws or is ignored
 it("p_frozen: assigning to a node throws or is ignored", () => {
-  const MUTABLE_FIELD: Record<Node["type"], string> = {
-    label: "text",
-    rectangle: "width",
-    "rounded-rectangle": "width",
-    path: "points",
-    spacer: "x",
-    translate: "x",
-    "with-color": "color",
-    "with-style": "style",
-    "with-stroke-width": "strokeWidth",
-    handler: "eventType",
-    button: "text",
-    checkbox: "checked",
+  const box = rectangle(1, 1);
+  /** one node of every tag, with a field to assign to; always run */
+  const SAMPLES: Record<Node["type"], readonly [string, Node]> = {
+    label: ["text", label("a", stubMeasure)],
+    rectangle: ["width", box],
+    "rounded-rectangle": ["width", roundedRectangle(1, 1, 1)],
+    path: ["points", path([0, 0])],
+    spacer: ["x", spacer(1, 1)],
+    translate: ["x", translate(1, 1, box)],
+    "with-color": ["color", withColor([0, 0, 0], box)],
+    "with-style": ["style", withStyle("fill", box)],
+    "with-stroke-width": ["strokeWidth", withStrokeWidth(1, box)],
+    handler: ["eventType", on("mouse-down", noopHandler, box)],
+    button: ["text", button("a")],
+    checkbox: ["checked", checkbox(true)],
+    bubble: ["bubble", onBubble((intents) => intents, box)],
+    wrap: ["eventType", wrapOn([["key-press", () => []]], box)],
+    keyed: ["key", keyed(1, box)],
+    "text-selection": ["width", textSelection(1, 1)],
+    "text-cursor": ["height", textCursor(1)],
+    image: ["width", image(1, 1)],
+    arc: ["radius", arc(1, 1, 1, 0, 1)],
+    rotate: ["theta", rotate(1, box)],
+    scale: ["x", scale(1, 1, box)],
+    scissor: ["width", scissor(0, 0, 1, 1, box)],
   };
   fc.assert(
     fc.property(nodeArb, (node) => {
-      const field = MUTABLE_FIELD[node.type];
+      const [field] = SAMPLES[node.type];
       const target = node as unknown as Record<string, unknown>;
       const before = target[field];
       try {
@@ -146,6 +161,7 @@ it("p_frozen: assigning to a node throws or is ignored", () => {
         expect(collection.length).toBe(lenBefore);
       }
     }),
+    { examples: Object.values(SAMPLES).map(([, node]): [Node] => [node]) },
   );
 });
 

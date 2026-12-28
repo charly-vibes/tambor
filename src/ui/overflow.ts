@@ -22,11 +22,11 @@ export interface OverflowNode {
   readonly right: number;
 }
 
-// Descendants of a node across the view and event layers: the event
-// layer's bubble/wrap nodes carry drawables that views/model
-// children() does not know about (and that bounds() cannot size).
-// Exported for the test corpus's scans (tambor-272), which must reuse
-// this walk rather than re-implement it.
+/**
+ * Descendants of a node: a drawables list (union or foreign host node),
+ * else the model's children. Exported for the test corpus's scans
+ * (tambor-272), which must reuse this walk rather than re-implement it.
+ */
 export function descendantsOf(node: Node): readonly unknown[] {
   const d = (node as { drawables?: readonly unknown[] }).drawables;
   if (Array.isArray(d)) return d;
@@ -34,14 +34,8 @@ export function descendantsOf(node: Node): readonly unknown[] {
   return children(node);
 }
 
-// Event-layer nodes (bubble/wrap) carry drawables but no drawn bounds
-// of their own; their children pass through unchanged. A tree whose
-// bounds cannot be computed through event-layer children contributes
-// no extent of its own — its boundable descendants are recorded as the
-// walk descends.
+/** A foreign node without bounds contributes no extent. */
 function extentOf(node: Node): number | null {
-  const kind = (node as { type: string }).type;
-  if (kind === "bubble" || kind === "wrap") return null;
   try {
     return bounds(node)[0];
   } catch {
@@ -56,27 +50,33 @@ function offsetOf(node: Node): Vec2 {
   return [t.x, t.y];
 }
 
-// Every node whose absolute right edge extends past width, excluding
-// subtrees under an exempted node (the horizontal scroll regions).
+/**
+ * Every node whose absolute right edge extends past width, excluding
+ * subtrees under an exempted node (the horizontal scroll regions). An
+ * ancestor of an exempted region is not judged by its own extent, which
+ * would include the scrolled content; its other descendants still are.
+ */
 export function overflowNodes(
   root: unknown,
   width: number,
   exempt?: (node: unknown) => boolean,
 ): readonly OverflowNode[] {
   const out: OverflowNode[] = [];
-  const walk = (elem: unknown, ox: number, oy: number): void => {
-    if (elem == null) return;
-    if (Array.isArray(elem)) {
-      for (const child of elem) walk(child, ox, oy);
-      return;
-    }
-    if (exempt !== undefined && exempt(elem)) return;
+  /** Records offenders under `elem`; true when it holds an exempted region. */
+  const walk = (elem: unknown, ox: number, oy: number): boolean => {
+    if (elem == null) return false;
+    if (Array.isArray(elem)) return walkAll(elem, ox, oy);
+    if (exempt !== undefined && exempt(elem)) return true;
     const node = elem as Node;
-    const w = extentOf(node);
-    if (w !== null && ox + w > width) out.push({ node, right: ox + w });
+    const at = out.length;
     const [dx, dy] = offsetOf(node);
-    for (const child of descendantsOf(node)) walk(child, ox + dx, oy + dy);
+    const scrolls = walkAll(descendantsOf(node), ox + dx, oy + dy);
+    const w = scrolls ? null : extentOf(node);
+    if (w !== null && ox + w > width) out.splice(at, 0, { node, right: ox + w });
+    return scrolls;
   };
+  const walkAll = (elems: readonly unknown[], ox: number, oy: number): boolean =>
+    elems.reduce<boolean>((found, child) => walk(child, ox, oy) || found, false);
   walk(root, 0, 0);
   return out;
 }

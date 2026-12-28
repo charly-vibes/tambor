@@ -17,7 +17,7 @@
 //   (backends_swappable). Input normalisation is the shared
 //   normalizeDOMEvent (input_forwarded). No behavior beyond the corpus.
 
-import { bounds, isElem, type Vec2 } from "../views/model.ts";
+import { bounds, isElem, type Node, type Vec2 } from "../views/model.ts";
 import type { TamborEvent } from "../events/event.ts";
 import {
   type BackendContract,
@@ -375,9 +375,12 @@ const BUILDERS: Readonly<Record<string, DomPainter>> = {
   "with-style": buildWithStyle,
   "with-stroke-width": buildWrapperWithStrokeWidth,
   handler: buildChildrenOf,
+  bubble: buildChildrenOf,
+  wrap: buildChildrenOf,
   "text-selection": buildTextSelection,
   "text-cursor": buildTextCursor,
   image: buildImage,
   arc: buildArc,
   path: buildPath,
-};
+  // keyed is unwrapped before the lookup, so it has no builder
+} satisfies Record<Exclude<Node["type"], "keyed">, DomPainter>;

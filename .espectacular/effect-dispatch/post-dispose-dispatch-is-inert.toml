@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "state, commit sequence and frame counters are unchanged"
+falsifiability_class = "safety"
+id = "post-dispose-dispatch-is-inert"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=a.dispatch.after.dispose"

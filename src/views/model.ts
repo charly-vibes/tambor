@@ -1,8 +1,7 @@
 // Purpose: tambor's immutable view-node model (view.model spec).
-// Responsibilities: the discriminated union of drawable nodes — label,
-//   rectangle, rounded-rectangle, path, spacer, translate, style
-//   wrappers — plus the pure queries the corpus names: origin, bounds,
-//   width, height, children, makeNode.
+// Responsibilities: the barrel of the closed node union (nodes.ts) and
+//   the pure queries the corpus names: origin, bounds, width, height,
+//   children, makeNode.
 // Rationale: openspec/specs/view-model/spec.md is the design authority; nodes are
 //   frozen after construction (immutable_nodes), bounds are pure
 //   functions (bounds_total, container_bounds_max), label size comes
@@ -25,8 +24,6 @@ export {
   withStyle,
   withStrokeWidth,
   keyed,
-  defaultMeasure,
-  currentLabelMeasure,
   type Vec2,
   type Color,
   type MeasureFn,
@@ -46,9 +43,17 @@ export {
   type ButtonNode,
   type HandlerNode,
   type CheckboxNode,
+  type Intent,
+  type IntentList,
+  type BubbleFn,
+  type BubbleNode,
+  type WrapHandler,
+  type WrapNode,
   type Node,
   type Elem,
 } from "./nodes.ts";
+
+export { defaultMeasure, currentLabelMeasure } from "../label.ts";
 
 export {
   origin,

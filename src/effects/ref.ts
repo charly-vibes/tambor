@@ -2,8 +2,8 @@
 //   explicit, macro-free tier for deriving dollar paths from bindings.
 // Responsibilities: Ref<T> values carrying value and path, with
 //   get/getIn/nth/seqNth/filter/take/drop/or/assoc/selectOne/raw/rest/
-//   restMap/each navigation; when-let and if-let guards; the dollar
-//   name registry (bound names resolve, unbound ones stay plain
+//   restMap/each navigation; when-let and if-let guards; per-owner
+//   dollar name tables (bound names resolve, unbound ones stay plain
 //   symbols); literal and opaque constant refs; the explicit
 //   each(xs, $xs, fn) API; and the removed loop forms that throw.
 // Rationale: openspec/specs/path-derivation/spec.md is the design authority. The
@@ -185,18 +185,21 @@ export function ifLet<T>(
   return thenFn(ref);
 }
 
-// the dollar name registry: every name bound by destructuring has a
-// dollar path; a dollar name with no bound base name is left as a plain
-// symbol and is never replaced.
-const dollarTable = new Map<string, Ref>();
-
-export function bindDollar(name: string, ref: Ref): void {
-  dollarTable.set(name, ref);
+/** A dollar-name registry: every name bound by destructuring has a
+ * dollar path; a dollar name with no bound base name is left as a plain
+ * symbol and is never replaced. */
+export interface DollarTable {
+  bindDollar(name: string, ref: Ref): void;
+  dollar(name: string): Ref | string;
 }
 
-export function dollar(name: string): Ref | string {
-  const ref = dollarTable.get(name);
-  return ref ?? `$${name}`;
+/** A fresh table, one per owner (an ops app): names never cross apps. */
+export function makeDollarTable(): DollarTable {
+  const table = new Map<string, Ref>();
+  return {
+    bindDollar: (name, ref) => void table.set(name, ref),
+    dollar: (name) => table.get(name) ?? `$${name}`,
+  };
 }
 
 // The explicit, macro-free tier: path concatenation, a filter

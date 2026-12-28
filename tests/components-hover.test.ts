@@ -30,7 +30,7 @@ import {
   type WithColorNode,
   type WithStyleNode,
 } from "../src/views/model.ts";
-import type { EventElem, IntentList } from "../src/events/bubble.ts";
+import type { IntentList } from "../src/events/bubble.ts";
 import { dispatch, hasMouseMoveGlobal } from "../src/events/dispatch.ts";
 import { keyPress, mouseDown, mouseMove, mouseMoveGlobal, mouseUp } from "../src/events/event.ts";
 import { makeApp } from "../src/effects/dispatch.ts";
@@ -77,13 +77,13 @@ function hoverWired(
   return { app, $hover };
 }
 
-function viewOf(app: HeadlessApp): EventElem {
-  return app.render() as EventElem;
+function viewOf(app: HeadlessApp): Elem {
+  return app.render() as Elem;
 }
 
 // Depth-first scan for nodes of one type (the corpus reads the drawn
 // tree to assert visuals, e.g. p_button_visual).
-function findAll(elem: EventElem | Elem, type: string): readonly Node[] {
+function findAll(elem: Elem, type: string): readonly Node[] {
   if (elem == null) return [];
   if (isGroup(elem as Elem)) {
     return (elem as readonly Elem[]).flatMap((child) => findAll(child, type));
@@ -100,7 +100,7 @@ function findAllNode(elem: Node, type: string): readonly Node[] {
 // The group whose direct children include a node of the given type —
 // the wrapper's body group, so siblings and their draw order are
 // observable (button_hover_visual: the fill sits behind the border).
-function groupWithDirectChild(elem: EventElem | Elem, type: string): readonly Elem[] | undefined {
+function groupWithDirectChild(elem: Elem, type: string): readonly Elem[] | undefined {
   if (elem == null) return undefined;
   if (isGroup(elem as Elem)) return searchGroup(elem as readonly Elem[], type);
   return searchNodeChildren(elem as Node, type);
@@ -233,7 +233,7 @@ it("p_button: pointer down inside returns the on-click result and up returns not
   const onClick = () =>
     [["add-todo"], ["set", [["keypath", "next-todo-text"]], ""]] as IntentList;
   const btn = button("Add Todo", onClick);
-  const view = render(btn) as EventElem;
+  const view = render(btn) as Elem;
   // the basic button is an on-hover wrapper around a ui button with
   // text, on-click and the hover flag
   const nodes = findAll(view, "button");
@@ -292,7 +292,7 @@ it("p_checkbox: the effect is toggle with the checked path and applying it flips
   for (const checked of [false, true]) {
     const state = { todo: { complete: checked } };
     const $checked: Path = [["keypath", "todo"], ["keypath", "complete"]];
-    const view = render(checkbox({ checked, $checked })) as EventElem;
+    const view = render(checkbox({ checked, $checked })) as Elem;
     // a pointer down on a checkbox returns exactly the toggle effect
     // carrying its checked path
     const intents = dispatch(view, mouseDown([6, 6]));
@@ -340,7 +340,7 @@ it("p_touch_hover: hover? is never set", () => {
 // predicate: events return nothing
 it("p_checkbox_view: events return nothing", () => {
   for (const checked of [false, true]) {
-    const view = uiCheckbox(checked) as EventElem;
+    const view = uiCheckbox(checked) as Elem;
     expect(dispatch(view, mouseDown([6, 6]))).toEqual([]);
     expect(dispatch(view, mouseMove([6, 6]))).toEqual([]);
     expect(dispatch(view, mouseMoveGlobal([6, 6]))).toEqual([]);

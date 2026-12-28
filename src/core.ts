@@ -45,7 +45,6 @@ export {
   wrapOn,
   type BubbleFn,
   type BubbleNode,
-  type EventElem,
   type Intent,
   type IntentList,
   type WrapHandler,

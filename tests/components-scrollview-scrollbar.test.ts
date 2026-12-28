@@ -18,11 +18,10 @@ import fc from "fast-check";
 
 import { barScrollf, thumbRange } from "../src/components/scrollview/scrollbar.ts";
 import { clampScalar, div0, scrollMax } from "../src/components/scrollview/geometry.ts";
-import { rectangle, type HandlerNode, type RoundedRectangle, type TranslateNode, type Vec2 } from "../src/views/model.ts";
+import { rectangle, type Elem, type HandlerNode, type RoundedRectangle, type TranslateNode, type Vec2 } from "../src/views/model.ts";
 import { dispatch } from "../src/events/dispatch.ts";
 import { mouseDown } from "../src/events/event.ts";
 import { setPath, type Path } from "../src/effects/paths.ts";
-import type { EventElem } from "../src/events/bubble.ts";
 import { OFFSET_PATH, isNode, svCall, svView, walk } from "./helpers/scrollview.ts";
 
 // The scrollbars of a view: a mouse-down handler node behind a
@@ -37,14 +36,14 @@ interface FoundBar {
 
 // The mouse-down handler behind a translate, when that is one.
 function handlerIn(t: TranslateNode): HandlerNode | undefined {
-  const inner = t.drawable as EventElem;
+  const inner = t.drawable as Elem;
   if (!isNode(inner) || inner.type !== "handler") return undefined;
   return inner as HandlerNode;
 }
 
 // The track rectangle behind a mouse-down handler, when that is one.
 function trackOf(handler: HandlerNode): { width: number; height: number } | undefined {
-  const track = handler.drawables[0] as EventElem;
+  const track = handler.drawables[0] as Elem;
   if (!isNode(track) || track.type !== "rectangle") return undefined;
   return track as { width: number; height: number };
 }
@@ -62,7 +61,7 @@ function barOf(t: TranslateNode): FoundBar | undefined {
   return { axis: axisOf(rect), x: t.x, y: t.y, handler };
 }
 
-function barsOf(view: EventElem): readonly FoundBar[] {
+function barsOf(view: Elem): readonly FoundBar[] {
   return walk(view)
     .filter((n): n is TranslateNode => n != null && "drawable" in n)
     .map(barOf)

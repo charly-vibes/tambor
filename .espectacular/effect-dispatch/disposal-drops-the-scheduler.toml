@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "no further repaint callback runs for that app"
+falsifiability_class = "safety"
+id = "disposal-drops-the-scheduler"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=disposal.drops.the.mount"

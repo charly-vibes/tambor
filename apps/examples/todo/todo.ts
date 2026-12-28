@@ -170,9 +170,6 @@ export function todoApp(state: TodoState, context: { focus?: unknown } = {}): El
   const toggleRow = toggle(FILTER_OPTIONS, state["selected-filter"] ?? "all", FILTER_PATH);
   const list: Elem = todoList(todoRows(state));
   const body: Elem = verticalLayout([top, spacer(0, 10), toggleRow, spacer(0, 10), list]) ?? top;
-  // the wrap-on root is an event-layer node: dispatch walks it, while
-  // the laid-out body beneath stays plain view nodes — never sized by
-  // views/model bounds
   return wrapOn(
     [
       [
@@ -196,7 +193,7 @@ export function todoApp(state: TodoState, context: { focus?: unknown } = {}): El
       ],
     ],
     body,
-  ) as unknown as Elem;
+  );
 }
 // The todo-list: a vertical layout with a spacer of height 5
 // interposed between rows, so row offsets differ by row height plus 5

@@ -40,7 +40,6 @@ import {
 } from "../../views/model.ts";
 import {
   wrapOn,
-  type EventElem,
   type IntentList,
   type WrapHandler,
 } from "../../events/bubble.ts";
@@ -196,7 +195,7 @@ function clipGate(viewport: Vec2): WrapHandler {
 // The scrollview's view: the body translated by the negated offset
 // under the clip gates, plus the conditional scrollbars. The stored
 // offset is used as-is (stale_offset_snaps: no clamp at render).
-export function scrollviewView(props: Props): readonly EventElem[] {
+export function scrollviewView(props: Props): readonly Elem[] {
   const offset = (props["offset"] as Vec2 | undefined) ?? [0, 0];
   const viewport = props["scroll-bounds"] as Vec2;
   const body = props["body"] as Elem;
@@ -215,7 +214,7 @@ export function scrollviewView(props: Props): readonly EventElem[] {
     ),
     translate(-offset[0], -offset[1], body),
   );
-  const bars: EventElem[] = [];
+  const bars: Elem[] = [];
   if (total[1] > viewport[1]) {
     bars.push(verticalScrollbar({ offset, total, viewport, $offset }));
   }

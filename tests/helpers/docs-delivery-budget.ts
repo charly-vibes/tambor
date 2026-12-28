@@ -99,13 +99,15 @@ import { staticClosure, type MetaOutputs } from "./metafile.ts";
 // match CI's zlib); re-recorded 2026-12-27 to 40195 B for the
 // investigation wave (DOM parity painters for transforms, image and
 // checkbox with their PNG encoder, the sibling-container redraw fix,
-// global pointer moves, the checked select-row looks). Re-record
+// global pointer moves, the checked select-row looks); again to
+// 40835 B for the closed node union, context-owned measure and app
+// disposal. Re-record
 // ritual: when the docs entry or content ships a bigger
 // measured shell — run the build, read the measured gzip the test
 // reports, update THIS ONE constant, and run tools/stamp-docs.sh if
 // the demo-dist total changed too (it stamps README/EVALUATION from
 // the same metafile).
-export const DOCS_SHELL_GZIP_CEILING_BYTES = 40195;
+export const DOCS_SHELL_GZIP_CEILING_BYTES = 40835;
 
 // The measured shell gzip for a docs entry output: the gzip of every
 // file in its static-import closure (shared chunks ride the initial

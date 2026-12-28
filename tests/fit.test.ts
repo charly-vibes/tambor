@@ -1,9 +1,9 @@
 // Purpose: the view layer's one wrap rule (views/fit.ts) pinned against
 //   a real-ish label measure.
-// Responsibilities: inject the 8 px/char, 16 px-line measure that makes
-//   wrapping actually trigger (the headless unit default of 1 px/char
-//   never overflows the 300 px stage), restore the default measure after
-//   each test, then assert the fitted-label contract: concatenating the
+// Responsibilities: derive under the 8 px/char, 16 px-line measure that
+//   makes wrapping actually trigger (the headless unit default of 1
+//   px/char never overflows the 300 px stage), then assert the
+//   fitted-label contract: concatenating the
 //   returned lines reproduces the input words (the joining space rides
 //   every non-final line), a non-final line plus its reserved space stays
 //   inside maxWidth at several widths, an over-wide word rides alone,
@@ -18,14 +18,9 @@
 //   fires, so this test injects one instead of trusting the headless
 //   default (text_measure_injected: labels capture the active measure).
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import {
-  configureLabelMeasure,
-  currentLabelMeasure,
-  defaultMeasure,
-  type Label,
-  type MeasureFn,
-} from "../src/views/nodes.ts";
+import { describe, expect, it } from "vitest";
+import { withLabelMeasure } from "../src/label.ts";
+import type { Label, MeasureFn } from "../src/views/nodes.ts";
 import { fittedLabels, packRows, wrapText } from "../src/views/fit.ts";
 
 // Real-ish metrics: 'alpha beta gamma delta' is 22 glyphs = 176 px, so an
@@ -33,19 +28,12 @@ import { fittedLabels, packRows, wrapText } from "../src/views/fit.ts";
 const RICH: MeasureFn = (text) => [text.length * 8, 16];
 const SPACE = RICH(" ")[0];
 
-beforeEach(() => {
-  configureLabelMeasure(RICH);
-});
-
-// The override rides process-wide module state (tambor-0rp) — restore the
-// headless default so no other file sees the injected measure.
-afterEach(() => {
-  configureLabelMeasure(defaultMeasure);
-});
+const wrapRich = (text: string, maxWidth: number): string[] =>
+  withLabelMeasure(RICH, () => wrapText(text, maxWidth));
 
 describe("wrapText: the joining space is part of the rule", () => {
   it("concatenating the lines reproduces the input words", () => {
-    const lines = wrapText("alpha beta gamma delta", 80);
+    const lines = wrapRich("alpha beta gamma delta", 80);
     expect(lines.length).toBeGreaterThan(1);
     // every line but the last carries its separator, which is why join('')
     // reconstructs the input and join(' ') would double the spaces
@@ -54,33 +42,32 @@ describe("wrapText: the joining space is part of the rule", () => {
   });
 
   it("keeps every non-final line inside maxWidth", () => {
-    const measure = currentLabelMeasure();
     const text = "one two three four five six seven eight";
     // every width exceeds the longest word (40 px) plus its separator, so
     // the string is genuinely breakable rather than riding alone
     for (const maxWidth of [48, 80, 120, 160]) {
-      const lines = wrapText(text, maxWidth);
+      const lines = wrapRich(text, maxWidth);
       expect(lines.join("")).toBe(text);
       for (const line of lines.slice(0, -1)) {
         // the returned line already carries its reserved separator; the
         // wrap's own test is content plus one space, so both readings fit
-        expect(measure(line)[0]).toBeLessThanOrEqual(maxWidth);
-        expect(measure(line.trimEnd())[0] + SPACE).toBeLessThanOrEqual(maxWidth);
+        expect(RICH(line)[0]).toBeLessThanOrEqual(maxWidth);
+        expect(RICH(line.trimEnd())[0] + SPACE).toBeLessThanOrEqual(maxWidth);
       }
     }
   });
 
   it("returns an over-wide word alone", () => {
     // a line cannot shrink below its longest word
-    expect(wrapText("supercalifragilistic", 80)).toEqual(["supercalifragilistic"]);
+    expect(wrapRich("supercalifragilistic", 80)).toEqual(["supercalifragilistic"]);
   });
 });
 
 describe("fittedLabels: one label per wrapped line", () => {
   it("carries each line's text into a label node", () => {
     const text = "alpha beta gamma delta";
-    const lines = wrapText(text, 80);
-    const labels = fittedLabels(text, 80).map((elem) => elem as Label);
+    const lines = wrapRich(text, 80);
+    const labels = withLabelMeasure(RICH, () => fittedLabels(text, 80)) as Label[];
     expect(labels.map((node) => node.type)).toEqual(lines.map(() => "label"));
     expect(labels.map((node) => node.text)).toEqual(lines);
     expect(labels.map((node) => node.text).join("")).toBe(text);

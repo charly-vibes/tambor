@@ -80,8 +80,9 @@ import {
 // encoder, global pointer moves, the redraw fix and the looks row (+2368 B,
 // measured under node 24); again to 165504 B for the per-app effect
 // registry and identity-keyed render cache, embedded spec text included
-// (+202 B).
-const BASELINE_GZIP_BYTES = 165_504;
+// (+202 B); again to 166536 B for the closed node union, context-owned
+// settings and app disposal (+1032 B).
+const BASELINE_GZIP_BYTES = 166_536;
 
 let heavyRelease: HeavyRelease | undefined;
 

@@ -5,8 +5,8 @@
 //   DispatchCommit (previousState, state, ChangeSet, sequence starting
 //   at 1, strictly increasing); own per-dispatch change collection —
 //   builtin path edits record their paths, custom effects flip the
-//   ChangeSet to unknown — scoped so nested (synchronous) dispatches
-//   each publish against their own collector; publish one frozen commit
+//   ChangeSet to unknown — into the collector of the dispatch pass that
+//   applies them; publish one frozen commit
 //   per top-level dispatch and deliver it to subscribers in
 //   registration order, isolating a throwing listener — later listeners
 //   still receive the commit and the first error is re-thrown after the
@@ -76,30 +76,26 @@ export interface ChangeCollector {
 
 // keypath steps unwrap to their bare keys so a one-keypath path reads
 // as ["n"]; non-keypath navigators pass through untouched.
-export function plainPath(path: Path): Path {
+function plainPath(path: Path): Path {
   return path.map((step) =>
     Array.isArray(step) && step[0] === "keypath" ? (step[1] as Step) : step,
   );
 }
 
-// Change collection is per top-level dispatch; the active dispatch sets
-// it and restores the outer value in its finally, so nested (synchronous)
-// dispatches each publish against their own collector.
-let currentCollector: ChangeCollector | null = null;
-
-/** the collector of the dispatch currently applying, if any */
-export function activeCollector(): ChangeCollector | null {
-  return currentCollector;
-}
-
-/** runs fn with collector active, restoring the outer collector afterwards */
-export function scopedCollector<T>(collector: ChangeCollector, fn: () => T): T {
-  const outerCollector = currentCollector;
-  currentCollector = collector;
-  try {
-    return fn();
-  } finally {
-    currentCollector = outerCollector;
+/** Records what one applied effect touched: builtin path edits report the
+ * path as dispatched, keypath steps unwrapped; a custom handler effect has
+ * no path annotations, so the ChangeSet degrades to unknown (conservative
+ * full re-derive). */
+export function annotateChange(
+  collector: ChangeCollector | null,
+  type: unknown,
+  args: readonly unknown[],
+): void {
+  if (collector === null) return;
+  if (type === "set" || type === "update" || type === "delete") {
+    collector.paths.push(plainPath(args[0] as Path));
+  } else {
+    collector.unknownReason ??= "custom handler";
   }
 }
 

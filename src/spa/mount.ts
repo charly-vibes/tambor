@@ -39,6 +39,10 @@
 //   globalThis.__tambor handle AFTER the initial draw, naming the demo
 //   and returning the live app state, the raw app view and the draw
 //   count; unmount clears it so it never names an unmounted demo.
+//   Settings are per mount: the real font metrics it measures are bound
+//   to its app's derivations and dispatches (bindApp), the drawn scheme
+//   is answered by the handle, and disposing the app drops the mount's
+//   scheduled draws.
 //   Runtime-invalidation §4.0: the counters?: mount option opts the
 //   phase-timers derive/rebuild/draw counters in for the mount's
 //   lifetime (never stealing an external meter's seam); the debug
@@ -71,12 +75,13 @@ import { wireSurfaceInput } from "./surface-input.ts";
 import { wireExtentSizing } from "./extent.ts";
 import { domMeasure } from "./font.ts";
 import { ambientScheme } from "../render/ambient-theme.ts";
+import { withLabelMeasure, type LabelMeasure } from "../label.ts";
+import type { Scheme } from "../ui/theme.ts";
 // The wire machinery (coalescer, view cache, lane draws, event wire,
 // input surface) and the debug/counters seams live in sibling modules
 // (mechanical splits); this file re-exports the public surface.
 import {
   attachInputSurface,
-  drawnSchemeIs,
   frameCoalescer,
   wireSurface,
   type Coalescer,
@@ -103,6 +108,8 @@ export interface SpaHandle {
    * so this is a no-op there.
    */
   flush(): void;
+  /** True when the last derived tree resolved with this scheme. */
+  drawnSchemeIs(scheme: Scheme): boolean;
   unmount(): void;
 }
 
@@ -126,7 +133,7 @@ export interface MountOptions {
   readonly counters?: boolean;
 }
 
-export { drawnSchemeIs, type DebugSnapshot };
+export { type DebugSnapshot };
 
 // The label measure/font seam lives in ./font.ts (tambor-v3s): re-exported
 // from here because the browser entries and the demo backend import it
@@ -136,12 +143,51 @@ export { domMeasure, whenHostFontsReady } from "./font.ts";
 // The demo backend: the real-DOM factory plus real font metrics
 // (tambor-0rp) — measure with the host's computed face; jsdom falls
 // back to the unit measure.
-function demoBackend(doc: HostDoc): DomBackend {
+function demoBackend(doc: HostDoc, measure: LabelMeasure): DomBackend {
   return new DomBackend({
     createElement: realDomFactory(doc),
     containerSize: VIEWPORT,
-    measure: domMeasure(doc),
+    measure,
   });
+}
+
+// The mount's settings on its app: every derivation and dispatch a host
+// runs on it — the boot-scheme redraw and the repaint included — builds
+// labels with the mount's measure, and disposing the app also drops the
+// mount's scheduled draws. Returns the unbind.
+function bindApp(app: App, measure: LabelMeasure, drop: () => void): () => void {
+  const { view, dispatch, dispose } = app;
+  app.view = (context) =>
+    withLabelMeasure(measure, () => view.call(app, { measure, ...context }));
+  app.dispatch = (batch, ...rest: unknown[]) =>
+    withLabelMeasure(measure, () => dispatch(batch, ...rest));
+  if (dispose !== undefined) {
+    app.dispose = () => {
+      dispose.call(app);
+      drop();
+    };
+  }
+  return () => {
+    drop();
+    app.view = view;
+    app.dispatch = dispatch;
+    if (dispose !== undefined) app.dispose = dispose;
+  };
+}
+
+// The mount's backend and wire under its own label measure: real font
+// metrics (tambor-0rp), one measure for layout and painting. The bound
+// app's dispose, and unbind, kill the coalescer and the wire: no frame
+// re-derives or draws into a disposed app or a detached tree.
+function mountWire(doc: HostDoc, app: App, coalescer: Coalescer | undefined) {
+  const measure = domMeasure(doc);
+  const backend = demoBackend(doc, measure);
+  const wire = wireSurface(backend, app, coalescer?.paint, measure);
+  const drop = (): void => {
+    coalescer?.drop();
+    wire.drop();
+  };
+  return { backend, wire, unbind: bindApp(app, measure, drop) };
 }
 
 // The coalescing mode (add-frame-coalescing D2/D3): "immediate" and
@@ -182,14 +228,11 @@ function mountSurface(
   return surface;
 }
 
-// Unmount seam: remove the host element, clear
-// the debug seam, release the counters this mount enabled (never an
-// external meter's seam), and kill the coalescer — post-unmount frames
-// must not re-derive + draw into the detached tree.
+// Unmount seam: remove the host element, clear the debug seam and release
+// the counters this mount enabled (never an external meter's seam).
 function mountUnmount(
   container: HostElement,
   root: RealDomElement,
-  coalescer: Coalescer | undefined,
   clearDebug: (() => void) | undefined,
   releaseCounters: () => void,
 ): void {
@@ -197,7 +240,6 @@ function mountUnmount(
   container.removeChild(root.host);
   clearDebug?.();
   releaseCounters();
-  coalescer?.drop();
 }
 
 export function mountDemo(
@@ -216,8 +258,7 @@ export function mountDemo(
   const coalescer = mountCoalescer(mode);
   const app = create();
   const releaseCounters = mountCounters(opts);
-  const backend = demoBackend(doc);
-  const wire = wireSurface(backend, app, coalescer?.paint);
+  const { backend, wire, unbind } = mountWire(doc, app, coalescer);
 
   const root = backend.root as RealDomElement;
   const surface = mountSurface(backend, container, wire.route, wire.viewFor);
@@ -237,9 +278,11 @@ export function mountDemo(
     // default ever has one pending, so this is a no-op in "immediate"
     // mode and the no-rAF fallback.
     flush: () => coalescer?.flush(),
+    drawnSchemeIs: wire.drawnSchemeIs,
     unmount: () => {
       removeFocus?.();
-      mountUnmount(container, root, coalescer, clearDebug, releaseCounters);
+      unbind();
+      mountUnmount(container, root, clearDebug, releaseCounters);
     },
   };
 }

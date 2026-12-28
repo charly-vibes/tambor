@@ -116,7 +116,7 @@ const SURFACE: Surface = {
     "withStyle",
     "wrapOn",
   ],
-  "./spa": ["domMeasure", "drawnSchemeIs", "mountDemo", "whenHostFontsReady"],
+  "./spa": ["domMeasure", "mountDemo", "whenHostFontsReady"],
   "./dom": [
     "DomBackend",
     "RealDomElement",

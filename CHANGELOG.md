@@ -14,14 +14,26 @@ breaking renames would call a minor bump too (0.x semver convention).
   `selectEffects`, `numericEffects`, `workerEffectEffects(client)`.
 - `request-focus` is installed by the SPA mount into the mounted app, so
   two mounts on one page each focus their own surface.
+- `drawnSchemeIs` is gone from `./spa`: ask the mount handle,
+  `handle.drawnSchemeIs(scheme)`.
 
 ### Added
 
+- Every node is one `Elem` union: the backend primitives (`arc`, `rotate`,
+  `scale`, `scissor`, text selection and cursor, image) and the `onBubble`
+  and `wrapOn` nodes have bounds, children and `makeNode`. The `EventElem`,
+  `LabelNode` and `VStackNode` types are gone; use `Elem`, `Label` and
+  `TranslateNode`. `vstack` now stacks, measures and draws its children.
 - The DOM backend draws box corner radius and stroke width, `rotate`,
   `scale`, `scissor`, image pixels and the checkbox, as the canvas
   backend does.
 - Both backends deliver `mouse-move-global`, and pointer events carry
   `pointerType`.
+- `app.dispose()` closes an app's dispatch loop: later dispatches are
+  reported and ignored, and scheduled repaints and draws are dropped.
+- The label measure is per mount: `mountDemo` measures the host font for
+  its own app and views read it as `context.measure`; `app.view(context)`
+  accepts extra context entries.
 
 ### Changed
 

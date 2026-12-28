@@ -12,8 +12,8 @@
 import { expect, it } from "vitest";
 import fc from "fast-check";
 
-import type { Vec2 } from "../src/views/model.ts";
-import type { EventElem, IntentList } from "../src/events/bubble.ts";
+import type { Elem, Vec2 } from "../src/views/model.ts";
+import type { IntentList } from "../src/events/bubble.ts";
 import { dispatch } from "../src/events/dispatch.ts";
 import { setPath, type Path } from "../src/effects/paths.ts";
 import {
@@ -55,7 +55,7 @@ it("p_keyboard_bridge: insert, backspace and enter effects are emitted", () => {
     font: null,
     indexForPosition: () => 0,
   });
-  const view = () => textarea(props()) as EventElem;
+  const view = () => textarea(props()) as Elem;
 
   // Focusing a textarea focuses the hidden input so the OS keyboard opens.
   const bridge = makeKeyboardBridge();

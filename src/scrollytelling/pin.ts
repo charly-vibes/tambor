@@ -40,7 +40,7 @@
 
 import { pinnedPanel } from "../components/pinned_panel/index.ts";
 import type { Path } from "../effects/paths.ts";
-import type { EventElem, IntentList } from "../events/bubble.ts";
+import type { IntentList } from "../events/bubble.ts";
 import {
   call,
   defineComponent,
@@ -129,7 +129,7 @@ function pinBody(props: Props): Elem {
   });
   // the body may carry the nested component call: render resolves it
   // before any dispatch walks the tree (recursive_components)
-  const content: EventElem | ComponentCall = p.released ? flow : pinned;
+  const content: Elem | ComponentCall = p.released ? flow : pinned;
   return on("key-press", (key) => pinTabRelease(props, p.active, p.released, key), content as Elem);
 }
 

@@ -24,7 +24,6 @@ import {
   type Node,
   type Vec2,
 } from "../src/views/model.ts";
-import type { EventElem } from "../src/events/bubble.ts";
 import { dispatch } from "../src/events/dispatch.ts";
 import {
   mouseDown,
@@ -69,8 +68,8 @@ function hoverWired(text: string): { app: HeadlessApp; $hover: Path } {
   return { app, $hover };
 }
 
-function viewOf(app: HeadlessApp): EventElem {
-  return app.render() as EventElem;
+function viewOf(app: HeadlessApp): Elem {
+  return app.render() as Elem;
 }
 
 // ---------------------------------------------------------------------------
@@ -82,7 +81,7 @@ function viewOf(app: HeadlessApp): EventElem {
 // predicate: the same effect as a mouse click is returned
 it("p_touch_map: the same effect as a mouse click is returned", () => {
   const NUM_PATH: Path = [["keypath", "num"]];
-  const view = (): EventElem => {
+  const view = (): Elem => {
     const rows = counter(10);
     const btn = rows[0] as ButtonNode;
     return [button(btn.text, () => [["counter-increment", NUM_PATH]]), rows[1]];
@@ -122,7 +121,7 @@ it("p_touch_map: the same effect as a mouse click is returned", () => {
 // predicate: the delete effect fires while drawn bounds stay 10 by 10
 it("p_slop: the delete effect fires while drawn bounds stay 10 by 10", () => {
   const TODO_PATH: Path = [["keypath", "todos"], ["keypath", "0"]];
-  const row = todoItem({ description: "second" }, TODO_PATH) as EventElem;
+  const row = todoItem({ description: "second" }, TODO_PATH) as Elem;
   // The delete X is the row's first interactive target (leftmost
   // mouse-down handler in scan order).
   const targets = touchTargets(row).filter((t) => t.node.type === "handler");
@@ -165,7 +164,7 @@ it("p_slop: the delete effect fires while drawn bounds stay 10 by 10", () => {
 it("p_overlap: a touch between them picks the nearer centre", () => {
   const left = on("mouse-down", () => [["left"]], rectangle(20, 20));
   const right = on("mouse-down", () => [["right"]], rectangle(20, 20));
-  const tree: EventElem = [translate(0, 0, left), translate(30, 0, right)];
+  const tree: Elem = [translate(0, 0, left), translate(30, 0, right)];
   // Both slop regions contain the gap; the nearer centre wins.
   fc.assert(
     fc.property(

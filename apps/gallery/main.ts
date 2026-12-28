@@ -31,8 +31,6 @@
 //   stage plus an unhandled rejection.
 
 import {
-  domMeasure,
-  drawnSchemeIs,
   mountDemo,
   whenHostFontsReady,
   type SpaHandle,
@@ -40,7 +38,6 @@ import {
 import { DEMOS, type DemoDef } from "./gallery.ts";
 import { bootSelection } from "./boot-selection.ts";
 import { wireGalleryInspector, type InspectorHandle } from "./inspector.ts";
-import { configureLabelMeasure } from "../../src/views/nodes.ts";
 import { ambientScheme, resolveAmbientTheme } from "../../src/render/ambient-theme.ts";
 import { colorSchemePref, type MediaQueryFn } from "../../src/ui/theme.ts";
 import type { App } from "../../src/effects/dispatch.ts";
@@ -104,14 +101,10 @@ if (doc !== undefined) {
   // value would outrank that media query for the rest of the session.
   resolveAmbientTheme(hostMatch);
   // The shell's font face must be ready before any view is built
-  // (tambor-v3s): layout offsets come from the measure, and measuring a
-  // fallback face then painting the declared one shifts labels.
+  // (tambor-v3s): layout offsets come from the mount's measure of that
+  // face, and measuring a fallback face then painting the declared one
+  // shifts labels.
   await whenHostFontsReady(d);
-  // Real text metrics BEFORE any view construction (tambor-0rp): layout
-  // offsets are computed at view-build time from label measures, and the
-  // emitted DOM renders glyphs at browser metrics — without this the two
-  // disagree and siblings overlap ('addcomplete' overdraw).
-  configureLabelMeasure(domMeasure(d));
   const container = d.getElementById("app") ?? d.body;
 
   const nav: HostElement = d.createElement("nav");
@@ -147,7 +140,7 @@ if (doc !== undefined) {
     const handle = current;
     if (handle === undefined) return;
     const scheme = colorSchemePref(hostMatch);
-    if (!drawnSchemeIs(scheme)) {
+    if (!handle.drawnSchemeIs(scheme)) {
       resolveAmbientTheme(hostMatch);
       // Observe the flip BEFORE the draw: the observation clears the
       // props-keyed component cache, so the re-derived tree rebuilds

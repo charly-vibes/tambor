@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "the second call changes nothing"
+falsifiability_class = "safety"
+id = "dispose-is-idempotent"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=a.second.dispose.is.a.no-op"

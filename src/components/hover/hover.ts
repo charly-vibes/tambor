@@ -29,6 +29,7 @@ import {
 } from "../../model/component.ts";
 import {
   bounds,
+  button as uiButton,
   checkbox as uiCheckbox,
   on,
   roundedRectangle,
@@ -57,18 +58,16 @@ export interface HoverOptions {
   readonly onMouseOut?: () => IntentList;
 }
 
-// A unique component per wrapper instance: the body differs per call
-// site, and distinct components must never share a render-cache entry
-// (component.model render_cached keys by component name plus props).
-let instances = 0;
-
 // on-hover: the wrapper component. Its declared hover? prop reads the
-// flag from the extra scratch and its path edits it there.
+// flag from the extra scratch and its path edits it there. Each wrapper
+// defines its own component because the body differs per call site: the
+// render cache is keyed by component identity (component.model
+// render_cached), so wrappers never share an entry.
 export function onHover(
   body: (props: Props) => Elem,
   opts: HoverOptions = {},
 ): ComponentCall {
-  const comp = defineComponent(`on-hover#${++instances}`, [{ keys: [HOVER_KEY] }], (props) =>
+  const comp = defineComponent("on-hover", [{ keys: [HOVER_KEY] }], (props) =>
     hoverNodes(props, body, opts.onMouseOut),
   );
   return call(comp, {}, opts.callsite);
@@ -165,13 +164,7 @@ export function button(
 // A ui button carrying the hover flag (ButtonNode.hover of the landed
 // view model), frozen like every constructed node (immutable_nodes).
 function buttonNode(text: string, hover: boolean, onClick?: Handler): ButtonNode {
-  const node: { type: "button"; text: string; onClick?: Handler; hover: boolean } = {
-    type: "button",
-    text,
-    hover,
-  };
-  if (onClick !== undefined) node.onClick = onClick;
-  return Object.freeze(node);
+  return Object.freeze({ ...uiButton(text, onClick), hover });
 }
 
 // The basic checkbox: a pointer down returns exactly the toggle effect

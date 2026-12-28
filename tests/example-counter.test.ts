@@ -22,7 +22,6 @@ import {
 import { counter, counterCounter } from "./fixtures/counter/views.ts";
 import { mouseDown } from "../src/events/event.ts";
 import { dispatch } from "../src/events/dispatch.ts";
-import type { EventElem } from "../src/events/bubble.ts";
 import {
   counter as counterView,
   counterCounter as counterCounterView,
@@ -43,7 +42,7 @@ const NUM_PATH: readonly unknown[] = [["keypath", "num"]];
 // The eventful counter view: the T1 counter layout with the more! button
 // carrying its pointer-down handler, which returns exactly one
 // counter-increment intent carrying the num path (more_emits_increment).
-function eventfulCounter(num: number): EventElem {
+function eventfulCounter(num: number): Elem {
   const rows = counter(num);
   const btn = rows[0] as ButtonNode;
   return [button(btn.text, () => [["counter-increment", NUM_PATH]]), rows[1]];

@@ -19,7 +19,6 @@ import {
   deepFreeze,
   keyed,
   keyedInner,
-  label,
   translate,
   withColor,
   withStyle,
@@ -27,22 +26,22 @@ import {
   on,
   checkbox,
   checkboxDraw,
+  buttonMeasure,
+  type ButtonNode,
+  type BubbleNode,
   type Color,
   type Elem,
   type Handler,
-  type KeyedDraw,
   type MeasureFn,
   type Node,
   type Style,
   type Vec2,
+  type WrapNode,
 } from "./nodes.ts";
-import type { AnyDraw, ScissorNode } from "./transforms.ts";
+import type { ArcNode, ImageNode, RotateNode, ScaleNode, ScissorNode } from "./transforms.ts";
 
-type Handler1 = (n: AnyNode) => Vec2;
-
-// The geometry dispatch domain: corpus nodes plus the keyed wrapper
-// (add-keyed-dom-reconciliation) — every table reads through or over it.
-type AnyNode = Node | KeyedDraw;
+/** Each table `satisfies` the closed union; lookup is by string for foreign nodes. */
+type Handler1 = (n: Node) => Vec2;
 
 const atZero = (): Vec2 => [0, 0];
 
@@ -61,14 +60,21 @@ const ORIGINS: Readonly<Record<string, Handler1>> = {
   "button": atZero,
   "handler": atZero,
   "checkbox": atZero,
+  "bubble": atZero,
+  "wrap": atZero,
   // backend-side primitives (backend.render): scissor's x/y place the
   // clip rect, not its children, so its origin stays [0, 0].
+  "text-selection": atZero,
+  "text-cursor": atZero,
   "image": atZero,
+  "arc": atZero,
+  "rotate": atZero,
+  "scale": atZero,
   "scissor": atZero,
   // keyed wrapper (add-keyed-dom-reconciliation): transparent — the
   // key is metadata, origin reads through to the inner node.
   "keyed": (n) => origin(keyedInner(n) as Elem),
-};
+} satisfies Record<Node["type"], Handler1>;
 
 // The top left corner of an elem's bounds (origin_default: [0, 0]
 // except for Translate and other explicitly offset types).
@@ -94,7 +100,7 @@ function groupBounds(elems: readonly Elem[]): Vec2 {
 }
 
 // Membrane semantics: the max coordinate on each axis.
-function pathBounds(n: AnyNode): Vec2 {
+function pathBounds(n: Node): Vec2 {
   let maxX = 0;
   let maxY = 0;
   for (const [x, y] of (n as { points: readonly Vec2[] }).points) {
@@ -104,7 +110,33 @@ function pathBounds(n: AnyNode): Vec2 {
   return [maxX, maxY];
 }
 
-type SizeFn = (n: AnyNode) => Vec2;
+/** The children of every wrapper that holds a `drawables` list. */
+const drawablesOf = (n: Node): readonly Elem[] => (n as { drawables: readonly Elem[] }).drawables;
+
+const groupSize = (n: Node): Vec2 => groupBounds(drawablesOf(n));
+
+const sizeFields = (n: Node): Vec2 => [(n as ImageNode).width, (n as ImageNode).height];
+
+/**
+ * The far corner of the children's box rotated by theta (radians) about
+ * the origin, floored at 0 on each axis (bounds_total).
+ */
+function rotatedSize(n: Node): Vec2 {
+  const [w, h] = groupSize(n);
+  const cos = Math.cos((n as RotateNode).theta);
+  const sin = Math.sin((n as RotateNode).theta);
+  return [
+    Math.max(0, w * cos) + Math.max(0, -h * sin),
+    Math.max(0, w * sin) + Math.max(0, h * cos),
+  ];
+}
+
+/** The scaled far corner of the children's box, floored at 0. */
+function scaledSize(n: Node): Vec2 {
+  const [w, h] = groupSize(n);
+  const { x, y } = n as ScaleNode;
+  return [Math.max(0, w * x), Math.max(0, h * y)];
+}
 
 // The corpus button_bounds — label bounds plus 12 on each axis, floored
 // at 44 per axis (ui.mobile.mobile_first touch floor applied to what
@@ -117,16 +149,26 @@ export function buttonBounds(labelBounds: Vec2): Vec2 {
 }
 
 // The [width, height] of an elem's bounds with respect to its origin.
-const SIZES: Readonly<Record<string, SizeFn>> = {
+const SIZES: Readonly<Record<string, Handler1>> = {
   "label": (n) => (n as { measure: MeasureFn }).measure((n as { text: string }).text),
-  "rectangle": (n) => [(n as { width: number }).width, (n as { height: number }).height],
-  "rounded-rectangle": (n) => [(n as { width: number }).width, (n as { height: number }).height],
+  "rectangle": sizeFields,
+  "rounded-rectangle": sizeFields,
   "path": pathBounds,
   "spacer": (n) => [(n as { x: number }).x, (n as { y: number }).y],
-  "image": (n) => [(n as { width: number }).width, (n as { height: number }).height],
+  "text-selection": sizeFields,
+  // the caret is a one-unit-wide vertical bar
+  "text-cursor": (n) => [1, (n as { height: number }).height],
+  "image": sizeFields,
+  // the far corner of the circle's box
+  "arc": (n) => {
+    const { cx, cy, radius } = n as ArcNode;
+    return [Math.max(0, cx + radius), Math.max(0, cy + radius)];
+  },
+  "rotate": rotatedSize,
+  "scale": scaledSize,
   // the far corner of the clip rect: children are clipped to it
   "scissor": (n) => {
-    const { x, y, width, height } = n as AnyDraw as ScissorNode;
+    const { x, y, width, height } = n as ScissorNode;
     return [Math.max(0, x + width), Math.max(0, y + height)];
   },
   "translate": (n) => {
@@ -136,22 +178,25 @@ const SIZES: Readonly<Record<string, SizeFn>> = {
     const [w, h] = bounds(d);
     return [ox + w, oy + h];
   },
-  "with-color": (n) => groupBounds((n as { drawables: readonly Elem[] }).drawables),
-  "with-style": (n) => groupBounds((n as { drawables: readonly Elem[] }).drawables),
-  "with-stroke-width": (n) => groupBounds((n as { drawables: readonly Elem[] }).drawables),
-  "handler": (n) => groupBounds((n as { drawables: readonly Elem[] }).drawables),
+  "with-color": groupSize,
+  "with-style": groupSize,
+  "with-stroke-width": groupSize,
+  "handler": groupSize,
+  "bubble": groupSize,
+  "wrap": groupSize,
   "button": (n) => {
     // button_bounds: label bounds + 12, floored at 44 per axis
     // (buttonBounds — the shared formula).
-    return buttonBounds(bounds(label((n as { text: string }).text)));
+    const node = n as ButtonNode;
+    return buttonBounds(buttonMeasure(node)(node.text));
   },
   "checkbox": (n) => groupBounds([checkboxDraw((n as { checked: boolean }).checked)]),
   // keyed wrapper: transparent — bounds read through to the inner node.
   "keyed": (n) => bounds(keyedInner(n) as Elem),
-};
+} satisfies Record<Node["type"], Handler1>;
 
 // Compute (no cache read): the bounds_total reduction per node type.
-function computeBounds(elem: AnyNode): Vec2 {
+function computeBounds(elem: Node): Vec2 {
   const f = SIZES[elem.type];
   if (f === undefined) throw new Error(`unreachable node type: ${elem.type}`);
   return f(elem);
@@ -191,11 +236,11 @@ export function bounds(elem: Elem): Vec2 {
   return computed;
 }
 
-// Type guard for the corpus Elem union (tambor#1): true exactly for the
-// trees bounds() is total over — the node types SIZES covers, and
-// (possibly nested) arrays of them. Backend-only render shapes SIZES
-// does not list (text-selection, text-cursor, arc, rotate, scale) and
-// unknown foreign nodes are excluded; bounds() throws on those.
+/**
+ * Type guard for the Elem union (tambor#1): true exactly for the trees
+ * bounds() is total over — every node type of the union, and (possibly
+ * nested) arrays of them. Unknown foreign nodes are excluded.
+ */
 export function isElem(view: unknown): view is Elem {
   if (Array.isArray(view)) return view.every(isElem);
   return isElemNode(view);
@@ -215,28 +260,36 @@ export function height(elem: Elem): number {
   return bounds(elem)[1];
 }
 
-type ChildrenFn = (n: AnyNode) => readonly Elem[];
+type ChildrenFn = (n: Node) => readonly Elem[];
+
+const noChildren = (): readonly Elem[] => [];
 
 // group_is_node: a vector's children are its elements, nil is empty.
 const CHILDREN: Readonly<Record<string, ChildrenFn>> = {
-  "label": () => [],
-  "rectangle": () => [],
-  "rounded-rectangle": () => [],
-  "path": () => [],
-  "spacer": () => [],
-  "button": () => [],
-  "image": () => [],
-  "scissor": (n) => (n as { drawables: readonly Elem[] }).drawables,
+  "label": noChildren,
+  "rectangle": noChildren,
+  "rounded-rectangle": noChildren,
+  "path": noChildren,
+  "spacer": noChildren,
+  "button": noChildren,
+  "text-selection": noChildren,
+  "text-cursor": noChildren,
+  "image": noChildren,
+  "arc": noChildren,
+  "rotate": drawablesOf,
+  "scale": drawablesOf,
+  "scissor": drawablesOf,
   "translate": (n) => [(n as { drawable: Elem }).drawable],
-  "with-color": (n) => (n as { drawables: readonly Elem[] }).drawables,
-  "with-style": (n) => (n as { drawables: readonly Elem[] }).drawables,
-  "with-stroke-width": (n) => (n as { drawables: readonly Elem[] }).drawables,
-  "handler": (n) => (n as { drawables: readonly Elem[] }).drawables,
+  "with-color": drawablesOf,
+  "with-style": drawablesOf,
+  "with-stroke-width": drawablesOf,
+  "handler": drawablesOf,
+  "bubble": drawablesOf,
+  "wrap": drawablesOf,
   "checkbox": (n) => [checkboxDraw((n as { checked: boolean }).checked)],
-  // keyed wrapper: its one child is the inner drawable (wrapper with a
-  // drawable, like translate).
+  // keyed wrapper: its one child is the inner drawable, like translate
   "keyed": (n) => [keyedInner(n) as Elem],
-};
+} satisfies Record<Node["type"], ChildrenFn>;
 
 // Sub elements of an elem (group_is_node: a vector's children are its
 // elements, nil is empty).
@@ -293,7 +346,12 @@ export function makeNode(elem: Elem, newChildren: readonly Elem[]): Elem {
   return rebuild(elem, newChildren);
 }
 
-type Rebuilder = (elem: AnyNode, newChildren: readonly Elem[]) => Elem;
+type Rebuilder = (elem: Node, newChildren: readonly Elem[]) => Elem;
+
+type Redrawn = RotateNode | ScaleNode | ScissorNode | BubbleNode | WrapNode;
+
+/** Wrappers with no constructor to go through: only the children change. */
+const withDrawables: Rebuilder = (e, cs) => deepFreeze({ ...(e as Redrawn), drawables: [...cs] });
 
 // Leaf nodes hold no children; the wrapper nodes rebuild through
 // their constructor.
@@ -313,20 +371,26 @@ const REBUILDERS: Readonly<Record<string, Rebuilder>> = {
   "path": leaf,
   "spacer": leaf,
   "button": leaf,
+  "text-selection": leaf,
+  "text-cursor": leaf,
   "image": leaf,
-  // the clip rect carries over; only the children are replaced
-  "scissor": (e, cs) => deepFreeze({ ...e, drawables: [...cs] }) as unknown as Elem,
+  "arc": leaf,
+  "rotate": withDrawables,
+  "scale": withDrawables,
+  "scissor": withDrawables,
+  "bubble": withDrawables,
+  "wrap": withDrawables,
   // keyed wrapper: rebuild through the constructor so the fresh node
   // stays frozen plain data (make_node_roundtrip).
   "keyed": (e, cs) => {
     if (cs.length !== 1) throw new Error("keyed holds exactly one drawable");
     return keyed((e as { key: string | number }).key, cs[0]!);
   },
-};
+} satisfies Record<Node["type"], Rebuilder>;
 
-function leaf(elem: AnyNode, newChildren: readonly Elem[]): Elem {
+function leaf(elem: Node, newChildren: readonly Elem[]): Elem {
   if (newChildren.length !== 0) {
-    throw new Error(`${(elem as { type: string }).type} holds no children`);
+    throw new Error(`${elem.type} holds no children`);
   }
   return elem;
 }

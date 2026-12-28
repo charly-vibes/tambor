@@ -19,12 +19,12 @@
 //   across a no-change event stream, the same trust the cache itself
 //   holds.
 
-import { bounds, children, origin, type Elem } from "../views/model.ts";
+import { bounds, children, isGroup, origin, type Elem } from "../views/model.ts";
 import { buildHitIndex, hitCandidates, type HitIndex } from "../model/spatial-index.ts";
-import type { EventElem, IntentList } from "./bubble.ts";
+import type { IntentList } from "./bubble.ts";
 import type { TamborEvent } from "./event.ts";
 
-type DispatchFn = (elem: EventElem, event: TamborEvent) => IntentList;
+type DispatchFn = (elem: Elem, event: TamborEvent) => IntentList;
 // (Intent/IntentList are re-exported by bubble.ts; the local aliases
 // keep the signatures readable.)
 
@@ -37,7 +37,7 @@ interface IndexItem {
   y: number;
   w: number;
   h: number;
-  elem: EventElem;
+  elem: Elem;
 }
 
 interface GroupIndex {
@@ -49,13 +49,11 @@ const GROUP_INDEXES = new WeakMap<object, GroupIndex>();
 // A bubble or wrap anywhere in the subtree disqualifies the index:
 // both apply a function to the child results and may return intents
 // even when the children produce none.
-function subtreeSynthesizes(elem: EventElem): boolean {
+function subtreeSynthesizes(elem: Elem): boolean {
   if (elem == null) return false;
-  if (Array.isArray(elem)) return elem.some(subtreeSynthesizes);
-  const node = elem as { type: string; drawable?: EventElem };
-  if (node.type === "bubble" || node.type === "wrap") return true;
-  if (node.type === "translate") return subtreeSynthesizes(node.drawable!);
-  return children(elem as Elem).some(subtreeSynthesizes);
+  if (isGroup(elem)) return elem.some(subtreeSynthesizes);
+  if (elem.type === "bubble" || elem.type === "wrap") return true;
+  return children(elem).some(subtreeSynthesizes);
 }
 
 // The lowest coordinates at which a pointer can still reach a handler
@@ -79,7 +77,7 @@ function reach(elem: Elem): readonly [number, number] {
   return [x, y];
 }
 
-function groupChildIndex(elems: readonly EventElem[]): GroupIndex {
+function groupChildIndex(elems: readonly Elem[]): GroupIndex {
   const cached = GROUP_INDEXES.get(elems);
   if (cached !== undefined) return cached;
   let synthesized = false;
@@ -90,10 +88,9 @@ function groupChildIndex(elems: readonly EventElem[]): GroupIndex {
       synthesized = true;
       break;
     }
-    const child = elem as Elem;
-    const [ox, oy] = origin(child);
-    const [w, h] = bounds(child);
-    const [rx, ry] = reach(child);
+    const [ox, oy] = origin(elem);
+    const [w, h] = bounds(elem);
+    const [rx, ry] = reach(elem);
     const x = Math.min(ox, rx);
     const y = Math.min(oy, ry);
     items.push({ x, y, w: ox + w - x, h: oy + h - y, elem });
@@ -107,7 +104,7 @@ function groupChildIndex(elems: readonly EventElem[]): GroupIndex {
 // the threshold, the reverse linear walk below it (and for the
 // synthesis carve-out) — first non-empty intent list wins.
 export function dispatchPointerGroup(
-  elems: readonly EventElem[],
+  elems: readonly Elem[],
   event: TamborEvent,
   dispatch: DispatchFn,
 ): IntentList {

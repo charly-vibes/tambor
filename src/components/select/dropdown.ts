@@ -35,7 +35,7 @@ import {
   withColor,
   type Elem,
 } from "../../views/model.ts";
-import { onPairs, type EventElem } from "../../events/bubble.ts";
+import { onPairs } from "../../events/bubble.ts";
 import type { Options } from "./types.ts";
 import { dropdownList } from "./list.ts";
 import { ambientColor } from "../../render/ambient-theme.ts";
@@ -96,7 +96,7 @@ export const dropdown = defineComponent(
     // the translate that keeps it below the header (bare sequence
     // children share the origin). The header node's height is its
     // label's measured height.
-    const body: EventElem | readonly EventElem[] = open
+    const body: Elem = open
       ? [
           header,
           translate(
@@ -124,6 +124,6 @@ export const dropdown = defineComponent(
           ),
         ]
       : header;
-    return onPairs([["select", interceptSelect]], body as EventElem);
+    return onPairs([["select", interceptSelect]], body);
   },
 );

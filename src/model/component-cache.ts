@@ -2,13 +2,14 @@
 //   serialization of props maps as the cache key.
 // Responsibilities: canonical (deterministic, cycle-safe serialization
 //   with sorted object keys) and the bounded cache of renders, keyed by
-//   component identity, then canonical props.
+//   component identity, then label measure, then canonical props.
 // Rationale: openspec/specs/component-model/spec.md is the design authority; the
 //   as self-reference serialises to the cycle placeholder, which is
 //   constant for every props map. Split from component.ts so no file
 //   carries the model and its caching (tambor-272).
 
 import type { Component, ComponentCall } from "./component.ts";
+import { currentLabelMeasure, defaultMeasure, type LabelMeasure } from "../label.ts";
 
 // Scalar arm of canonical: a JSON-ish encoding for the scalar types,
 // null for function values (unserializable → the whole subtree is), and
@@ -75,9 +76,11 @@ function canonicalObject(obj: Record<string, unknown>, seen: Set<object>): strin
  * meaning and may be shared by every app. Component identity is the key,
  * so same-named components never collide, a redefinition (a new object)
  * starts empty without touching any other component, and a dropped
- * component takes its renders with it.
+ * component takes its renders with it. The label measure is part of the
+ * identity because labels capture it (text_measure_injected): a render
+ * built under one mount's font metrics is never served to another.
  */
-const cache: { byComponent: WeakMap<Component, Map<string, unknown>> } = {
+const cache: { byComponent: WeakMap<Component, WeakMap<LabelMeasure, Map<string, unknown>>> } = {
   byComponent: new WeakMap(),
 };
 
@@ -104,6 +107,22 @@ function insertBounded(byProps: Map<string, unknown>, key: string, value: unknow
   byProps.set(key, value);
 }
 
+/** The props map of one component under the measure in scope. */
+function entriesOf(component: Component): Map<string, unknown> {
+  let byMeasure = cache.byComponent.get(component);
+  if (byMeasure === undefined) {
+    byMeasure = new WeakMap();
+    cache.byComponent.set(component, byMeasure);
+  }
+  const measure = currentLabelMeasure();
+  let byProps = byMeasure.get(measure);
+  if (byProps === undefined) {
+    byProps = new Map<string, unknown>();
+    byMeasure.set(measure, byProps);
+  }
+  return byProps;
+}
+
 /**
  * Rendering resolves a call's body output, replacing nested component
  * calls with their rendered trees (recursive_components). An equal
@@ -115,11 +134,7 @@ export function cachedRender(c: ComponentCall, resolve: () => unknown): unknown 
   // constant for every props map
   const key = canonical(c.props, new Set());
   if (key === null) return resolve();
-  let byProps = cache.byComponent.get(c.component);
-  if (byProps === undefined) {
-    byProps = new Map<string, unknown>();
-    cache.byComponent.set(c.component, byProps);
-  }
+  const byProps = entriesOf(c.component);
   const cached = byProps.get(key);
   if (cached !== undefined) return cached;
   const fresh = resolve();
@@ -138,8 +153,9 @@ export function clearRenderCache(): void {
 
 /**
  * Diagnostic introspection for the soak/profile meter (tambor-54j.11):
- * how many props keys one component retains. Outside the public barrel.
+ * how many props keys one component retains under a measure. Outside the
+ * public barrel.
  */
-export function renderCacheSize(component: Component): number {
-  return cache.byComponent.get(component)?.size ?? 0;
+export function renderCacheSize(component: Component, measure: LabelMeasure = defaultMeasure): number {
+  return cache.byComponent.get(component)?.get(measure)?.size ?? 0;
 }

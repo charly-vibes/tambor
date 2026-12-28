@@ -33,7 +33,6 @@ import { verticalLayout } from "../../views/layout.ts";
 import {
   label as labelNode,
   rectangle,
-  type Elem,
   type Handler,
   type Vec2,
 } from "../../views/model.ts";
@@ -140,9 +139,8 @@ export const slider = defineComponent(
     const track = rectangle(maxWidth, TRACK_HEIGHT);
     const fill = rectangle(fillWidth(num, min, max, maxWidth), TRACK_HEIGHT);
 
-    // onPairs over plain view nodes yields a handler node, an Elem
     return verticalLayout([
-      onPairs(pairs, [track, fill]) as Elem,
+      onPairs(pairs, [track, fill]),
       labelNode(sliderLabel(num, integer)),
     ]);
   },

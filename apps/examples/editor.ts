@@ -30,7 +30,7 @@ import type { Intent } from "../../src/events/bubble.ts";
 import { applyTextareaIntents, initialTextareaExtra } from "../../src/components/textarea/edit.ts";
 import { textarea } from "../../src/components/textarea/textarea.ts";
 import { type Metrics } from "../../src/components/textarea/buffer.ts";
-import { currentLabelMeasure } from "../../src/views/nodes.ts";
+import { currentLabelMeasure } from "../../src/label.ts";
 import type { Elem } from "../../src/views/model.ts";
 import type { Path } from "../../src/effects/paths.ts";
 import { VIEWPORT } from "../../src/spa/viewport.ts";

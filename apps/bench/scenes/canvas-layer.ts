@@ -138,8 +138,6 @@ const chartLayer = canvasLayer({
 export function layeredChartView(state: LayerState): Elem {
   return [
     labelNode(summaryLine(state)),
-    // the image primitive rides the draw traversal (AnyDraw) — the
-    // view-model Elem union does not carry render primitives
-    translate(-state.winStart, 0, chartLayer(state.points) as unknown as Elem) as Elem,
+    translate(-state.winStart, 0, chartLayer(state.points)),
   ] as Elem;
 }

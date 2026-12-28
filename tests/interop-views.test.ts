@@ -13,6 +13,7 @@ import fc from "fast-check";
 
 import { interDispatch, makeRegistry } from "../src/interop/seam.ts";
 import { label, vstack } from "../src/interop/views.ts";
+import { translate } from "../src/views/model.ts";
 import { concatPath, filterNav } from "../src/interop/paths.ts";
 import { cljsOps, hasFunction, isPlain, kw, not, type Keyword } from "./helpers/interop-standins.ts";
 
@@ -100,13 +101,13 @@ it("p_iterables: array, generator and lazy map children all produce the same vie
   const lazyMap = (function* (): Generator<unknown> {
     for (const x of [a, b]) yield x;
   })();
-  const expected = { type: "vstack", children: [a, b] };
+  const expected = translate(0, 0, [a, translate(0, 2, b)]);
   const views = [vstack([a, b]), vstack(gen()), vstack(lazyMap)];
   for (const v of views) {
     // all three produce the same view
     expect(v).toEqual(expected);
     // the output children is an array
-    expect(Array.isArray(v["children"])).toBe(true);
+    expect(Array.isArray(v.drawable)).toBe(true);
   }
 });
 

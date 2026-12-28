@@ -163,3 +163,29 @@ Every property row SHALL be verified by exactly one dedicated scenario;
 - **THEN** the backend clipboard receives hello
 - **VERIFIES** [[effect.dispatch.p_clipboard_effects]]
 
+
+### Requirement: App disposal closes the dispatch loop
+
+A makeApp-backed app SHALL expose `dispose()`; after disposal a
+dispatch SHALL change no state, publish no commit, and schedule no
+repaint; a second `dispose()` SHALL be a no-op; and whatever
+repaint-scheduling seam the app installed SHALL be dropped at dispose
+so no further frame callback fires. Throwing on post-dispose dispatch
+under the strict profile is owned by `make-effects-transactional`;
+until that change lands, the post-dispose dispatch is a reported
+no-op.
+
+#### Scenario: post-dispose dispatch is inert
+
+- **WHEN** `dispose()` is called and a batch is dispatched afterwards
+- **THEN** state, commit sequence and frame counters are unchanged
+
+#### Scenario: dispose is idempotent
+
+- **WHEN** `dispose()` is called twice
+- **THEN** the second call changes nothing
+
+#### Scenario: disposal drops the scheduler
+
+- **WHEN** the app had a repaint scheduled and `dispose()` is called
+- **THEN** no further repaint callback runs for that app

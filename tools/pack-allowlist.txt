@@ -79,6 +79,8 @@ dist/core.d.ts
 dist/core.js
 dist/dom.d.ts
 dist/dom.js
+dist/effects/apply.d.ts
+dist/effects/apply.js
 dist/effects/commits.d.ts
 dist/effects/commits.js
 dist/effects/dispatch.d.ts

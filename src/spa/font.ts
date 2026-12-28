@@ -72,9 +72,9 @@ function contextMeasure(
 // host's computed face. jsdom has no canvas 2D context (getContext returns
 // null) — fall back to the unit measure; the structural contracts and the
 // jsdom suite do not need metrics, only the real browser does.
-// Exported for the browser entries, which also feed it to
-// configureLabelMeasure so VIEW-build-time layout (bounds/verticalLayout)
-// uses the same metrics the backend measures with.
+// The mount also derives its app's views under it, so VIEW-build-time
+// layout (bounds/verticalLayout) uses the same metrics the backend
+// measures with.
 export function domMeasure(doc: HostDoc): (text: string, font?: Font | null) => Vec2 {
   const unit = measureUnit;
   try {

@@ -26,13 +26,14 @@
 import {
   bounds,
   children,
+  isGroup,
   type ButtonNode,
   type Elem,
   type HandlerNode,
   type Vec2,
 } from "../views/model.ts";
 import { dispatchPointerGroup } from "./group-index.ts";
-import type { EventElem, Intent, IntentList, WrapNode } from "./bubble.ts";
+import type { Intent, IntentList, WrapNode } from "./bubble.ts";
 import type { TamborEvent } from "./event.ts";
 
 // Delivery-rule families of openspec/specs/event-model/spec.md.
@@ -59,15 +60,6 @@ function isPointerKind(type: string): boolean {
   return POINTER_KINDS.includes(type);
 }
 
-// Array.isArray does not narrow readonly arrays over the event-layer
-// union, so groups get an explicit predicate (views/model's isGroup is
-// scoped to the Elem union, which excludes the event layer's nodes).
-function isGroupElem(
-  elem: EventElem | readonly EventElem[],
-): elem is readonly EventElem[] {
-  return Array.isArray(elem);
-}
-
 function isInputKind(type: string): boolean {
   return INPUT_KINDS.includes(type);
 }
@@ -75,10 +67,10 @@ function isInputKind(type: string): boolean {
 // dispatch(view, event) returns the list of intents produced by the
 // matching descendants (event.model). Pure: it never mutates the tree
 // or the event (event_pure).
-export function dispatch(elem: EventElem, event: TamborEvent): IntentList {
+export function dispatch(elem: Elem, event: TamborEvent): IntentList {
   if (elem == null) return [];
-  if (isGroupElem(elem)) return dispatchGroup(elem, event);
-  const wire = WIRES[(elem as { type: string }).type];
+  if (isGroup(elem)) return dispatchGroup(elem, event);
+  const wire = WIRES[elem.type];
   if (wire === undefined) {
     // leaves (label, rectangle, path, spacer, ...) produce no intents
     return [];
@@ -88,32 +80,32 @@ export function dispatch(elem: EventElem, event: TamborEvent): IntentList {
 
 // A wire receives the recursive dispatch so the wire table stays a
 // flat record over the node vocabulary.
-type DispatchFn2 = (elem: EventElem, event: TamborEvent) => IntentList;
-type Wire = (dispatch: DispatchFn2, elem: EventElem, event: TamborEvent) => IntentList;
+type DispatchFn2 = (elem: Elem, event: TamborEvent) => IntentList;
+type Wire = (dispatch: DispatchFn2, elem: Elem, event: TamborEvent) => IntentList;
 
-function wireTranslate(dispatch: DispatchFn2, elem: EventElem, event: TamborEvent): IntentList {
+function wireTranslate(dispatch: DispatchFn2, elem: Elem, event: TamborEvent): IntentList {
   // Descending through Translate subtracts x and y from the event
   // position (coords_translated).
-  const node = elem as { x: number; y: number; drawable: EventElem };
+  const node = elem as { x: number; y: number; drawable: Elem };
   const shifted = event.pos
     ? { ...event, pos: [event.pos[0] - node.x, event.pos[1] - node.y] as Vec2 }
     : event;
   return dispatch(node.drawable, shifted);
 }
 
-function wireDrawables(_dispatch: DispatchFn2, elem: EventElem, event: TamborEvent): IntentList {
-  return dispatchGroup((elem as { drawables: readonly EventElem[] }).drawables, event);
+function wireDrawables(_dispatch: DispatchFn2, elem: Elem, event: TamborEvent): IntentList {
+  return dispatchGroup((elem as { drawables: readonly Elem[] }).drawables, event);
 }
 
-function wireCheckbox(_dispatch: DispatchFn2, elem: EventElem, event: TamborEvent): IntentList {
+function wireCheckbox(_dispatch: DispatchFn2, elem: Elem, event: TamborEvent): IntentList {
   // the checkbox draw (its only child) is traversed like any group
-  return dispatchGroup(children(elem as never), event);
+  return dispatchGroup(children(elem), event);
 }
 
-function wireBubble(_dispatch: DispatchFn2, elem: EventElem, event: TamborEvent): IntentList {
+function wireBubble(_dispatch: DispatchFn2, elem: Elem, event: TamborEvent): IntentList {
   // after the child results are collected the node applies its
   // bubble function once (bubble_after_children, on_bubble_raw)
-  const node = elem as { bubble: (intents: IntentList) => IntentList; drawables: readonly EventElem[] };
+  const node = elem as { bubble: (intents: IntentList) => IntentList; drawables: readonly Elem[] };
   return node.bubble(dispatchGroup(node.drawables, event));
 }
 
@@ -136,7 +128,7 @@ const WIRES: Readonly<Record<string, Wire>> = {
 // branch is served by the spatial group index above its threshold
 // (pointer_group_index, tambor-54j.3 Phase 4) — the indexed seam lives
 // in group-index.ts, byte-identical to the reverse walk.
-function dispatchGroup(elems: readonly EventElem[], event: TamborEvent): IntentList {
+function dispatchGroup(elems: readonly Elem[], event: TamborEvent): IntentList {
   if (isPointerKind(event.type)) return dispatchPointerGroup(elems, event, dispatch);
   const out: Intent[] = [];
   for (const elem of elems) out.push(...dispatch(elem, event));
@@ -282,17 +274,17 @@ function asIntents(result: unknown): IntentList {
 // has-key-press, has-key-event and has-mouse-move-global are true when
 // the node or any descendant handles that event, so a backend can skip
 // delivery (capability_queries).
-function hasHandler(elem: EventElem, kind: string): boolean {
+function hasHandler(elem: Elem, kind: string): boolean {
   if (elem == null) return false;
-  if (isGroupElem(elem)) return elem.some((child) => hasHandler(child, kind));
-  const search = HANDLER_SEARCH[(elem as { type: string }).type];
+  if (isGroup(elem)) return elem.some((child) => hasHandler(child, kind));
+  const search = HANDLER_SEARCH[elem.type];
   return search !== undefined && search(elem, kind);
 }
 
 // A handler or wrap node answers for its own eventType and for any
 // descendant's.
-function ownOrDescendant(elem: EventElem, kind: string): boolean {
-  const node = elem as { eventType: string; drawables: readonly EventElem[] };
+function ownOrDescendant(elem: Elem, kind: string): boolean {
+  const node = elem as { eventType: string; drawables: readonly Elem[] };
   return node.eventType === kind || node.drawables.some((child) => hasHandler(child, kind));
 }
 
@@ -300,30 +292,30 @@ function ownOrDescendant(elem: EventElem, kind: string): boolean {
 // and wrap nodes (matching eventType), the wrappers that pass through,
 // and the checkbox draw traversed like a group. Buttons and leaves hold
 // none.
-const HANDLER_SEARCH: Readonly<Record<string, (elem: EventElem, kind: string) => boolean>> = {
+const HANDLER_SEARCH: Readonly<Record<string, (elem: Elem, kind: string) => boolean>> = {
   "handler": ownOrDescendant,
   "wrap": ownOrDescendant,
-  "translate": (elem, kind) => hasHandler((elem as { drawable: EventElem }).drawable, kind),
+  "translate": (elem, kind) => hasHandler((elem as { drawable: Elem }).drawable, kind),
   "with-color": (elem, kind) =>
-    (elem as { drawables: readonly EventElem[] }).drawables.some((child) => hasHandler(child, kind)),
+    (elem as { drawables: readonly Elem[] }).drawables.some((child) => hasHandler(child, kind)),
   "with-style": (elem, kind) =>
-    (elem as { drawables: readonly EventElem[] }).drawables.some((child) => hasHandler(child, kind)),
+    (elem as { drawables: readonly Elem[] }).drawables.some((child) => hasHandler(child, kind)),
   "with-stroke-width": (elem, kind) =>
-    (elem as { drawables: readonly EventElem[] }).drawables.some((child) => hasHandler(child, kind)),
+    (elem as { drawables: readonly Elem[] }).drawables.some((child) => hasHandler(child, kind)),
   "bubble": (elem, kind) =>
-    (elem as { drawables: readonly EventElem[] }).drawables.some((child) => hasHandler(child, kind)),
+    (elem as { drawables: readonly Elem[] }).drawables.some((child) => hasHandler(child, kind)),
   "checkbox": (elem, kind) =>
-    children(elem as never).some((child) => hasHandler(child, kind)),
+    children(elem).some((child) => hasHandler(child, kind)),
 };
 
-export function hasKeyPress(elem: EventElem): boolean {
+export function hasKeyPress(elem: Elem): boolean {
   return hasHandler(elem, "key-press");
 }
 
-export function hasKeyEvent(elem: EventElem): boolean {
+export function hasKeyEvent(elem: Elem): boolean {
   return hasHandler(elem, "key-event");
 }
 
-export function hasMouseMoveGlobal(elem: EventElem): boolean {
+export function hasMouseMoveGlobal(elem: Elem): boolean {
   return hasHandler(elem, "mouse-move-global");
 }

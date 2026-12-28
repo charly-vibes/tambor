@@ -6,14 +6,14 @@
 //   selection, in both overlay geometries; assert the cell-geometry
 //   body is unchanged (clamp no-op).
 // Rationale: openspec/specs/components-textarea/spec.md is the design
-//   authority; the label measure is process-global, so every test
-//   resets it in afterEach to leave other files unaffected.
+//   authority; labels capture the measure in scope at construction, so
+//   the frame is built under the pixel measure.
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { textarea, textareaBody, CURSOR_COLOR, SELECTION_HIGHLIGHT } from "../src/components/textarea/textarea.ts";
 import { bounds, label, rectangle, translate, withColor, type Vec2 } from "../src/views/model.ts";
-import { configureLabelMeasure, defaultMeasure } from "../src/views/nodes.ts";
+import { withLabelMeasure } from "../src/label.ts";
 import { harnessState, propsOf, TEXT_PATH } from "./helpers/textarea.ts";
 
 const CHAR_W = 8;
@@ -32,8 +32,9 @@ const MULTILINE = Array.from({ length: LINES }, () => "x".repeat(LINE_CHARS)).jo
 const WIDEST = LINE_CHARS * CHAR_W;
 const TEXT_H = LINES * LINE_H;
 
-beforeEach(() => configureLabelMeasure(pixelMeasure));
-afterEach(() => configureLabelMeasure(defaultMeasure));
+/** The textarea built under the pixel label measure. */
+const frame = (...args: Parameters<typeof propsOf>) =>
+  withLabelMeasure(pixelMeasure, () => textarea(propsOf(...args)));
 
 const overlayVariants = [
   ["cell overlays", {}],
@@ -44,24 +45,23 @@ describe.each(overlayVariants)("frame wraps the text box (%s)", (_name, override
   it("a cursor at index 3000 does not widen the root", () => {
     const state = harnessState(MULTILINE, { cursor: 3000 }, TEXT_PATH);
     expect(MULTILINE.length).toBeGreaterThan(3000);
-    expect(bounds(textarea(propsOf(state, overrides)))).toEqual([WIDEST + 10, TEXT_H + 4]);
+    expect(bounds(frame(state, overrides))).toEqual([WIDEST + 10, TEXT_H + 4]);
   });
 
   it("a 2900-character selection does not widen the root", () => {
     const state = harnessState(MULTILINE, { cursor: 2950, "select-cursor": 50 }, TEXT_PATH);
-    expect(bounds(textarea(propsOf(state, overrides)))).toEqual([WIDEST + 10, TEXT_H + 4]);
+    expect(bounds(frame(state, overrides))).toEqual([WIDEST + 10, TEXT_H + 4]);
   });
 
   it("the width is independent of the cursor index", () => {
     const widths = [0, 100, 600, 3000, MULTILINE.length].map((cursor) =>
-      bounds(textarea(propsOf(harnessState(MULTILINE, { cursor }, TEXT_PATH), overrides)))[0]);
+      bounds(frame(harnessState(MULTILINE, { cursor }, TEXT_PATH), overrides))[0]);
     expect(new Set(widths)).toEqual(new Set([WIDEST + 10]));
   });
 });
 
 describe("cell geometry is unchanged", () => {
   it("the body is selection, label, cursor at index coordinates", () => {
-    configureLabelMeasure(defaultMeasure);
     const state = harnessState("hello", { cursor: 4, "select-cursor": 1 }, TEXT_PATH);
     expect(textareaBody(propsOf(state))).toEqual([
       translate(1, 0, withColor(SELECTION_HIGHLIGHT, rectangle(3, 1))),
@@ -71,7 +71,6 @@ describe("cell geometry is unchanged", () => {
   });
 
   it("a focused end-cursor frame is exactly the text box, no caret overhang", () => {
-    configureLabelMeasure(defaultMeasure);
     const state = harnessState("hello", { cursor: 5 }, TEXT_PATH);
     const [w, h] = bounds(label("hello"));
     expect(bounds(textarea(propsOf(state)))).toEqual([w + 10, h + 4]);

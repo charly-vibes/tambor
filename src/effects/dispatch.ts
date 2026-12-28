@@ -1,16 +1,19 @@
 // Purpose: effect.dispatch — the dispatch loop: effects as typed data,
 //   the per-app effect registry, dispatch with its three overload
-//   forms, and make-app. Commit/publication machinery (ChangeSet,
+//   forms, make-app and app disposal. Commit/publication machinery (ChangeSet,
 //   DispatchCommit, subscribe) lives in effects/commits.ts and is
 //   re-exported here unchanged for existing importers.
 // Responsibilities: define the Effect data shape ([type, ...args]);
 //   make-app closes over its own registry built from the app's effect
-//   maps (duplicate types throw); apply builtins update/set/get/delete and
+//   maps (duplicate types throw; applying lives in effects/apply.ts);
+//   apply builtins update/set/get/delete and
 //   clipboard-copy/clipboard-cut; skip and report unknown types; skip
 //   empty or nil batches; apply batches strictly in order; schedule
 //   exactly one repaint per dispatch on the next animation frame;
 //   accept a plain initial state or an atom-like cell; place the
-//   backend's container size in the render context; support a custom
+//   backend's container size and the label measure in the render
+//   context; after dispose, report and ignore every dispatch and derive
+//   no scheduled repaint; support a custom
 //   dispatch for tests, undo history or an external store; own a per-app
 //   ephemeral interaction lane the ["lane", key, fn] builtin applies to
 //   without touching state identity (lane-only batches publish a commit
@@ -28,15 +31,15 @@
 //   imports DispatchFn type-only, so no runtime cycle).
 
 import { deletePath, select, setPath, updatePath, type Path } from "./paths.ts";
-import type { Elem } from "../views/model.ts";
+import type { Elem, MeasureFn } from "../views/model.ts";
+import { currentLabelMeasure, withLabelMeasure } from "../label.ts";
 import {
-  activeCollector,
   makeCommitStream,
-  plainPath,
-  scopedCollector,
   type ChangeCollector,
   type CommitListener,
+  type CommitStream,
 } from "./commits.ts";
+import { applyEffect, applyPass, installEffects, reportDisposed, tap, type ApplyDeps } from "./apply.ts";
 
 export type {
   ChangeSet,
@@ -70,27 +73,6 @@ export interface EffectContext {
 // mutable record, never part of state, reached through the ctx
 // extra-keys seam.
 export type LaneStore = Record<string, unknown>;
-
-/** Adds the maps to one app's registry, all or nothing: a type already
- * present (or repeated across the maps) throws. Returns the removal. */
-function installEffects(registry: Map<string, EffectFn>, maps: readonly EffectMap[]): () => void {
-  const added = new Map<string, EffectFn>();
-  for (const map of maps) {
-    for (const [type, fn] of Object.entries(map)) {
-      if (registry.has(type) || added.has(type)) throw new Error(`duplicate effect type: ${type}`);
-      added.set(type, fn);
-    }
-  }
-  for (const [type, fn] of added) registry.set(type, fn);
-  return () => {
-    for (const type of added.keys()) registry.delete(type);
-  };
-}
-
-// tap> — an unknown type is reported, never thrown.
-function tap(value: unknown): void {
-  console.log(value);
-}
 
 function builtin(state: unknown, effect: Effect, ctx: EffectContext): unknown {
   const [type, ...args] = effect;
@@ -140,6 +122,11 @@ function normalizeBatch(input: DispatchInput, rest: readonly unknown[]): readonl
 }
 
 export interface ViewContext {
+  /** the label measure of this derivation (text_measure_injected) */
+  measure?: MeasureFn;
+  /** the focused path a mount reports (focus_ctx); declared so a view
+   * typing its context as `{ focus?: unknown }` stays a ViewFn */
+  focus?: unknown;
   [key: string]: unknown;
 }
 export type ViewFn = (state: unknown, context: ViewContext) => Elem;
@@ -175,8 +162,9 @@ export interface AppOptions {
 }
 
 export interface App {
-  /** the view function: renders with the context (container size injected) */
-  view(): Elem;
+  /** renders with the context: container size and label measure, plus the
+   * host's own entries */
+  view(context?: ViewContext): Elem;
   dispatch: DispatchFn;
   getState(): unknown;
   /** the app's ephemeral interaction lane (interaction-lane) */
@@ -196,6 +184,15 @@ export interface App {
    * Optional for the same reason as subscribe.
    */
   install?(effects: EffectMap): () => void;
+  /**
+   * Close the dispatch loop: later dispatches (an effect's late replies
+   * included) are reported and ignored, and scheduled repaints never
+   * derive. Idempotent. The minimal teardown: add-resource-scopes layers
+   * its mount root scope on top, and make-effects-transactional turns a
+   * post-dispose dispatch into a throw under the strict profile.
+   * Optional for the same reason as subscribe.
+   */
+  dispose?(): void;
 }
 
 // make-app accepts an initial state or an atom and an optional handler,
@@ -208,14 +205,16 @@ function scheduleRepaint(repaint: () => void): void {
   }
 }
 
-// The view entry: builds the render context — when the backend gives a
-// container size it is placed in the context under the stretch
-// container-size key before render — and renders.
-function appView(options: AppOptions, getState: () => unknown): Elem {
-  const context: ViewContext = {};
+// The view entry: builds the render context — the label measure (the
+// host's, else the one in scope) and, when the backend gives one, the
+// container size under the stretch container-size key — and renders with
+// that measure as the one labels capture.
+function appView(options: AppOptions, state: unknown, extra: ViewContext | undefined): Elem {
+  const measure = extra?.measure ?? currentLabelMeasure();
+  const context: ViewContext = { ...extra, measure };
   const size = options.backend?.containerSize;
   if (size !== undefined && size !== null) context[CONTAINER_SIZE_KEY] = size;
-  return options.view(getState(), context);
+  return withLabelMeasure(measure, () => options.view(state, context));
 }
 
 // Internal dispatch: effects composed from inside a registered effect
@@ -228,129 +227,73 @@ function makeInternalDispatch(applyOne: (effect: Effect) => void): DispatchFn {
 
 function makeAppObject(
   options: AppOptions,
-  getState: () => unknown,
+  deps: ApplyDeps,
   dispatch: DispatchFn,
-  getLane: () => LaneStore,
   subscribe: (listener: CommitListener) => () => void,
-  registry: Map<string, EffectFn>,
 ): App {
   return {
-    view: () => appView(options, getState),
+    view: (context) => appView(options, deps.box.state, context),
     dispatch,
-    getState,
-    getLane,
+    getState: () => deps.box.state,
+    getLane: () => deps.lane,
     subscribe,
-    install: (effects) => installEffects(registry, [effects]),
+    install: (effects) => installEffects(deps.registry, [effects]),
+    dispose: () => {
+      deps.disposed = true;
+    },
   };
 }
 
-// The state box lets the extracted seams read and write the app's
-// current state through one shared cell.
-interface StateBox {
-  state: unknown;
-}
-
-// Everything applyEffect needs from its owning app.
-interface ApplyDeps {
-  lane: LaneStore;
-  registry: Map<string, EffectFn>;
-  ctx: EffectContext;
-  handler: Handler;
-  box: StateBox;
-  useCell: boolean;
-  cell?: Cell<unknown> | undefined;
-}
-
-// interaction-lane: the lane effect mutates the app's ephemeral lane
-// store, never the state — lane[key] = updateFn(lane[key]).
-function applyLane(lane: LaneStore, args: readonly unknown[]): void {
-  const [key, fn] = args as [string, (old: unknown) => unknown];
-  lane[key] = fn(lane[key]);
-}
-
-// change-collection annotation: builtin path edits report the touched
-// path exactly as dispatched, keypath steps unwrapped; custom handler
-// effects have no path annotations, so the ChangeSet degrades to
-// unknown (conservative full re-derive)
-function annotateCollector(type: unknown, args: readonly unknown[]): void {
-  const collector = activeCollector();
-  if (!collector) return;
-  if (type === "set" || type === "update" || type === "delete") {
-    collector.paths.push(plainPath(args[0] as Path));
-  } else {
-    collector.unknownReason ??= "custom handler";
-  }
-}
-
-// Applies one effect: the lane effect runs registry-style BEFORE any
-// state handler, so custom handlers (undo history, external stores)
-// cannot drop lane writes; the store also rides the ctx extra-keys seam
-// for handler reads. A registered effect receives dispatch first and
-// effects it dispatches are applied before it returns (no repaint);
-// anything else goes through the state handler, mirroring into the cell.
-function applyEffect(effect: Effect, deps: ApplyDeps, internalDispatch: DispatchFn): void {
-  const [type, ...args] = effect;
-  if (type === "lane") return void applyLane(deps.lane, args);
-  annotateCollector(type, args);
-  const fn = typeof type === "string" ? deps.registry.get(type) : undefined;
-  if (fn) return void fn(internalDispatch, ...args);
-  deps.box.state = deps.handler(deps.box.state, [effect], deps.ctx);
-  if (deps.useCell && deps.cell) deps.cell.value = deps.box.state;
-}
-
-export function makeApp(options: AppOptions): App {
-  const useCell = options.cell !== undefined;
-  const box: StateBox = { state: useCell ? options.cell!.value : options.state };
-  // the per-app lane store (interaction-lane): one plain record, owned
-  // here, threaded through the effect context's extra-keys seam
+// One app's private parts: its registry, its lane store (interaction-lane:
+// one plain record, threaded through the effect context's extra-keys
+// seam) and its state box.
+function makeDeps(options: AppOptions): ApplyDeps {
+  const lane: LaneStore = {};
   const deps: ApplyDeps = {
-    lane: {},
+    lane,
     registry: new Map(),
-    ctx: { backend: options.backend },
+    ctx: { backend: options.backend, lane },
     handler: options.handler ?? defaultHandler,
-    box,
-    useCell,
+    box: { state: options.cell !== undefined ? options.cell.value : options.state },
     cell: options.cell,
+    collector: null,
+    disposed: false,
   };
-  deps.ctx = { backend: options.backend, lane: deps.lane };
   installEffects(deps.registry, [options.effects ?? []].flat() as EffectMap[]);
+  return deps;
+}
 
-  const applyOne = (effect: Effect): void => applyEffect(effect, deps, internalDispatch);
-  const internalDispatch = makeInternalDispatch(applyOne);
-  // the per-app commit stream: publish/subscribe/delivery and the
-  // reentrant-dispatch queue live in commits.ts
-  const stream = makeCommitStream(() => box.state, () => dispatch);
-  const rawDispatch = makeAppDispatch(options, box, applyOne, stream.publish);
-  // a dispatch during delivery queues as a new commit, processed after
-  // the current delivery pass completes
-  const dispatch: DispatchFn = (input, ...rest) => {
+// the app's outer dispatch: inert once disposed; a dispatch during
+// delivery queues as a new commit, processed after the current delivery
+// pass completes
+function makeOuterDispatch(deps: ApplyDeps, stream: CommitStream, apply: DispatchFn): DispatchFn {
+  return (input, ...rest) => {
+    if (deps.disposed) {
+      for (const [type] of normalizeBatch(input, rest)) reportDisposed(type);
+      return undefined;
+    }
     if (stream.isDelivering()) {
       stream.enqueue(input, rest);
       return undefined;
     }
-    return rawDispatch(input, ...rest);
+    return apply(input, ...rest);
   };
-  return makeAppObject(options, () => box.state, dispatch, () => deps.lane, stream.subscribe, deps.registry);
 }
 
-// The effects-apply section of a dispatch: an app-supplied dispatch
-// receives every effect (degrading the ChangeSet to unknown), otherwise
-// each effect goes through applyOne.
-function applyBatch(
-  options: AppOptions,
-  applyOne: (effect: Effect) => void,
-  collector: ChangeCollector,
-  batch: readonly Effect[],
-): void {
-  if (options.dispatch) {
-    // an app-supplied dispatch receives every effect
-    for (const effect of batch) {
-      collector.unknownReason ??= "custom dispatch";
-      options.dispatch(effect);
-    }
-  } else {
-    for (const effect of batch) applyOne(effect);
-  }
+export function makeApp(options: AppOptions): App {
+  const deps = makeDeps(options);
+  const applyOne = (effect: Effect): void => applyEffect(effect, deps, internalDispatch);
+  const internalDispatch = makeInternalDispatch(applyOne);
+  // the per-app commit stream: publish/subscribe/delivery and the
+  // reentrant-dispatch queue live in commits.ts
+  const stream = makeCommitStream(() => deps.box.state, () => dispatch);
+  // the repaint derives through app.view, which a mount binds to its own
+  // measure, so it warms the cache the mount draws from
+  const repaint = (): void => void app.view();
+  const apply = makeAppDispatch(options, deps, applyOne, stream.publish, repaint);
+  const dispatch = makeOuterDispatch(deps, stream, apply);
+  const app = makeAppObject(options, deps, dispatch, stream.subscribe);
+  return app;
 }
 
 // The app dispatch: normalize, apply (custom dispatch first, applyOne
@@ -361,9 +304,10 @@ function applyBatch(
 // (single_repaint).
 function makeAppDispatch(
   options: AppOptions,
-  box: StateBox,
+  deps: ApplyDeps,
   applyOne: (effect: Effect) => void,
   publish: (previousState: unknown, collector: ChangeCollector) => void,
+  repaint: () => void,
 ): DispatchFn {
   return (input, ...rest) => {
     const batch = normalizeBatch(input, rest);
@@ -374,8 +318,10 @@ function makeAppDispatch(
     // path edits record their paths, any custom effect degrades the
     // ChangeSet to unknown (conservative full re-derive)
     const collector: ChangeCollector = { paths: [], unknownReason: null, intents: batch };
-    const previousState = box.state;
-    scopedCollector(collector, () => applyBatch(options, applyOne, collector, batch));
+    const previousState = deps.box.state;
+    applyPass(options.dispatch, deps, applyOne, collector, batch);
+    // an effect disposed the app mid-batch: nothing publishes or repaints
+    if (deps.disposed) return;
 
     // a lane-only batch changed nothing the view derives from
     // (interaction-lane lane_batch_no_repaint): it still publishes its
@@ -394,7 +340,9 @@ function makeAppDispatch(
     publish(previousState, collector);
 
     // exactly one repaint, scheduled on the next animation frame
-    scheduleRepaint(() => appView(options, () => box.state));
+    scheduleRepaint(() => {
+      if (!deps.disposed) repaint();
+    });
     return;
   };
 }

@@ -23,10 +23,7 @@
 //   own (tambor-cie gallery precedent), and the host is mountDemo
 //   reused wholesale — imported, not moved (task 2.2 helper clause).
 
-import {
-  configureLabelMeasure,
-} from "../../src/views/nodes.ts";
-import { domMeasure, mountDemo, whenHostFontsReady, type SpaHandle } from "../../src/spa/mount.ts";
+import { mountDemo, whenHostFontsReady, type SpaHandle } from "../../src/spa/mount.ts";
 import {
   makeApp,
   defaultHandler,
@@ -342,11 +339,9 @@ export function mountDocs(doc: HostDoc, container: HostElement): DocsHandle {
   const dropDom = wireDocsDom(handle.surface.host, container, handle.app, (batch) => {
     handle.app.dispatch(batch);
   });
-  const dropHost = wireDocsHost(container, handle.backend, () =>
-    docsView(handle.app.getState(), {
-      [CONTAINER_SIZE_KEY]: handle.backend.containerSize,
-    }),
-  );
+  // the app's backend reads the live container size, and its bound view
+  // carries the mount's label measure
+  const dropHost = wireDocsHost(container, handle.backend, () => handle.app.view());
   // The demo embed seam (task 7.2): one demo mounted over the drawn
   // slot, kept in sync by the wrapped backend.draw.
   const dropEmbed = wireDocsEmbed(doc, container, handle);
@@ -375,9 +370,5 @@ if (bootDoc !== undefined) {
   // The shell's font face must be ready before any view is built
   // (tambor-v3s) — see spa/main.ts.
   await whenHostFontsReady(d);
-  // Real text metrics BEFORE any view construction (tambor-0rp): the
-  // layout math measures labels — browser metrics or the 'addcomplete'
-  // overlap class returns.
-  configureLabelMeasure(domMeasure(d));
   mountDocs(d, d.getElementById("app") ?? d.body);
 }
