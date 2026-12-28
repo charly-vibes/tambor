@@ -22,7 +22,7 @@
 import { dispatch } from "../events/dispatch.ts";
 import type { TamborEvent } from "../events/event.ts";
 import { phaseTimers } from "../events/phase-timers.ts";
-import { makeApp, type App, type Cell, type ViewFn } from "../effects/dispatch.ts";
+import { makeApp, type App, type Cell, type EffectMap, type ViewFn } from "../effects/dispatch.ts";
 import type { Elem } from "../views/model.ts";
 
 export interface HeadlessAppOptions {
@@ -31,6 +31,8 @@ export interface HeadlessAppOptions {
   state?: unknown;
   /** an atom-like cell, passed through to make-app (used as given) */
   cell?: Cell<unknown>;
+  /** the app's effects, passed through to make-app */
+  effects?: EffectMap | readonly EffectMap[];
   /** raw mode: a routed event repaints even when it yields no intents */
   raw?: boolean;
 }
@@ -49,6 +51,7 @@ export function makeHeadlessApp(options: HeadlessAppOptions): HeadlessApp {
     view: options.view,
     ...(options.state !== undefined ? { state: options.state } : {}),
     ...(options.cell !== undefined ? { cell: options.cell } : {}),
+    effects: options.effects,
   });
 
   return {

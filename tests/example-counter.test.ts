@@ -26,6 +26,7 @@ import type { EventElem } from "../src/events/bubble.ts";
 import {
   counter as counterView,
   counterCounter as counterCounterView,
+  counterEffects,
 } from "./fixtures/counter/effects.ts";
 import { rootRef, type Ref } from "../src/effects/ref.ts";
 import { makeApp, cell, type Effect } from "../src/effects/dispatch.ts";
@@ -169,7 +170,7 @@ it("p_increment: state num becomes 11", () => {
   const effects = (rows[0] as ButtonNode).onClick?.() as Effect[];
   expect(effects).toEqual([["counter-increment", [["keypath", "num"]]]]);
   // applying it adds 1 to the number at the path and changes nothing else
-  const app = makeApp({ view: noopView, state });
+  const app = makeApp({ effects: counterEffects, view: noopView, state });
   app.dispatch(effects);
   expect(app.getState()).toEqual({ num: 11 });
 });
@@ -186,7 +187,7 @@ it("p_independent: nums becomes 0, 2, 2", () => {
   const second = ((rows[2] as TranslateNode).drawable as readonly Elem[])[0] as ButtonNode;
   const effects = second.onClick?.() as Effect[];
   expect(effects).toEqual([["counter-increment", [["keypath", "nums"], ["seq-nth", 1]]]]);
-  const app = makeApp({ view: noopView, state });
+  const app = makeApp({ effects: counterEffects, view: noopView, state });
   app.dispatch(effects);
   expect(app.getState()).toEqual({ nums: [0, 2, 2] });
 });
@@ -201,7 +202,7 @@ it("p_add: nums becomes 0, 1, 2, 0 and a fifth row appears", () => {
   // pressing Add Counter returns add-counter with the nums path
   const effects = (rows[0] as ButtonNode).onClick?.() as Effect[];
   expect(effects).toEqual([["add-counter", [["keypath", "nums"]]]]);
-  const app = makeApp({ view: noopView, state });
+  const app = makeApp({ effects: counterEffects, view: noopView, state });
   app.dispatch(effects);
   // applying it appends 0
   expect(app.getState()).toEqual({ nums: [0, 1, 2, 0] });
@@ -214,7 +215,7 @@ it("p_add: nums becomes 0, 1, 2, 0 and a fifth row appears", () => {
 // generator: num 10 and nums 0, 1, 2 — predicate: num becomes 11 and
 // nums becomes 0, 1, 2, 0
 it("p_counter_effects: num becomes 11 and nums becomes 0, 1, 2, 0", () => {
-  const app = makeApp({ view: noopView, state: { num: 10, nums: [0, 1, 2] } });
+  const app = makeApp({ effects: counterEffects, view: noopView, state: { num: 10, nums: [0, 1, 2] } });
   app.dispatch(["counter-increment", [["keypath", "num"]]]);
   app.dispatch(["add-counter", [["keypath", "nums"]]]);
   expect(app.getState()).toEqual({ num: 11, nums: [0, 1, 2, 0] });

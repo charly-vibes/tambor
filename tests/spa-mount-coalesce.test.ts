@@ -25,7 +25,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { mountSpa } from "../apps/gallery/todo-spa.ts";
 import { mountDemo } from "../src/spa/mount.ts";
-import { makeApp, defeffect } from "../src/effects/dispatch.ts";
+import { makeApp, type EffectMap } from "../src/effects/dispatch.ts";
 import { mouseMove } from "../src/events/event.ts";
 import { label, on, type Elem, type Vec2 } from "../src/views/model.ts";
 import {
@@ -42,14 +42,16 @@ import type { Path } from "../src/effects/paths.ts";
 // The rig's textarea-effect seam: the todo demo's bare makeApp carries
 // no textarea edit bridge — insert-text is wired per-demo (the editor
 // example routes EDIT_INTENTS through its own makeApp handler), so an
-// unregistered paste drops silently at the global registry (tap>), and
+// uninstalled paste drops silently at the app's registry (tap>), and
 // the surface→intent→state→paint pipeline the coalescer wraps never
-// runs. Register the minimal membrane-profile shape (["insert-text",
+// runs. Install the minimal membrane-profile shape (["insert-text",
 // text, textPath, extraPath] → set textPath) so pastes exercise the
 // live dispatch path this file's subject depends on.
-defeffect("insert-text", (dispatch, ...raw: unknown[]) => {
-  dispatch(["set", raw[1] as Path, raw[0]]);
-});
+const pasteEffects: EffectMap = {
+  "insert-text": (dispatch, ...raw: unknown[]) => {
+    dispatch(["set", raw[1] as Path, raw[0]]);
+  },
+};
 
 // The mounted test rig: the SPA handle plus the draw spy installed
 // after the initial draw, so every assertion counts only post-mount
@@ -80,7 +82,7 @@ function pump(frames: (() => void)[]): void {
 
 // A dispatched paste (the routed text-insert path): every paste is a
 // corpus wire round trip whose (focused) textarea clipboard rule
-// returns an insert-text intent, the rig's registry seam above applies
+// returns an insert-text intent, the rig's installed effect above applies
 // it to next-todo-text, and the paint schedules deferred — the
 // dispatch shape the burst scenarios coalesce. Returns the routed
 // event the surface forwards.
@@ -105,6 +107,7 @@ function mounted(opts?: Parameters<typeof mountSpa>[2]): Mounted {
   const container = doc.createElement("div");
   doc.body.appendChild(container);
   const spa = mountSpa(doc, container, opts);
+  spa.app.install!(pasteEffects);
   // The textarea clipboard rules are focus-gated (unfocused → empty
   // intents → no routed paint at all): focus the new-todo textarea the
   // same way the working sibling rig does

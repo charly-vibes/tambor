@@ -27,7 +27,15 @@
 //   ordinary user key can never collide with one. No behavior beyond
 //   the corpus.
 
-import { makeApp, type App, type Backend, type Effect, type Handler, type ViewFn } from "../effects/dispatch.ts";
+import {
+  makeApp,
+  type App,
+  type Backend,
+  type Effect,
+  type EffectMap,
+  type Handler,
+  type ViewFn,
+} from "../effects/dispatch.ts";
 import { select, type Path } from "../effects/paths.ts";
 import type { Intent, IntentList } from "../events/bubble.ts";
 import { dispatch } from "../events/dispatch.ts";
@@ -183,6 +191,8 @@ export interface TopAppOptions {
   state?: unknown;
   /** the state handler; defaults to the builtin-applying defaultHandler */
   handler?: Handler | undefined;
+  /** the app's effects, passed through to make-app */
+  effects?: EffectMap | readonly EffectMap[] | undefined;
   /** a custom dispatch for tests, undo history or an external store */
   dispatch?: ((effect: Effect) => unknown) | undefined;
   backend?: Backend | undefined;
@@ -210,6 +220,7 @@ export function makeTopApp(options: TopAppOptions): TopApp {
     ...(options.handler !== undefined ? { handler: options.handler } : {}),
     ...(options.dispatch !== undefined ? { dispatch: options.dispatch } : {}),
     ...(options.backend !== undefined ? { backend: options.backend } : {}),
+    effects: options.effects,
   });
 
   return {

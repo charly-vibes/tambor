@@ -45,6 +45,7 @@ export {
   type WorkerEffectResponse,
 } from "../components/worker_effect/envelope.ts";
 export {
+  workerEffectEffects,
   workerEffectHandler,
   type WorkerEffectErrorEffect,
   type WorkerEffectReplyEffect,

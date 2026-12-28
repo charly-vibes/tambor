@@ -26,7 +26,7 @@ Port of `defui` (`component.cljc`) as exercised by `defui_test.clj`. A component
 | nonliteral_missing_vals | invariant | for a non-literal call, missing values are filled from extra, then from the default, and contextual values from context | [[component.model]] |
 | call_site_identity | invariant | the extra of a child is addressed by a key derived from the sorted explicit prop paths, so the same call site keeps the same extra across renders and different call sites get different extra | [[component.model]] |
 | render_pure | invariant | render depends only on props, path values, extra and context | [[component.model]] |
-| render_cached | advisory | an equal props map yields a cached render keyed by component name plus props, and the cache is reset when any component is redefined | [[component.model]] |
+| render_cached | advisory | an equal props map yields a cached render keyed by component identity plus props, never shared between distinct components regardless of their names, and redefining a component resets only that component's cache | [[component.model]] |
 | event_forwarding | invariant | a component forwards pointer, key, key-event and global-move events to its rendered view, and answers the has-* queries from it | [[component.model]] |
 | clipboard_forwarding | advisory | the original leaves clipboard events unforwarded by default and the port forwards them so that textarea copy and paste work | [[component.model]] |
 | sizing_props | invariant | a component declaring width or height as props supports setWidth and setHeight by assoc, and stretch flags are read from its stretch props | [[component.model]] |

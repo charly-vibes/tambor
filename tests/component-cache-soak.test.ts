@@ -7,13 +7,13 @@
 //   state cardinality bounds its distinct rendered props maps), so the
 //   retained cache plateaus and heap stays flat; (b) hazard regime: the
 //   unbounded-key regime (props that never repeat) is BOUNDED by the
-//   per-name insertion-order cap (tambor-4r7 — the 54j.11 deferred
-//   decision), and any component redefinition still resets it; (c) key-cost:
+//   per-component insertion-order cap (tambor-4r7 — the 54j.11 deferred
+//   decision), and a redefinition starts empty; (c) key-cost:
 //   amortized ns/op of the cache-hit path (canonical serialization plus
 //   the two map lookups), printed for the record.
 // Rationale: the tambor-54j.11 acceptance bar — memory flat across 1M
 //   dispatches, key-construction cost reported, eviction policy decided
-//   and recorded. renderCacheStats() is a diagnostic introspection seam
+//   and recorded. renderCacheSize() is a diagnostic introspection seam
 //   only (component-cache.ts sits outside the public barrel, so this is
 //   not an app-facing API change).
 
@@ -26,7 +26,7 @@ import fc from "fast-check";
 import {
   cachedRender,
   clearRenderCache,
-  renderCacheStats,
+  renderCacheSize,
   RENDER_CACHE_MAX_ENTRIES,
 } from "../src/model/component-cache.ts";
 import { call, defineComponent, render } from "../src/model/component.ts";
@@ -75,9 +75,9 @@ describe("component render cache soak (tambor-54j.11)", { timeout: 180_000 }, ()
       }
     }
 
-    const stats = renderCacheStats();
+    const entries = renderCacheSize(line);
     // plateau: every distinct props map is cached exactly once
-    expect(stats.entries).toBe(VARIANTS);
+    expect(entries).toBe(VARIANTS);
 
     // heap sanity: sampled live heap (garbage included) grows by less
     // than the soak's working-set noise, not by retention
@@ -85,31 +85,31 @@ describe("component render cache soak (tambor-54j.11)", { timeout: 180_000 }, ()
     const growth = endHeap - startHeap;
      
     console.log(
-      `soak: entries=${stats.entries} components=${stats.components} ` +
+      `soak: entries=${entries} ` +
         `heap start=${(startHeap / 1e6).toFixed(1)}MB end=${(endHeap / 1e6).toFixed(1)}MB ` +
         `growth=${(growth / 1e6).toFixed(1)}MB sampled-min=${(minHeap / 1e6).toFixed(1)}MB max=${(maxHeap / 1e6).toFixed(1)}MB`,
     );
     // The deterministic flatness proof is the entry plateau above: the
-    // cache's retained memory is exactly its entries (name -> props-key
-    // -> render), so 485 entries cannot grow. The heap guard only has
+    // cache's retained memory is exactly its entries (component ->
+    // props-key -> render), so 485 entries cannot grow. The heap guard only has
     // to catch a real leak — unbounded entry retention over this soak
     // would retain hundreds of MB, not noise. 64MB absorbs uncollected
     // garbage (no gc under plain vitest) and parallel-worker jitter.
     expect(growth).toBeLessThan(64 * 1024 * 1024);
   });
 
-  it("hazard bounded: ever-changing props keys are capped per name; redefinition still resets (tambor-4r7)", () => {
+  it("hazard bounded: ever-changing props keys are capped per component; redefinition starts empty (tambor-4r7)", () => {
     clearRenderCache();
     const DISTINCT = 50_000;
     for (let i = 0; i < DISTINCT; i++) {
       render(call(line, { n: i, label: "unique" }));
     }
     // the 54j.11 linear-growth hazard is now bounded by the cap
-    expect(renderCacheStats().entries).toBe(RENDER_CACHE_MAX_ENTRIES);
+    expect(renderCacheSize(line)).toBe(RENDER_CACHE_MAX_ENTRIES);
 
-    // any redefinition resets the whole cache (render_cached)
-    defineComponent("soak-line", [{ keys: ["n", "label"] }], (props) => props);
-    expect(renderCacheStats().entries).toBe(0);
+    // the redefinition is a new identity with no retained renders
+    const redefined = defineComponent("soak-line", [{ keys: ["n", "label"] }], (props) => props);
+    expect(renderCacheSize(redefined)).toBe(0);
   });
 
   it("property: cache size stays bounded under a churn generator (fast-check)", () => {
@@ -130,8 +130,7 @@ describe("component render cache soak (tambor-54j.11)", { timeout: 180_000 }, ()
         for (let i = 0; i < n; i++) {
           render(call(line, { n: next(), label: "churn" }));
         }
-        const stats = renderCacheStats();
-        expect(stats.entries).toBeLessThanOrEqual(RENDER_CACHE_MAX_ENTRIES);
+        expect(renderCacheSize(line)).toBeLessThanOrEqual(RENDER_CACHE_MAX_ENTRIES);
       }),
       { numRuns: 100 },
     );
@@ -160,7 +159,7 @@ describe("component render cache soak (tambor-54j.11)", { timeout: 180_000 }, ()
 
   it("cachedRender bypass: unserializable props (function values) skip the cache entirely", () => {
     clearRenderCache();
-    const before = renderCacheStats().entries;
+    const before = renderCacheSize(line);
     let resolved = 0;
     // a function-valued prop makes canonical() return null -> no caching
     const withFn = call(line, { n: 2, label: () => "fn" });
@@ -173,6 +172,6 @@ describe("component render cache soak (tambor-54j.11)", { timeout: 180_000 }, ()
       return null;
     });
     expect(resolved).toBe(2);
-    expect(renderCacheStats().entries).toBe(before);
+    expect(renderCacheSize(line)).toBe(before);
   });
 });

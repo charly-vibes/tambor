@@ -5,8 +5,8 @@
 //   error effect the app's handler merges into state.
 // Responsibilities: the worker-effect spawn shape
 //   (["worker-effect", handlerName, input] — plain data, dispatched
-//   like any effect); workerEffectHandler — the EffectFn the app
-//   registers with defeffect, which sends the request through a
+//   like any effect); workerEffectEffects — the effect map an app
+//   installs; its workerEffectHandler sends the request through a
 //   WorkerEffectClient and, on the reply, dispatches the typed
 //   completion shape ([\"worker-effect-reply\", id, value]) or typed
 //   failure shape ([\"worker-effect-error\", id, message]).
@@ -24,7 +24,7 @@
 //   state on the reply effect — the same per-cell flow the notebook
 //   app rides (notebook-intents.ts), one shape over.
 
-import type { EffectFn } from "../../effects/dispatch.ts";
+import type { EffectFn, EffectMap } from "../../effects/dispatch.ts";
 import type { WorkerEffectClient } from "./client.ts";
 
 // The spawn shape: one worker-effect run, dispatched as plain data.
@@ -49,7 +49,12 @@ export type WorkerEffectErrorEffect = readonly [
   message: string,
 ];
 
-/** The EffectFn for defeffect("worker-effect", ...): dispatch a spawn
+/** The effect map running worker effects against this client. */
+export function workerEffectEffects(client: WorkerEffectClient): EffectMap {
+  return { "worker-effect": workerEffectHandler(client) };
+}
+
+/** The EffectFn for "worker-effect": dispatch a spawn
  * effect, and the reply (or typed error) comes back through the SAME
  * dispatch — the app registers its own handlers for
  * "worker-effect-reply" / "worker-effect-error" and merges state

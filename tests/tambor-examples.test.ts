@@ -25,6 +25,7 @@ import {
 import {
   counter as counterView,
   counterCounter as counterCounterView,
+  counterEffects,
 } from "./fixtures/counter/effects.ts";
 import { rootRef, type Ref } from "../src/effects/ref.ts";
 import { makeApp } from "../src/effects/dispatch.ts";
@@ -37,6 +38,7 @@ import { createCanvas } from "../src/render/domsim.ts";
 import { scanOf } from "./helpers/scan.ts";
 import { centreOf } from "./helpers/appview.ts";
 import { todoScenarios, type Scenario } from "./helpers/todo-scenarios.ts";
+import { todoEffects } from "../apps/examples/todo/todo.ts";
 
 // The three backends of the corpus (the generator's "each backend").
 const BACKENDS = ["canvas", "dom", "text"] as const;
@@ -159,7 +161,11 @@ function runScenarioOnBackend(be: BackendName, scenario: Scenario): void {
   const wire = makeWire(be, scenario.size);
   // each backend renders the app, unchanged
   wire.draw(scenario.view);
-  const app = makeApp({ view: () => null, state: scenario.state });
+  const app = makeApp({
+    effects: [counterEffects, todoEffects],
+    view: () => null,
+    state: scenario.state,
+  });
   for (const step of scenario.steps) {
     const before = wire.received.length;
     if (step.pos !== undefined) wire.pointer(step.pos);
@@ -203,7 +209,7 @@ function assertMoreRoutingProperty(): void {
         wire.pointer([more.x + bw / 2, more.y + bh / 2]);
         const intents = dispatch(view, wire.received[0]!);
         expect(intents).toEqual([["counter-increment", [["keypath", "nums"], ["seq-nth", i]]]]);
-        const app = makeApp({ view: () => null, state });
+        const app = makeApp({ effects: counterEffects, view: () => null, state });
         app.dispatch(intents);
         const out = (app.getState() as { nums: readonly number[] }).nums;
         expect(out[i]).toBe(nums[i]! + 1);

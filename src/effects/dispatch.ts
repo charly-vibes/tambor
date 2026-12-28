@@ -1,11 +1,11 @@
 // Purpose: effect.dispatch — the dispatch loop: effects as typed data,
-//   the global effect registry, dispatch with its three overload
+//   the per-app effect registry, dispatch with its three overload
 //   forms, and make-app. Commit/publication machinery (ChangeSet,
 //   DispatchCommit, subscribe) lives in effects/commits.ts and is
 //   re-exported here unchanged for existing importers.
 // Responsibilities: define the Effect data shape ([type, ...args]);
-//   defeffect registers handlers in a global registry (dispatchable by
-//   type, callable directly); apply builtins update/set/get/delete and
+//   make-app closes over its own registry built from the app's effect
+//   maps (duplicate types throw); apply builtins update/set/get/delete and
 //   clipboard-copy/clipboard-cut; skip and report unknown types; skip
 //   empty or nil batches; apply batches strictly in order; schedule
 //   exactly one repaint per dispatch on the next animation frame;
@@ -21,13 +21,11 @@
 //   subscribe threading from commits.ts.
 // Rationale: openspec/specs/effect-dispatch/spec.md and
 //   openspec/specs/interaction-lane/spec.md are the design authorities.
-//   The dispatcher registers no effects of its own; components and
-//   examples register theirs. A registered effect receives
-//   dispatch first; effects it dispatches are applied before it
-//   returns, without re-triggering the repaint (one repaint per
-//   top-level dispatch). Publication is downstream of dispatch (one-way
-//   dependency on commits.ts; the DispatchFn type import there is
-//   type-only, so no runtime cycle).
+//   The dispatcher registers no effects of its own: apps install the
+//   maps components export. A registered effect receives dispatch first;
+//   effects it dispatches apply before it returns, with one repaint per
+//   top-level dispatch. Publication is downstream of dispatch (commits.ts
+//   imports DispatchFn type-only, so no runtime cycle).
 
 import { deletePath, select, setPath, updatePath, type Path } from "./paths.ts";
 import type { Elem } from "../views/model.ts";
@@ -52,6 +50,8 @@ export type { CommitListener };
 export type Effect = readonly unknown[];
 
 export type EffectFn = (dispatch: DispatchFn, ...args: unknown[]) => unknown;
+/** Effect type to handler: the shape components export and apps install. */
+export type EffectMap = Readonly<Record<string, EffectFn>>;
 export type DispatchFn = (input: DispatchInput, ...rest: unknown[]) => undefined;
 export type DispatchInput = string | Effect | readonly Effect[] | null | undefined;
 export type Handler = (state: unknown, effects: readonly Effect[], ctx: EffectContext) => unknown;
@@ -68,20 +68,23 @@ export interface EffectContext {
 
 // The per-app ephemeral interaction lane (interaction-lane): plain
 // mutable record, never part of state, reached through the ctx
-// extra-keys seam so the global registry stays app-agnostic.
+// extra-keys seam.
 export type LaneStore = Record<string, unknown>;
 
-// The registry is global: defeffect registers under its namespaced type.
-const registry = new Map<string, EffectFn>();
-
-/** defeffect: register an effect handler; the function is also exposed by name for isolated tests. */
-export function defeffect(type: string, fn: EffectFn): EffectFn {
-  registry.set(type, fn);
-  return fn;
-}
-
-export function lookupEffect(type: string): EffectFn | undefined {
-  return registry.get(type);
+/** Adds the maps to one app's registry, all or nothing: a type already
+ * present (or repeated across the maps) throws. Returns the removal. */
+function installEffects(registry: Map<string, EffectFn>, maps: readonly EffectMap[]): () => void {
+  const added = new Map<string, EffectFn>();
+  for (const map of maps) {
+    for (const [type, fn] of Object.entries(map)) {
+      if (registry.has(type) || added.has(type)) throw new Error(`duplicate effect type: ${type}`);
+      added.set(type, fn);
+    }
+  }
+  for (const [type, fn] of added) registry.set(type, fn);
+  return () => {
+    for (const type of added.keys()) registry.delete(type);
+  };
 }
 
 // tap> — an unknown type is reported, never thrown.
@@ -164,6 +167,8 @@ export interface AppOptions {
   cell?: Cell<unknown>;
   /** the state handler; defaults to the builtin-applying defaultHandler */
   handler?: Handler | undefined;
+  /** this app's effects; a list composes maps and rejects a shared type */
+  effects?: EffectMap | readonly EffectMap[] | undefined;
   /** a custom dispatch for tests, undo history or an external store */
   dispatch?: ((effect: Effect) => unknown) | undefined;
   backend?: Backend | undefined;
@@ -185,6 +190,12 @@ export interface App {
    * (add-runtime-invalidation).
    */
   subscribe?(listener: CommitListener): () => void;
+  /**
+   * Add host-owned effects (a mount's request-focus) to this app's
+   * registry; throws on a type already present. Returns the removal.
+   * Optional for the same reason as subscribe.
+   */
+  install?(effects: EffectMap): () => void;
 }
 
 // make-app accepts an initial state or an atom and an optional handler,
@@ -221,6 +232,7 @@ function makeAppObject(
   dispatch: DispatchFn,
   getLane: () => LaneStore,
   subscribe: (listener: CommitListener) => () => void,
+  registry: Map<string, EffectFn>,
 ): App {
   return {
     view: () => appView(options, getState),
@@ -228,6 +240,7 @@ function makeAppObject(
     getState,
     getLane,
     subscribe,
+    install: (effects) => installEffects(registry, [effects]),
   };
 }
 
@@ -240,6 +253,7 @@ interface StateBox {
 // Everything applyEffect needs from its owning app.
 interface ApplyDeps {
   lane: LaneStore;
+  registry: Map<string, EffectFn>;
   ctx: EffectContext;
   handler: Handler;
   box: StateBox;
@@ -278,7 +292,7 @@ function applyEffect(effect: Effect, deps: ApplyDeps, internalDispatch: Dispatch
   const [type, ...args] = effect;
   if (type === "lane") return void applyLane(deps.lane, args);
   annotateCollector(type, args);
-  const fn = typeof type === "string" ? registry.get(type) : undefined;
+  const fn = typeof type === "string" ? deps.registry.get(type) : undefined;
   if (fn) return void fn(internalDispatch, ...args);
   deps.box.state = deps.handler(deps.box.state, [effect], deps.ctx);
   if (deps.useCell && deps.cell) deps.cell.value = deps.box.state;
@@ -291,6 +305,7 @@ export function makeApp(options: AppOptions): App {
   // here, threaded through the effect context's extra-keys seam
   const deps: ApplyDeps = {
     lane: {},
+    registry: new Map(),
     ctx: { backend: options.backend },
     handler: options.handler ?? defaultHandler,
     box,
@@ -298,6 +313,7 @@ export function makeApp(options: AppOptions): App {
     cell: options.cell,
   };
   deps.ctx = { backend: options.backend, lane: deps.lane };
+  installEffects(deps.registry, [options.effects ?? []].flat() as EffectMap[]);
 
   const applyOne = (effect: Effect): void => applyEffect(effect, deps, internalDispatch);
   const internalDispatch = makeInternalDispatch(applyOne);
@@ -314,7 +330,7 @@ export function makeApp(options: AppOptions): App {
     }
     return rawDispatch(input, ...rest);
   };
-  return makeAppObject(options, () => box.state, dispatch, () => deps.lane, stream.subscribe);
+  return makeAppObject(options, () => box.state, dispatch, () => deps.lane, stream.subscribe, deps.registry);
 }
 
 // The effects-apply section of a dispatch: an app-supplied dispatch

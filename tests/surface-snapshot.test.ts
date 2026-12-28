@@ -59,6 +59,7 @@ const SURFACE: Surface = {
     "timers",
     "views",
     "vstack",
+    "workerEffectEffects",
     "workerEffectHandler",
   ],
   "./core": [
@@ -78,7 +79,6 @@ const SURFACE: Surface = {
     "currentLabelMeasure",
     "defaultHandler",
     "defaultMeasure",
-    "defeffect",
     "deletePath",
     "height",
     "horizontalLayout",
@@ -90,7 +90,6 @@ const SURFACE: Surface = {
     "keyed",
     "keywordPred",
     "label",
-    "lookupEffect",
     "makeApp",
     "makeNode",
     "normalize",

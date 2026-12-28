@@ -8,7 +8,7 @@ statement: "WHEN a handler returns effects THE dispatcher SHALL apply them in or
 
 ## Purpose
 
-Port of `defeffect`, `dispatch!`, `default-handler` and `make-app`. Effects are typed data: `["update", path, fn, ...args]`, a member of the Effect union in typing.model. A registered effect is a function whose first parameter is `dispatch`, so effects compose (`counter-increment` is `dispatch(update, $num, inc)`). `dispatch` is overloaded in the original: a bare keyword is a single effect, a sequence of effects is a batch, and `type, ...args` is one effect. An unknown type is logged through `tap>` and returns nil, and it never throws. `make-app` accepts an initial state or an atom and an optional handler, wraps the handler to skip empty or nil batches, and returns a view function.
+Port of membrane's effect registration, `dispatch!`, `default-handler` and `make-app`. Effects are typed data: `["update", path, fn, ...args]`, a member of the Effect union in typing.model. A registered effect is a function whose first parameter is `dispatch`, so effects compose (`counter-increment` is `dispatch(update, $num, inc)`). `dispatch` is overloaded in the original: a bare keyword is a single effect, a sequence of effects is a batch, and `type, ...args` is one effect. An unknown type is logged through `tap>` and returns nil, and it never throws. `make-app` accepts an initial state or an atom and an optional handler, wraps the handler to skip empty or nil batches, and returns a view function.
 
 ## Constraints
 
@@ -21,7 +21,7 @@ Port of `defeffect`, `dispatch!`, `default-handler` and `make-app`. Effects are 
 | dispatch_overloads | invariant | dispatch accepts a single effect type, a single effect with args, or a sequence of effect vectors | [[effect.dispatch]] |
 | unknown_effect_skipped | invariant | an unknown type is reported and skipped, returns nil, and the rest of the batch still runs | [[effect.dispatch]] |
 | compose_via_dispatch | invariant | a registered effect receives dispatch first and any effect it dispatches is applied before it returns | [[effect.dispatch]] |
-| registry_global | invariant | defeffect registers the handler in a global registry under its namespaced type and also exposes the function by name for isolated tests | [[effect.dispatch]] |
+| registry_global | invariant | make-app takes the app's effects maps, rejects a type present twice, and resolves dispatched types only against that app's own registry; there is no global registry, and a registered effect stays directly callable for isolated tests | [[effect.dispatch]] |
 | args_captured_at_render | invariant | effect arguments are values captured when the handler returned, so add-todo then set next-todo-text to empty adds the text that was there at click time | [[effect.dispatch]] |
 | empty_batch_noop | invariant | an empty or nil batch calls no handler and triggers no repaint | [[effect.dispatch]] |
 | single_repaint | invariant | a batch triggers one repaint, scheduled on the next animation frame | [[effect.dispatch]] |
@@ -57,7 +57,7 @@ Port of `defeffect`, `dispatch!`, `default-handler` and `make-app`. Effects are 
 | p_overloads | unit | [[effect.dispatch.dispatch_overloads]] | the three call forms | all three apply the same effect |
 | p_unknown | unit | [[effect.dispatch.unknown_effect_skipped]] | batch with an unknown type | later effects still apply and nothing throws |
 | p_compose | unit | [[effect.dispatch.compose_via_dispatch]] | counter-increment | dispatching it increments the number at the path |
-| p_registry | unit | [[effect.dispatch.registry_global]] | defining an effect | it is both dispatchable by type and callable directly |
+| p_registry | unit | [[effect.dispatch.registry_global]] | an app with a one-entry effects map | dispatching its type applies it, it is directly callable, and a second app without the map reports the type as unknown |
 | p_captured | unit | [[effect.dispatch.args_captured_at_render]] | button click with next-todo-text hello | state ends with a todo hello and next-todo-text empty |
 | p_empty | unit | [[effect.dispatch.empty_batch_noop]] | empty batch | no repaint and no handler call |
 | p_repaint | unit | [[effect.dispatch.single_repaint]] | batch of N effects | exactly one repaint is scheduled |
@@ -117,8 +117,8 @@ Every property row SHALL be verified by exactly one dedicated scenario;
 
 #### Scenario: p_registry
 
-- **WHEN** defining an effect
-- **THEN** it is both dispatchable by type and callable directly
+- **WHEN** an app with a one-entry effects map
+- **THEN** dispatching its type applies it, it is directly callable, and a second app without the map reports the type as unknown
 - **VERIFIES** [[effect.dispatch.p_registry]]
 
 #### Scenario: p_captured

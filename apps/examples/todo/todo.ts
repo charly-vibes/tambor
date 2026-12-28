@@ -32,7 +32,7 @@ import {
 } from "../../../src/views/model.ts";
 import {verticalLayout } from "../../../src/views/layout.ts";
 import type { Path, Pred } from "../../../src/effects/paths.ts";
-import { defeffect } from "../../../src/effects/dispatch.ts";
+import type { EffectMap } from "../../../src/effects/dispatch.ts";
 import { wrapOn, type IntentList } from "../../../src/events/bubble.ts";
 import { textarea } from "../../../src/components/textarea/textarea.ts";
 import { initialTextareaExtra } from "../../../src/components/textarea/edit.ts";
@@ -68,21 +68,23 @@ export function todoState(): TodoState {
   };
 }
 
-// add-todo (add_appends): appends a todo with the carried description
-// and complete? false to the end of the underlying list. Registered
-// like any other effect, so app.dispatch applies it.
-defeffect("add-todo", (dispatch, ...raw: unknown[]) => {
-  const target = raw[0] as Path;
-  const text = raw[1] as string;
-  dispatch([
-    "update",
-    target,
-    (todos: unknown) => [
-      ...(todos as readonly TodoItem[]),
-      { description: text, "complete?": false },
-    ],
-  ]);
-});
+/** add-todo (add_appends): appends a todo with the carried description
+ * and complete? false to the end of the underlying list. An app
+ * installs the map, so app.dispatch applies it. */
+export const todoEffects: EffectMap = {
+  "add-todo": (dispatch, ...raw: unknown[]) => {
+    const target = raw[0] as Path;
+    const text = raw[1] as string;
+    dispatch([
+      "update",
+      target,
+      (todos: unknown) => [
+        ...(todos as readonly TodoItem[]),
+        { description: text, "complete?": false },
+      ],
+    ]);
+  },
+};
 
 // The state paths the app edits.
 export const TODOS_PATH: Path = [["keypath", "todos"]];

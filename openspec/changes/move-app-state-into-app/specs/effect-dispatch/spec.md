@@ -3,8 +3,9 @@
 ### Requirement: registry_global
 
 Effects SHALL be registered per app: `makeApp` SHALL take an
-`effects` map (plain `Record<effectType, EffectFn>`), SHALL reject a
-map containing a duplicate effect type, and SHALL resolve dispatched
+`effects` map (plain `Record<effectType, EffectFn>`) or a list of such
+maps, SHALL reject a list in which an effect type appears twice, and
+SHALL resolve dispatched
 effect types only against that app's own map — there SHALL be no
 global effect registry, no global `defeffect` registration function,
 and importing any module SHALL NOT register an effect. A registered
@@ -22,8 +23,7 @@ still compose by dispatching further effects.
 
 #### Scenario: duplicate type throws at makeApp
 
-- **WHEN** an effects map contains the same effect type twice (two
-  merged maps sharing a key)
+- **WHEN** two maps in an effects list share an effect type
 - **THEN** makeApp throws naming the colliding type and no app is
   created
 

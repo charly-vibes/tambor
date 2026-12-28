@@ -45,7 +45,7 @@ traces_to = "[[effect.dispatch]]"
 [[constraints]]
 id = "registry_global"
 kind = "invariant"
-expr = "defeffect registers the handler in a global registry under its namespaced type and also exposes the function by name for isolated tests"
+expr = "make-app takes the app's effects maps, rejects a type present twice, and resolves dispatched types only against that app's own registry; there is no global registry, and a registered effect stays directly callable for isolated tests"
 traces_to = "[[effect.dispatch]]"
 
 [[constraints]]

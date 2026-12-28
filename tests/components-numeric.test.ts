@@ -15,7 +15,7 @@ import { makeApp } from "../src/effects/dispatch.ts";
 import { select, type Path } from "../src/effects/paths.ts";
 import { dispatch as dispatchEvent } from "../src/events/dispatch.ts";
 import { mouseDown,} from "../src/events/event.ts";
-import { counter, decNum, incNum } from "../src/components/numeric/counter.ts";
+import { counter, decNum, incNum, numericEffects } from "../src/components/numeric/counter.ts";
 import {
   bounds,
   type Elem,
@@ -121,12 +121,12 @@ it("p_buttons: dec and inc effects carry path and limit", () => {
 // predicate: stays 3 then becomes 2
 it("p_dec: stays 3 then becomes 2", () => {
   // num 3 with min 3: the decrement clamps at the limit
-  const clamped = makeApp({ view: () => null, state: { num: 3 } });
+  const clamped = makeApp({ effects: numericEffects, view: () => null, state: { num: 3 } });
   clamped.dispatch(["dec", $NUM, 3]);
   expect((clamped.getState() as Record<string, unknown>)["num"]).toBe(3);
 
   // num 3 with no min: it becomes 2
-  const free = makeApp({ view: () => null, state: { num: 3 } });
+  const free = makeApp({ effects: numericEffects, view: () => null, state: { num: 3 } });
   free.dispatch(["dec", $NUM]);
   expect((free.getState() as Record<string, unknown>)["num"]).toBe(2);
 
@@ -145,12 +145,12 @@ it("p_dec: stays 3 then becomes 2", () => {
 // predicate: stays 3 then becomes 4
 it("p_inc: stays 3 then becomes 4", () => {
   // num 3 with max 3: the increment clamps at the limit
-  const clamped = makeApp({ view: () => null, state: { num: 3 } });
+  const clamped = makeApp({ effects: numericEffects, view: () => null, state: { num: 3 } });
   clamped.dispatch(["inc", $NUM, 3]);
   expect((clamped.getState() as Record<string, unknown>)["num"]).toBe(3);
 
   // num 3 with no max: it becomes 4
-  const free = makeApp({ view: () => null, state: { num: 3 } });
+  const free = makeApp({ effects: numericEffects, view: () => null, state: { num: 3 } });
   free.dispatch(["inc", $NUM]);
   expect((free.getState() as Record<string, unknown>)["num"]).toBe(4);
 

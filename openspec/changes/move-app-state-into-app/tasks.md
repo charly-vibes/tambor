@@ -2,14 +2,14 @@
 
 ## 1. Per-app effect registry
 
-- [ ] 1.1 Red: `makeApp({ effects: { a, b } })` resolves both effects;
+- [x] 1.1 Red: `makeApp({ effects: { a, b } })` resolves both effects;
       two apps with different maps do not see each other's effects;
       a duplicate type in one map throws at makeApp with the
       colliding type named.
-- [ ] 1.2 Green: registry becomes a makeApp-closed map; `defeffect` /
+- [x] 1.2 Green: registry becomes a makeApp-closed map; `defeffect` /
       `lookupEffect` and the module-level Map are deleted; exported
       names removed from barrels.
-- [ ] 1.3 Red→Green: component effect maps — `hoverEffects`
+- [x] 1.3 Red→Green: component effect maps — `hoverEffects`
       (`src/components/hover/hover.ts:197`), `selectEffects`
       (`src/components/select/dropdown.ts:53`),
       `workerEffectEffects` (`src/components/worker_effect/effect.ts`),
@@ -18,16 +18,16 @@
       (`tests/fixtures/counter/`, conversion promised by
       `separate-library-from-apps` task 2.2) — exported, installed by
       their tests and the gallery/docs apps.
-- [ ] 1.4 Red→Green: `request-focus` is installed by the mount from
+- [x] 1.4 Red→Green: `request-focus` is installed by the mount from
       its own focus surface (no global surface); two mounts on one
       page focus their own surfaces (pin with jsdom).
 
 ## 2. Identity-keyed render cache
 
-- [ ] 2.1 Red: two components with the same name render their own
+- [x] 2.1 Red: two components with the same name render their own
       outputs (mirror of probe run2.ts); redefining component A does
       not clear component B's cached renders.
-- [ ] 2.2 Green: cache becomes `WeakMap<Component, Map<propsKey,
+- [x] 2.2 Green: cache becomes `WeakMap<Component, Map<propsKey,
       value>>`; redefinition replaces that component's props map;
       rationale comment added (pure memo carve-out).
 
@@ -69,15 +69,15 @@
       (`tools/module-state-lint.mjs`) is gone, `npx eslint .` reports no
       module-state warnings, any new site is an error, and only the 5.1
       carve-outs are exempt.
-- [ ] 5.3 Update `tests/effect-dispatch.test.ts`, spa-mount tests and
+- [x] 5.3 Update `tests/effect-dispatch.test.ts`, spa-mount tests and
       every test that called `defeffect` to install effect maps.
 
 ## 6. Corpus sync
 
-- [ ] 6.1 effect-dispatch delta: MODIFIED `registry_global` (per-app
+- [x] 6.1 effect-dispatch delta: MODIFIED `registry_global` (per-app
       map, duplicate rejection, no global function), ADDED app-disposal
       requirement; run `ah sync`, rebind contracts for `p_registry`.
-- [ ] 6.2 component-model delta: MODIFIED `render_cached` (identity
+- [x] 6.2 component-model delta: MODIFIED `render_cached` (identity
       key; redefinition clears only that component); `p_cache` scenario
       re-verified with the same VERIFIES link.
 - [ ] 6.3 `spk lint openspec/specs` + `spk graph` green.

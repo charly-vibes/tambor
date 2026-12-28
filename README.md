@@ -30,7 +30,7 @@ ESM-only, zero runtime dependencies. Subpath exports: `@charly-vibes/tambor` (ev
 The library is plain data in, plain values out — no classes, no `this`:
 
 ```ts
-import { todoApp, todoState } from "./apps/examples/todo/todo.ts";
+import { todoApp, todoEffects, todoState } from "./apps/examples/todo/todo.ts";
 import { makeApp } from "./src/effects/dispatch.ts";
 import { dispatch } from "./src/events/dispatch.ts";
 
@@ -38,6 +38,7 @@ import { dispatch } from "./src/events/dispatch.ts";
 const app = makeApp({
   view: (state, context) => todoApp(state as typeof todoState, context),
   state: todoState(),
+  effects: todoEffects, // the custom effects this app's intents use
   backend: { containerSize: [300, 300] },
 });
 

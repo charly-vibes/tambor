@@ -15,8 +15,6 @@ export * from "./views/model.ts";
 export * from "./views/layout.ts";
 export * from "./effects/paths.ts";
 export {
-  defeffect,
-  lookupEffect,
   defaultHandler,
   makeApp,
   cell,
@@ -28,6 +26,7 @@ export {
   type Effect,
   type EffectContext,
   type EffectFn,
+  type EffectMap,
   type App,
   type AppOptions,
   type Backend,

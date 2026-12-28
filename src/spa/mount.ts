@@ -26,8 +26,8 @@
 //   a separate canvas would only ever see synthetic hits. The mount
 //   also owns the SPA focus plumbing (tambor-e5n, spa/focus.ts): the
 //   corpus request-focus effect the textarea handlers emit is
-//   registered on the dispatcher (it sets the ::context/focus state
-//   and focuses the surface host), and the focus state is merged into
+//   installed into the mounted app (it sets the ::context/focus state
+//   and focuses this mount's surface host), and the focus state is merged into
 //   the view context (spaFocusView) so textareas see their focused
 //   state. Input hardening (tambor-hyw) is surface wiring too: the
 //   keydowns the app handles preventDefault (the page does not
@@ -65,7 +65,7 @@ import {
   type HostDoc,
   type HostElement,
 } from "../interop/domhost.ts";
-import { setFocusSurface } from "./focus.ts";
+import { focusEffects } from "./focus.ts";
 import { VIEWPORT } from "./viewport.ts";
 import { wireSurfaceInput } from "./surface-input.ts";
 import { wireExtentSizing } from "./extent.ts";
@@ -182,7 +182,7 @@ function mountSurface(
   return surface;
 }
 
-// Unmount seam: remove the host element, drop the focus surface, clear
+// Unmount seam: remove the host element, clear
 // the debug seam, release the counters this mount enabled (never an
 // external meter's seam), and kill the coalescer — post-unmount frames
 // must not re-derive + draw into the detached tree.
@@ -195,7 +195,6 @@ function mountUnmount(
 ): void {
   // surface == root (tambor-huu): one host element to remove
   container.removeChild(root.host);
-  setFocusSurface(null);
   clearDebug?.();
   releaseCounters();
   coalescer?.drop();
@@ -223,6 +222,9 @@ export function mountDemo(
   const root = backend.root as RealDomElement;
   const surface = mountSurface(backend, container, wire.route, wire.viewFor);
 
+  /** request-focus is mount wiring: this mount's surface, this app's map. */
+  const removeFocus = app.install?.(focusEffects({ focus: () => surface.host.focus?.() }));
+
   const clearDebug = wireDebugSnapshot(app, backend, opts);
 
   return {
@@ -235,6 +237,9 @@ export function mountDemo(
     // default ever has one pending, so this is a no-op in "immediate"
     // mode and the no-rAF fallback.
     flush: () => coalescer?.flush(),
-    unmount: () => mountUnmount(container, root, coalescer, clearDebug, releaseCounters),
+    unmount: () => {
+      removeFocus?.();
+      mountUnmount(container, root, coalescer, clearDebug, releaseCounters);
+    },
   };
 }

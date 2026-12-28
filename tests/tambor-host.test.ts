@@ -28,6 +28,7 @@ import {
   NEXT_TEXT_PATH,
   TODOS_PATH,
   todoApp,
+  todoEffects,
   todoItem,
   todoState,
   toggle,
@@ -88,7 +89,7 @@ it("p_host: the same effects result with no conversion calls", () => {
     const tsFilter = dispatch(toggleView, mouseDown(centreOf(activeOpt)));
     expect(tsFilter).toEqual([["set", FILTER_PATH, "active"]]);
 
-    const tsApp = makeApp({ view: () => null, state: todoState() });
+    const tsApp = makeApp({ effects: todoEffects, view: () => null, state: todoState() });
     for (const batch of [tsAdd, tsComplete, tsDelete, tsFilter]) tsApp.dispatch(batch);
 
     // --- the same todo example in ClojureScript: keyword tags, keyword

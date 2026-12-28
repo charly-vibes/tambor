@@ -15,6 +15,7 @@ import fc from "fast-check";
 
 import { call, defineComponent, render, type Props } from "../src/model/component.ts";
 import type { Path } from "../src/effects/paths.ts";
+import { clearRenderCache } from "../src/model/component-cache.ts";
 import { propsBody } from "./helpers/component-model.ts";
 
 // p_identity — derives_from: component.model.call_site_identity
@@ -71,10 +72,10 @@ it("p_render_pure: outputs deep-equal", () => {
       expect(r2).toEqual(r1);
 
       // and a re-render of the very same call (the cache cleared in
-      // between by a redefinition) deep-equals the first output
+      // between) deep-equals the first output
       const same = call(pureA, { v });
       const before = render(same) as { marker: unknown };
-      defineComponent("pure-a", [{ keys: ["v"] }], cacheBody); // clears the cache
+      clearRenderCache();
       const after = render(same) as { marker: unknown };
       expect(after).toEqual(before);
     }),
@@ -94,7 +95,7 @@ it("p_cache: second render reuses the first, and redefinition clears the cache",
   expect(r2).toBe(r1);
   // different props render fresh
   expect(render(call(comp, { v: 2 }))).not.toBe(r1);
-  // the cache is reset when any component is redefined
-  defineComponent("cache-comp", [{ keys: ["v"] }], cacheBody);
-  expect(render(call(comp, { v: 1 }))).not.toBe(r1);
+  // a redefinition starts from an empty cache
+  const redefined = defineComponent("cache-comp", [{ keys: ["v"] }], cacheBody);
+  expect(render(call(redefined, { v: 1 }))).not.toBe(r1);
 });

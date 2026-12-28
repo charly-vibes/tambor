@@ -14,8 +14,8 @@
 //   route through dispatch → makeApp's registry-aware dispatcher.
 
 import { render, call } from "../../src/model/component.ts";
-import { counter } from "../../src/components/numeric/counter.ts";
-import { dropdown } from "../../src/components/select/dropdown.ts";
+import { counter, numericEffects } from "../../src/components/numeric/counter.ts";
+import { dropdown, selectEffects } from "../../src/components/select/dropdown.ts";
 import { makeApp, type App } from "../../src/effects/dispatch.ts";
 import type { Path } from "../../src/effects/paths.ts";
 // type-only: the todo demo's state shape rides the registry contract,
@@ -37,8 +37,9 @@ export interface DemoDef {
 // --- example-todo ----------------------------------------------------------
 
 async function loadTodoDemo(): Promise<App> {
-  const { todoApp, todoState } = await import("../examples/todo/todo.ts");
+  const { todoApp, todoEffects, todoState } = await import("../examples/todo/todo.ts");
   return makeApp({
+    effects: todoEffects,
     view: (state, context) =>
       todoApp(state as TodoState, context as { focus?: unknown }),
     state: todoState(),
@@ -65,6 +66,7 @@ function counterView(state: unknown): Elem {
 function createCounterDemo(): App {
   return makeApp({
     view: (state) => counterView(state),
+    effects: numericEffects,
     state: { num: 5 } as CounterState,
     backend: { containerSize: VIEWPORT },
   });
@@ -111,6 +113,7 @@ function dropdownView(state: unknown): Elem {
 function createSelectDemo(): App {
   return makeApp({
     view: (state) => dropdownView(state),
+    effects: selectEffects,
     state: { selected: null, "open?": false, "::extra": {} } as SelectState,
     backend: { containerSize: VIEWPORT },
   });

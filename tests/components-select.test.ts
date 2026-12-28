@@ -21,7 +21,7 @@ import { mouseDown, mouseMove, mouseMoveGlobal } from "../src/events/event.ts";
 import { HOVER_FILL, SELECTED_FILL, WHITE } from "../src/components/select/list.ts";
 import { hoverKey } from "../src/components/select/hover.ts";
 import type { Elem } from "../src/views/model.ts";
-import { dropdown } from "../src/components/select/dropdown.ts";
+import { dropdown, selectEffects } from "../src/components/select/dropdown.ts";
 import {
   applyEffects,
   collect,
@@ -197,13 +197,13 @@ it("p_select_sets: the selected path holds the value", () => {
   fc.assert(
     fc.property(fc.string({ minLength: 1 }), fc.jsonValue(), (key, value) => {
       const path: Path = [["keypath", key]];
-      const app = makeApp({ view: () => null, state: {} });
+      const app = makeApp({ effects: selectEffects, view: () => null, state: {} });
       app.dispatch(["select", path, value]);
       expect(selectPath(app.getState() as Record<string, unknown>, path)).toEqual(value);
     }),
   );
   // and the corpus scenario reads back "that" at the selected path
-  const app = makeApp({ view: () => null, state: { selected: null } });
+  const app = makeApp({ effects: selectEffects, view: () => null, state: { selected: null } });
   app.dispatch(["select", $SELECTED, "that"]);
   expect(app.getState()).toEqual({ selected: "that" });
 });

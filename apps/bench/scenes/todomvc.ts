@@ -14,7 +14,7 @@
 //   apps/gallery/gallery.ts).
 
 import { makeApp, type App } from "../../../src/effects/dispatch.ts";
-import { todoApp, type TodoItem, type TodoState } from "../../examples/todo/todo.ts";
+import { todoApp, todoEffects, type TodoItem, type TodoState } from "../../examples/todo/todo.ts";
 import { VIEWPORT } from "../../../src/spa/viewport.ts";
 
 // The todo item the bench seeds: "todo <n>", every fifth complete.
@@ -43,6 +43,7 @@ export function todoBenchState(): TodoState {
 // todoApp view — the same wire the gallery's todo demo uses.
 export function createTodoBenchApp(): App {
   return makeApp({
+    effects: todoEffects,
     view: (state, context) =>
       todoApp(state as TodoState, context as { focus?: unknown }),
     state: todoBenchState(),

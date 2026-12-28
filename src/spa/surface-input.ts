@@ -4,8 +4,8 @@
 // Responsibilities: wheel forwarding (tambor-gov), input hardening
 //   (tambor-hyw: handled keys preventDefault, pointer gestures get
 //   capture/cancel and a synthetic mouse-up delivery, IME composition
-//   inserts text) and the focus plumbing (tambor-e5n), composed by
-//   wireSurfaceInput — the one call a mount makes.
+//   inserts text), composed by wireSurfaceInput — the one call a mount
+//   makes.
 // Rationale: openspec/specs/example-todo/spec.md and the shared mount
 //   plumbing are unchanged — these seams live on the surface element,
 //   not on the corpus wire; the split is code organization only.
@@ -20,10 +20,6 @@ import {
   type TamborEvent,
 } from "../events/event.ts";
 import { MODIFIER_KEYS, normalizeKey, pointerTypeOf } from "../render/input.ts";
-import {
-  registerSpaFocus,
-  setFocusSurface,
-} from "./focus.ts";
 
 // Wheel forwarding (tambor-gov): backend-render's input_forwarded says
 // raw wheel events are normalised and forwarded, but the backend
@@ -156,21 +152,10 @@ function wireIme(surface: RealDomElement, deliver: (ev: TamborEvent) => void): v
   });
 }
 
-// Focus plumbing (tambor-e5n): register the corpus request-focus
-// effect (textarea handlers emit it; without this the dispatcher drops
-// it as unknown) and point it at this mount's surface — the registry
-// is global, so the ref is per-mount and cleared on unmount; the
-// surface capability is DOM focus, carried by the host element.
-function wireFocus(surface: RealDomElement): void {
-  registerSpaFocus();
-  setFocusSurface({ focus: () => surface.host.focus?.() });
-}
-
 // Surface wiring: every raw-DOM seam hangs off the surface element —
 // wheel forwarding (tambor-gov), input hardening (tambor-hyw: handled
 // keys preventDefault, pointer gestures get capture/cancel and mouse-up
-// delivery, IME composition inserts text) and the focus plumbing
-// (tambor-e5n).
+// delivery, IME composition inserts text).
 export function wireSurfaceInput(
   surface: RealDomElement,
   route: (ev: TamborEvent) => void,
@@ -180,5 +165,4 @@ export function wireSurfaceInput(
   wireKeyGuard(surface);
   wirePointerCapture(surface, backend.deliver.bind(backend));
   wireIme(surface, backend.deliver.bind(backend));
-  wireFocus(surface);
 }

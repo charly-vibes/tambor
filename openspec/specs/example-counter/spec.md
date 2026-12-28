@@ -23,7 +23,7 @@ Acceptance spec from `src/membrane/example/counter.cljc` and the README. `counte
 | label_shows_number | invariant | the label text is the decimal string of num | [[example.counter]] |
 | raw_mode_supported | invariant | a handler that mutates external state and returns nil is allowed in raw mode and triggers a repaint | [[example.counter]] |
 | counter_touch_target | invariant | the more button has a hit area of at least 44 by 44 on touch devices | [[example.counter]] |
-| counter_effects | invariant | the example module registers its own effects, where counter-increment updates a path with inc and add-counter updates a path with conj of 0 | [[example.counter]] |
+| counter_effects | invariant | the example module registers its own effects, where counter-increment updates a path with inc and add-counter updates a path with conj of 0; the handlers are exported as an effect map an app installs explicitly, and importing the module registers nothing | [[example.counter]] |
 
 ## Model
 

@@ -1,7 +1,7 @@
 // Purpose: the original SPA todo mount (tambor-e2y) — a makeApp over
 //   the todoApp view and todoState mounted through the corpus wire.
-// Responsibilities: createTodoApp (registry-aware dispatcher: defeffect
-//   effects like add-todo apply, focus-context merged via spaFocusView)
+// Responsibilities: createTodoApp (todoEffects installed, so add-todo
+//   applies; focus-context merged via spaFocusView)
 //   and mountSpa(doc, container, opts?) — DomBackend with the realDomFactory
 //   plus mountDemo's subscription loop (opts carries the frame-coalescing
 //   mode, add-frame-coalescing D3).
@@ -12,7 +12,7 @@
 //   behind this module (imported by tests and nothing in the entry).
 //   openspec/specs/example-todo/spec.md stays the design authority.
 
-import { todoApp, todoState, type TodoState } from "../examples/todo/todo.ts";
+import { todoApp, todoEffects, todoState, type TodoState } from "../examples/todo/todo.ts";
 import { makeApp, type App } from "../../src/effects/dispatch.ts";
 import { spaFocusView } from "../../src/spa/focus.ts";
 import { VIEWPORT } from "../../src/spa/viewport.ts";
@@ -28,6 +28,7 @@ export function createTodoApp(): App {
     view: spaFocusView((state, context) =>
       todoApp(state as TodoState, context as { focus?: unknown })),
     state: todoState(),
+    effects: todoEffects,
     backend: { containerSize: VIEWPORT },
   });
 }

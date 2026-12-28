@@ -7,8 +7,8 @@
 //   nil-to-val path step, contextual props sourced from context, the
 //   call-site fill for literal and non-literal maps, per-call-site extra
 //   scratch keyed by the sorted explicit prop paths, memoized rendering
-//   keyed by component name plus props (reset when any component is
-//   redefined). setWidth/setHeight and the stretch flags live in
+//   keyed by component identity plus props (a redefinition starts
+//   empty). setWidth/setHeight and the stretch flags live in
 //   component-sizing.ts and are re-exported here.
 // Rationale: openspec/specs/component-model/spec.md is the design authority — never
 //   improvise semantics beyond its constraint rows. It ports membrane's
@@ -87,17 +87,11 @@ export interface ComponentCall {
 // top-level-ui reads the extra and context of the state itself.
 export const ROOT_EXTRA_KEY = "::extra";
 export const ROOT_CONTEXT_KEY = "::context";
-import { cachedRender, clearRenderCache } from "./component-cache.ts";
+import { cachedRender } from "./component-cache.ts";
 
 const ROOT_EXTRA_PATH: Path = [["keypath", ROOT_EXTRA_KEY]];
 const ROOT_CONTEXT_PATH: Path = [["keypath", ROOT_CONTEXT_KEY]];
 
-// The render cache, keyed by component name plus an equal props map
-// (render_cached). A props map that cannot be serialised (it carries a
-// function) is never cached.
-// A canonical serialisation of a props map for cache lookups: object
-// keys sorted, cycles replaced by a placeholder. Returns null when the
-// value carries a function and so cannot be keyed safely.
 function keypath(k: string | number): Path {
   return [["keypath", k]];
 }
@@ -150,9 +144,6 @@ export function defineComponent(
     as: mapDecl.as,
     body,
   };
-  // any component redefinition resets the cache (render_cached: the
-  // cache is reset when any component is redefined)
-  clearRenderCache();
   return component;
 }
 

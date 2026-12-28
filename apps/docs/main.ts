@@ -38,7 +38,7 @@ import {
 } from "../../src/effects/dispatch.ts";
 import type { Path } from "../../src/effects/paths.ts";
 import { call, render } from "../../src/model/component.ts";
-import { dropdown } from "../../src/components/select/dropdown.ts";
+import { dropdown, selectEffects } from "../../src/components/select/dropdown.ts";
 import type { Options } from "../../src/components/select/types.ts";
 import type { HostDoc, HostElement } from "../../src/interop/domhost.ts";
 import { button, label, withColor } from "../../src/views/nodes.ts";
@@ -47,7 +47,7 @@ import type { DomBackend } from "../../src/render/dom.ts";
 import { VIEWPORT } from "../../src/spa/viewport.ts";
 import { wireDocsHost } from "./host.ts";
 import { checkGroups } from "./content/check.ts";
-import { clearDocsDom, wireDocsDom } from "./dom.ts";
+import { wireDocsDom } from "./dom.ts";
 import { ambientColor, resolveAmbient } from "./theme.ts";
 import { CURRENT, NAV, type NavGroup } from "./nav.ts";
 import { collapsedNav } from "./breakpoint.ts";
@@ -303,6 +303,7 @@ function createDocsApp(): App {
     } satisfies DocsState,
     backend: appBackend(),
     handler: docsHandler,
+    effects: selectEffects,
   });
   // Read the dispatch at call time: the mount wraps app.dispatch with
   // the async re-draw path (tambor-a45) only after this app is built,
@@ -336,9 +337,9 @@ export function mountDocs(doc: HostDoc, container: HostElement): DocsHandle {
   const handle = mountDemo(doc, container, createDocsApp);
   liveBackend.backend = handle.backend;
   // The host seams: the keyboard activation of a nav control and the
-  // focus effect's instance ref (task 3.2), and the live size source
+  // focus effect (task 3.2), and the live size source
   // (task 4.2) — observed container boxes re-derive the shell.
-  wireDocsDom(handle.surface.host, container, handle.app, (batch) => {
+  const dropDom = wireDocsDom(handle.surface.host, container, handle.app, (batch) => {
     handle.app.dispatch(batch);
   });
   const dropHost = wireDocsHost(container, handle.backend, () =>
@@ -356,7 +357,7 @@ export function mountDocs(doc: HostDoc, container: HostElement): DocsHandle {
       dropEmbed();
       dropHost();
       unmount();
-      clearDocsDom();
+      dropDom();
     },
   };
 }

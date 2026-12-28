@@ -6,8 +6,8 @@
 //   as real, selectable text in the live document (labels → spans),
 //   (2) a real pointer click on the "complete" filter toggle routes
 //   through the corpus router (toggle_sets_filter) and re-renders the
-//   filtered list into the document, and (tambor-e5n) (3) the SPA
-//   registers the corpus request-focus effect — a synthetic dispatch
+//   filtered list into the document, and (tambor-e5n) (3) the mount
+//   installs the corpus request-focus effect — a synthetic dispatch
 //   through the mounted app sets the focus state the textarea handlers
 //   emit against and focuses the input surface, and the app's view
 //   context carries that focus state (focus_ctx), and (add-spa-test-seams)
@@ -25,7 +25,7 @@ import { beforeEach, afterEach, describe, expect, it } from "vitest";
 import { mountDemo, type DebugSnapshot } from "../src/spa/mount.ts";
 import { mountSpa } from "../apps/gallery/todo-spa.ts";
 import { spaFocusView } from "../src/spa/focus.ts";
-import { makeApp, lookupEffect } from "../src/effects/dispatch.ts";
+import { makeApp } from "../src/effects/dispatch.ts";
 import { select, type Path } from "../src/effects/paths.ts";
 import { FOCUS_PATH } from "../src/app/top.ts";
 import { label, rectangle, type Elem } from "../src/views/model.ts";
@@ -209,14 +209,11 @@ describe("spa-mount — wheel forwarding (tambor-gov)", () => {
 });
 
 describe("spa-mount — request-focus effect and focus context (tambor-e5n)", () => {
-  it("registers request-focus; a synthetic dispatch sets focus state and focuses the surface", () => {
+  it("installs request-focus; a synthetic dispatch sets focus state and focuses the surface", () => {
     const doc = hostDoc();
     const container = doc.createElement("div");
     doc.body.appendChild(container);
     const spa = mountSpa(doc, container);
-
-    // the SPA registers the corpus effect the textarea handlers emit
-    expect(lookupEffect("request-focus")).toBeTypeOf("function");
 
     // synthetic dispatch through the mounted app (not a native click):
     // the effect sets the focus state the handlers emit against ...

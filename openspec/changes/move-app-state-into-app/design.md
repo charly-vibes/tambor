@@ -41,7 +41,8 @@
   (`tambor/select`) in one global registry (still cross-app, still
   order-dependent, still silent on typos at install time); rejected:
   auto-collecting component imports (implicit global coupling — the
-  NOT-copy spirit).
+  NOT-copy spirit). `effects` also accepts a list of maps: an object
+  spread overwrites silently, so only a list can detect a collision.
 - **D2 WeakMap identity cache stays module-level.** The cache maps
   component OBJECT → props-key → render. Component objects are unique
   per `defineComponent` call, so keying by identity removes the

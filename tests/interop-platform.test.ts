@@ -17,7 +17,7 @@ import { makeHeadlessApp } from "../src/app/app.ts";
 import { mouseDown } from "../src/events/event.ts";
 import type { Path } from "../src/effects/paths.ts";
 import { cljsOps, kw, not, pmap, toJs } from "./helpers/interop-standins.ts";
-import "./fixtures/counter/effects.ts";
+import { counterEffects } from "./fixtures/counter/effects.ts";
 
 // ---------------------------------------------------------------------------
 // p_free_functions — derives_from: interop.model.free_functions
@@ -113,7 +113,7 @@ it("p_advanced: with advanced optimisations the click still produces the counter
     quoted({ type: "label", text: String(num) }),
   ];
 
-  const app = makeHeadlessApp({ state: { num }, view: view as () => never });
+  const app = makeHeadlessApp({ effects: counterEffects, state: { num }, view: view as () => never });
   // button bounds are label bounds plus 12 on each axis: [17, 13] — the
   // centre is inside the half-open hit-test range
   app.send(mouseDown([8, 6], { pointerType: "mouse" }));

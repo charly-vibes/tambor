@@ -12,12 +12,12 @@ import { rootRef } from "../src/effects/ref.ts";
 import {
   CONTAINER_SIZE_KEY,
   cell,
-  defeffect,
   makeApp,
   type AppOptions,
   type Effect,
+  type EffectFn,
 } from "../src/effects/dispatch.ts";
-import "./fixtures/counter/effects.ts";
+import { counterEffects } from "./fixtures/counter/effects.ts";
 
 const noopView: AppOptions["view"] = () => null;
 
@@ -153,46 +153,28 @@ it("p_unknown: later effects still apply and nothing throws", () => {
 // generator: counter-increment — predicate: dispatching it increments
 // the number at the path
 it("p_compose: dispatching counter-increment increments the number at the path", () => {
-  const app = makeApp({ view: noopView, state: { num: 10 } });
+  const app = makeApp({ effects: counterEffects, view: noopView, state: { num: 10 } });
   app.dispatch(["counter-increment", [["keypath", "num"]]]);
   expect(app.getState()).toEqual({ num: 11 });
-});
-
-// p_registry — derives_from: effect.dispatch.registry_global
-// generator: defining an effect — predicate: it is both dispatchable by
-// type and callable directly
-it("p_registry: it is both dispatchable by type and callable directly", () => {
-  const calls: unknown[][] = [];
-  const fn = defeffect("test/registry-probe", (_dispatch, x, y) => {
-    calls.push([x, y]);
-    return "done";
-  });
-  expect(typeof fn).toBe("function");
-  const app = makeApp({ view: noopView, state: {} });
-  app.dispatch(["test/registry-probe", 1, 2]);
-  expect(calls).toEqual([[1, 2]]);
-  // callable directly for isolated tests
-  expect(fn((() => {}) as never, 3, 4)).toBe("done");
-  expect(calls).toEqual([[1, 2], [3, 4]]);
 });
 
 // p_captured — derives_from: effect.dispatch.args_captured_at_render
 // generator: button click with next-todo-text hello — predicate: state
 // ends with a todo hello and next-todo-text empty
 it("p_captured: state ends with a todo hello and next-todo-text empty", () => {
-  defeffect("test/add-todo", (dispatch, ...raw: unknown[]) => {
+  const addTodo: EffectFn = (dispatch, ...raw: unknown[]) => {
     const todosPath = raw[0] as Path;
     const nextPath = raw[1] as Path;
     const text = raw[2] as string;
     dispatch(["update", todosPath, (todos: unknown[]) => [...todos, text]]);
     dispatch(["set", nextPath, ""]);
-  });
+  };
   const state = { todos: [] as unknown[], "next-todo-text": "hello" };
   const $todos = rootRef(state).get("todos");
   const $next = rootRef(state).get("next-todo-text");
   // effect arguments are values captured when the handler returned
   const clicked: Effect = ["test/add-todo", $todos.path, $next.path, "hello"];
-  const app = makeApp({ view: noopView, state });
+  const app = makeApp({ effects: { "test/add-todo": addTodo }, view: noopView, state });
   app.dispatch(clicked);
   expect(app.getState()).toEqual({ todos: ["hello"], "next-todo-text": "" });
 });

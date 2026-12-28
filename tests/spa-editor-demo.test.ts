@@ -8,13 +8,13 @@
 // Rationale: openspec/changes/add-textarea-editing-model/tasks.md 10.1 —
 //   the gallery example exercises shift-select, undo and vertical
 //   movement through the real wire shapes (spaFocusView context,
-//   request-focus registry effect, handler-routed editing intents), so
+//   request-focus mount effect, handler-routed editing intents), so
 //   the test drives the same dispatch path the SPA mount uses.
 
 import { expect, it } from "vitest";
 
 import { DEMOS, } from "../apps/gallery/gallery.ts";
-import { registerSpaFocus } from "../src/spa/focus.ts";
+import { focusEffects } from "../src/spa/focus.ts";
 import { dispatch } from "../src/events/dispatch.ts";
 import { keyPress, mouseDown } from "../src/events/event.ts";
 
@@ -32,8 +32,8 @@ it("the gallery registers the editor demo", () => {
 // the text must gain the typed characters (the handler routes the
 // extended editing intents through the editor buffer).
 it("the editor demo edits through the extended profile: click places, typing inserts, ctrl+z undoes", () => {
-  registerSpaFocus();
   const app = createEditorApp();
+  app.install!(focusEffects({ focus: () => {} }));
   const before = (app.getState() as { text: string | null }).text ?? "";
 
   // a pointer down inside the textarea focuses it and places the cursor
@@ -61,8 +61,8 @@ it("the editor demo edits through the extended profile: click places, typing ins
 // first line, down lands within the second line (not at its start —
 // the membrane quirk would land on the newline).
 it("the editor demo moves down by goal column", () => {
-  registerSpaFocus();
   const app = createEditorApp();
+  app.install!(focusEffects({ focus: () => {} }));
   app.dispatch(dispatch(app.view(), mouseDown([8, 3])));
   // park the cursor at a known index with home (line start), then right
   // twice, then down: the cursor must be on the second line (index > the

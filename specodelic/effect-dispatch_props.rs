@@ -73,11 +73,11 @@ fn p_compose() {
 }
 
 // id: p_registry
-// generator: defining an effect
-// predicate: it is both dispatchable by type and callable directly
+// generator: an app with a one-entry effects map
+// predicate: dispatching its type applies it, it is directly callable, and a second app without the map reports the type as unknown
 #[test]
 fn p_registry() {
-    todo_predicate!("it is both dispatchable by type and callable directly");
+    todo_predicate!("dispatching its type applies it, it is directly callable, and a second app without the map reports the type as unknown");
 }
 
 // id: p_captured

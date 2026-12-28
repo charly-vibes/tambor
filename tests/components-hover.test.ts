@@ -14,7 +14,7 @@
 import { expect, it } from "vitest";
 import fc from "fast-check";
 
-import { onHover, onMouseOut, button, checkbox } from "../src/components/hover/hover.ts";
+import { onHover, onMouseOut, button, checkbox, hoverEffects } from "../src/components/hover/hover.ts";
 import {
   bounds,
   checkbox as uiCheckbox,
@@ -299,7 +299,7 @@ it("p_checkbox: the effect is toggle with the checked path and applying it flips
     expect(intents).toEqual([["toggle", $checked]]);
     // and toggle updates that path with logical not: applying it flips
     // the value
-    const app = makeApp({ view: () => null, state });
+    const app = makeApp({ effects: hoverEffects, view: () => null, state });
     app.dispatch(intents as readonly Effect[]);
     expect(select(app.getState(), $checked)).toBe(!checked);
   }

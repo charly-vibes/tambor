@@ -1,6 +1,6 @@
 // Purpose: the dropdown component of components.select — the header
 //   and the open?/close wrapper around dropdown-list, plus the select
-//   effect's registration.
+//   effect map.
 // Responsibilities: the dropdown declares selected, options, open? and
 //   touch; open? is component-local state read from the per-call-site
 //   extra scratch (the defui *open?* pattern); the header shows the
@@ -26,7 +26,7 @@
 
 import { call, defineComponent, render, type Props } from "../../model/component.ts";
 import type { Path } from "../../effects/paths.ts";
-import { defeffect } from "../../effects/dispatch.ts";
+import type { EffectMap } from "../../effects/dispatch.ts";
 import {
   height,
   label as labelNode,
@@ -48,11 +48,13 @@ export const HEADER_GAP = 4;
 // Logical not, the header toggle's update function (header_toggles).
 export const not = (old: unknown): unknown => !old;
 
-// The select effect (select_sets_value): it sets the selected path to
-// the value, so applying it is a set.
-export const selectEffect = defeffect("select", (dispatch, path, value) => {
-  dispatch(["set", path as Path, value]);
-});
+/** The select effect (select_sets_value): it sets the selected path to
+ * the value, so applying it is a set. */
+export const selectEffects: EffectMap = {
+  select: (dispatch, path, value) => {
+    dispatch(["set", path as Path, value]);
+  },
+};
 
 // The header shows the label of the first option whose value equals
 // selected, and a muted no selection text when none matches or selected

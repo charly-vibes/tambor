@@ -27,6 +27,7 @@ import {
   todoRows,
   todoState,
   TODOS_PATH,
+  todoEffects,
   type TodoItem,
   type TodoState,
 } from "../apps/examples/todo/todo.ts";
@@ -65,7 +66,7 @@ it("p_add_button: effects are add-todo with todos path and hello, then set next-
 // description hello and complete? false
 it("p_add: list ends with description hello and complete? false", () => {
   // The spec's example value must hold verbatim.
-  const app = makeApp({ view: () => null, state: todoState() });
+  const app = makeApp({ effects: todoEffects, view: () => null, state: todoState() });
   app.dispatch([["add-todo", TODOS_PATH, "hello"]]);
   const todos = (app.getState() as TodoState).todos;
   expect(todos).toHaveLength(4);
@@ -75,7 +76,7 @@ it("p_add: list ends with description hello and complete? false", () => {
   // description and complete? false to the end, keeping the rest.
   fc.assert(
     fc.property(fc.string({ minLength: 1, maxLength: 20 }), fc.array(arbTodoItem, { maxLength: 4 }), (text, items) => {
-      const app2 = makeApp({ view: () => null, state: { todos: items, "next-todo-text": "" } });
+      const app2 = makeApp({ effects: todoEffects, view: () => null, state: { todos: items, "next-todo-text": "" } });
       app2.dispatch([["add-todo", TODOS_PATH, text]]);
       const out = (app2.getState() as TodoState).todos;
       expect(out).toHaveLength(items.length + 1);
@@ -90,7 +91,7 @@ it("p_add: list ends with description hello and complete? false", () => {
 // predicate: list becomes second, third
 it("p_delete: list becomes second, third", () => {
   // The spec's example value must hold verbatim.
-  const app = makeApp({ view: () => null, state: todoState() });
+  const app = makeApp({ effects: todoEffects, view: () => null, state: todoState() });
   app.dispatch([["delete", $todo0]]);
   expect((app.getState() as TodoState).todos.map((t) => t.description)).toEqual(["second", "third"]);
 
@@ -102,7 +103,7 @@ it("p_delete: list becomes second, third", () => {
       fc.nat(5),
       (items, picked) => {
         const i = picked % items.length;
-        const app2 = makeApp({ view: () => null, state: { todos: items, "next-todo-text": "" } });
+        const app2 = makeApp({ effects: todoEffects, view: () => null, state: { todos: items, "next-todo-text": "" } });
         app2.dispatch([["delete", todoPathOf(i)]]);
         const out = (app2.getState() as TodoState).todos;
         expect(out.map((t) => t.description)).toEqual(
@@ -119,7 +120,7 @@ it("p_delete: list becomes second, third", () => {
 it("p_complete: only the second todo becomes complete", () => {
   // The spec's example value must hold verbatim.
   const row = todoItem({ description: "second", "complete?": false }, $todo1);
-  const app = makeApp({ view: () => null, state: todoState() });
+  const app = makeApp({ effects: todoEffects, view: () => null, state: todoState() });
   app.dispatch(dispatch(row, mouseDown([11, 5])));
   expect((app.getState() as TodoState).todos).toEqual([
     { description: "first", "complete?": false },
@@ -136,7 +137,7 @@ it("p_complete: only the second todo becomes complete", () => {
       (items, picked) => {
         const i = picked % items.length;
         const r = todoItem(items[i]!, todoPathOf(i));
-        const app2 = makeApp({ view: () => null, state: { todos: items, "next-todo-text": "" } });
+        const app2 = makeApp({ effects: todoEffects, view: () => null, state: { todos: items, "next-todo-text": "" } });
         app2.dispatch(dispatch(r, mouseDown([11, 5])));
         const out = (app2.getState() as TodoState).todos;
         expect(out).toEqual(
@@ -163,7 +164,7 @@ it("p_filtered_paths: original list becomes first, third", () => {
   expect(p[0]).toEqual(["keypath", "todos"]);
   expect((p[1] as readonly unknown[])[0]).toBe("filter");
   expect(p[2]).toEqual(["seq-nth", 1]);
-  const app = makeApp({ view: () => null, state });
+  const app = makeApp({ effects: todoEffects, view: () => null, state });
   app.dispatch(intents);
   expect((app.getState() as TodoState).todos.map((t) => t.description)).toEqual(["first", "third"]);
 
@@ -205,7 +206,7 @@ it("p_filtered_paths: original list becomes first, third", () => {
         expect(intents2[0]![0]).toBe("delete");
         expect((intents2[0]![1] as Path)[2]).toEqual(["seq-nth", visible.indexOf(target)]);
         // applying it removes exactly that element
-        const app2 = makeApp({ view: () => null, state: st });
+        const app2 = makeApp({ effects: todoEffects, view: () => null, state: st });
         app2.dispatch(intents2);
         const out = (app2.getState() as TodoState).todos;
         expect(out).toHaveLength(items.length - 1);
@@ -232,7 +233,7 @@ it("p_filtered_toggle: third becomes open and the next render under complete sho
   expect(p[0]).toEqual(["keypath", "todos"]);
   expect((p[1] as readonly unknown[])[0]).toBe("filter");
   expect(p[2]).toEqual(["seq-nth", 0]);
-  const app = makeApp({ view: () => null, state });
+  const app = makeApp({ effects: todoEffects, view: () => null, state });
   app.dispatch(intents);
   expect((app.getState() as TodoState).todos[2]).toEqual({ description: "third", "complete?": false });
   // the next render under complete shows no rows

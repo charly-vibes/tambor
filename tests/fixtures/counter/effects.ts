@@ -8,8 +8,8 @@
 //   Counter button above one counter per entry of nums, in order, where
 //   each counter's num path is nums plus seq-nth(i)
 //   (independent_counters), and the Add Counter button returns
-//   add-counter with the nums path (add_appends_zero). Importing this
-//   module registers both effects (counter_effects).
+//   add-counter with the nums path (add_appends_zero). counterEffects
+//   holds both effects (counter_effects).
 // Rationale: openspec/specs/example-counter/spec.md is the design authority. The
 //   layout-only reference implementation lives in tests/fixtures/counter/views.ts
 //   (T1); this module adds only the handler wiring the effect contracts
@@ -22,18 +22,20 @@ import { horizontalLayout, verticalLayout } from "../../../src/views/layout.ts";
 import { button, label as labelNode, type Elem, type Handler } from "../../../src/views/model.ts";
 import type { Ref } from "../../../src/effects/ref.ts";
 import type { Path } from "../../../src/effects/paths.ts";
-import { defeffect, type Effect } from "../../../src/effects/dispatch.ts";
+import type { Effect, EffectMap } from "../../../src/effects/dispatch.ts";
 
-/** counter-increment adds 1 to the number at the path. */
-defeffect("counter-increment", (dispatch, ...raw: unknown[]) => {
-  const path = raw[0] as Path;
-  dispatch(["update", path, (n: unknown) => (n as number) + 1]);
-});
-/** add-counter appends 0 to the list at the path. */
-defeffect("add-counter", (dispatch, ...raw: unknown[]) => {
-  const path = raw[0] as Path;
-  dispatch(["update", path, (nums: unknown) => [...(nums as unknown[]), 0]]);
-});
+export const counterEffects: EffectMap = {
+  /** counter-increment adds 1 to the number at the path. */
+  "counter-increment": (dispatch, ...raw: unknown[]) => {
+    const path = raw[0] as Path;
+    dispatch(["update", path, (n: unknown) => (n as number) + 1]);
+  },
+  /** add-counter appends 0 to the list at the path. */
+  "add-counter": (dispatch, ...raw: unknown[]) => {
+    const path = raw[0] as Path;
+    dispatch(["update", path, (nums: unknown) => [...(nums as unknown[]), 0]]);
+  },
+};
 
 // A "more!" button beside label(num), in that order (counter_layout);
 // pressing it returns exactly one effect, counter-increment with the

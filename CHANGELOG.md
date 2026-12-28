@@ -6,6 +6,15 @@ breaking renames would call a minor bump too (0.x semver convention).
 
 ## [Unreleased]
 
+### Breaking
+
+- `defeffect` and `lookupEffect` are gone: effects belong to an app. Pass
+  them as `makeApp({ effects })` (a map, or a list of maps; a type shared
+  by two maps throws). Components export their maps: `hoverEffects`,
+  `selectEffects`, `numericEffects`, `workerEffectEffects(client)`.
+- `request-focus` is installed by the SPA mount into the mounted app, so
+  two mounts on one page each focus their own surface.
+
 ### Added
 
 - The DOM backend draws box corner radius and stroke width, `rotate`,

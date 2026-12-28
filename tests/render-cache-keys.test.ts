@@ -34,3 +34,20 @@ test.each([
   const second = render(call(probe, { v: b })) as Label;
   expect([first.text, second.text]).toEqual(["render 1", "render 2"]);
 });
+
+/** component.model render_cached: the cache is per component identity, never per name. */
+test("two same-named components render their own output", () => {
+  const rowA = defineComponent("Row", [{ keys: ["v"] }], (p: Props) => label(`A:${String(p["v"])}`));
+  const rowB = defineComponent("Row", [{ keys: ["v"] }], (p: Props) => label(`B:${String(p["v"])}`));
+  expect((render(call(rowA, { v: 1 })) as Label).text).toBe("A:1");
+  expect((render(call(rowB, { v: 1 })) as Label).text).toBe("B:1");
+});
+
+test("redefining one component keeps another's cached renders", () => {
+  const body = (p: Props) => label(String(p["v"]));
+  defineComponent("cache-key-a", [{ keys: ["v"] }], body);
+  const b = defineComponent("cache-key-b", [{ keys: ["v"] }], body);
+  const first = render(call(b, { v: 1 }));
+  defineComponent("cache-key-a", [{ keys: ["v"] }], body);
+  expect(render(call(b, { v: 1 }))).toBe(first);
+});

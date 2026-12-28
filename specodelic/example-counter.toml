@@ -57,5 +57,5 @@ traces_to = "[[example.counter]]"
 [[constraints]]
 id = "counter_effects"
 kind = "invariant"
-expr = "the example module registers its own effects, where counter-increment updates a path with inc and add-counter updates a path with conj of 0"
+expr = "the example module registers its own effects, where counter-increment updates a path with inc and add-counter updates a path with conj of 0; the handlers are exported as an effect map an app installs explicitly, and importing the module registers nothing"
 traces_to = "[[example.counter]]"

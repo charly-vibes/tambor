@@ -27,7 +27,7 @@ interop barrel alongside memo and ring_buffer.
 
 The kit piece the examples lacked is the bridge to the component model's
 effect system: `workerEffectHandler(client)` is the EffectFn the app
-registers with `defeffect("worker-effect", ...)` — a run is dispatched
+installs with `workerEffectEffects(client)` — a run is dispatched
 as plain effect data (the spawn shape `["worker-effect", handler,
 input]`), and the off-thread answer lands through the SAME dispatch as a
 typed reply (`["worker-effect-reply", id, value]`) or typed error

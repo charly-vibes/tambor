@@ -75,9 +75,9 @@
       check (build-spa output serves).
 - [x] 6.3 `ah check`, `ah sync --check`,
       `openspec validate separate-library-from-apps --strict` green.
-- [ ] 6.4 `just guards` green (pack allowlist, layer rule, version
+- [x] 6.4 `just guards` green (pack allowlist, layer rule, version
       check).
-- [ ] 6.5 Archive: merge the REMOVED `counter_effects` delta into
+- [x] 6.5 Archive: merge the REMOVED `counter_effects` delta into
       `openspec/specs/effect-dispatch/spec.md` (delete the constraint
       row, the `p_counter_effects` property row and its mirror
       scenario) and the ADDED delta into

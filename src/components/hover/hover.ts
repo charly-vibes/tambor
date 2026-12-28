@@ -6,8 +6,8 @@
 //   callback intents on leave; button is an on-hover wrapper around a
 //   ui button carrying the hover flag, drawn with a light gray rounded
 //   fill behind its border while hovered; checkbox is a pointer-down
-//   toggle over the ui checkbox; the toggle effect updates its path
-//   with logical not.
+//   toggle over the ui checkbox; hoverEffects holds the toggle effect,
+//   which updates its path with logical not.
 // Rationale: openspec/specs/components-hover/spec.md is the design authority.
 //   Entering sets hover? on a mouse-move over the body (hover_enter),
 //   returning set-true followed by the child intents (mouse_out_callback);
@@ -43,7 +43,7 @@ import {
 import { dispatch } from "../../events/dispatch.ts";
 import { mouseMove, type TamborEvent } from "../../events/event.ts";
 import type { IntentList } from "../../events/bubble.ts";
-import { defeffect } from "../../effects/dispatch.ts";
+import type { EffectMap } from "../../effects/dispatch.ts";
 import type { Path } from "../../effects/paths.ts";
 
 // Hover is stored as a hover? prop, so it lives in the component's
@@ -191,9 +191,11 @@ export function checkbox(props: CheckboxProps): ComponentCall {
   return call(checkboxComp, props as unknown as Record<string, unknown>);
 }
 
-// toggle updates its path with logical not (checkbox_toggle); a
-// registered effect receives dispatch first and the update it
-// dispatches is applied (effect.dispatch compose_via_dispatch).
-defeffect("toggle", (dispatch, ...args: unknown[]) => {
-  dispatch(["update", args[0] as Path, (b: unknown) => !b]);
-});
+/** toggle updates its path with logical not (checkbox_toggle); a
+ * registered effect receives dispatch first and the update it
+ * dispatches is applied (effect.dispatch compose_via_dispatch). */
+export const hoverEffects: EffectMap = {
+  toggle: (dispatch, ...args: unknown[]) => {
+    dispatch(["update", args[0] as Path, (b: unknown) => !b]);
+  },
+};

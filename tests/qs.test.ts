@@ -1,7 +1,7 @@
 // Purpose: verifies the README quickstart snippet verbatim (tambor-cie.3
 //   Meter: the documented copy-paste path must reach a first render).
 import { describe, it, expect } from "vitest";
-import { todoApp, todoState } from "../apps/examples/todo/todo";
+import { todoApp, todoEffects, todoState } from "../apps/examples/todo/todo";
 import { makeApp } from "../src/effects/dispatch";
 import { dispatch } from "../src/events/dispatch";
 
@@ -11,6 +11,7 @@ describe("README quickstart", () => {
       view: (state, context) =>
         todoApp(state as ReturnType<typeof todoState>, context),
       state: todoState(),
+      effects: todoEffects,
       backend: { containerSize: [300, 300] },
     });
     const intents = dispatch(app.view(), { type: "mouse-down", pos: [15, 15] });

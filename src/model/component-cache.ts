@@ -1,14 +1,14 @@
 // Purpose: the render cache of the component model — a canonical
 //   serialization of props maps as the cache key.
 // Responsibilities: canonical (deterministic, cycle-safe serialization
-//   with sorted object keys) and cacheKey (component name + canonical
-//   props).
+//   with sorted object keys) and the bounded cache of renders, keyed by
+//   component identity, then canonical props.
 // Rationale: openspec/specs/component-model/spec.md is the design authority; the
 //   as self-reference serialises to the cycle placeholder, which is
 //   constant for every props map. Split from component.ts so no file
 //   carries the model and its caching (tambor-272).
 
-import type { ComponentCall } from "./component.ts";
+import type { Component, ComponentCall } from "./component.ts";
 
 // Scalar arm of canonical: a JSON-ish encoding for the scalar types,
 // null for function values (unserializable → the whole subtree is), and
@@ -69,22 +69,22 @@ function canonicalObject(obj: Record<string, unknown>, seen: Set<object>): strin
   return parts.some((p) => p === null) ? null : `{${parts.join(",")}}`;
 }
 
-// The cache key of a call: the component name plus its props map (the
-// as self-reference serialises to the cycle placeholder, which is
-// constant for every props map).
-function cacheKey(c: ComponentCall): string | null {
-  const key = canonical(c.props, new Set());
-  return key === null ? null : `${c.component.name}\u0000${key}`;
-}
+/**
+ * Module-level on purpose (pure-memo carve-out): a render is a pure
+ * function of the component and its props, so entries carry no per-app
+ * meaning and may be shared by every app. Component identity is the key,
+ * so same-named components never collide, a redefinition (a new object)
+ * starts empty without touching any other component, and a dropped
+ * component takes its renders with it.
+ */
+const cache: { byComponent: WeakMap<Component, Map<string, unknown>> } = {
+  byComponent: new WeakMap(),
+};
 
-// The keypath step for k, as plain data (state.paths).
-
-const renderCache = new Map<string, Map<string, unknown>>();
-
-// Per-component-name insertion-order cap on retained props-key entries
+// Per-component insertion-order cap on retained props-key entries
 // (tambor-4r7, the 54j.11 deferred eviction decision): apps whose props
 // embed ever-changing values (timestamps, counters) used to grow the
-// cache linearly (H6 hazard probe); a per-name Map preserves insertion
+// cache linearly (H6 hazard probe); a per-component Map preserves insertion
 // order, so evict-oldest-on-full is the whole policy — deliberately
 // FIFO, not LRU: the hazard regime is all-miss (FIFO ≡ LRU there), and
 // bump-on-hit would allocate a Map entry per cache hit, turning the
@@ -92,7 +92,7 @@ const renderCache = new Map<string, Map<string, unknown>>();
 // heap guard flipped on CI GC timing — the failure 4r7's first push
 // hit). The cap sits far above the realistic long-session working set
 // (the 54j.11 soak plateaus at 485 distinct states), so the bounded
-// regime is unaffected and clear-on-redefine (render_cached) remains
+// regime is unaffected and clearRenderCache remains
 // the full reset path.
 export const RENDER_CACHE_MAX_ENTRIES = 1024;
 
@@ -104,17 +104,21 @@ function insertBounded(byProps: Map<string, unknown>, key: string, value: unknow
   byProps.set(key, value);
 }
 
-// Rendering resolves a call's body output, replacing nested component
-// calls with their rendered trees (recursive_components). An equal
-// props map yields a cached render keyed by component name plus props;
-// the cache is reset when any component is redefined (render_cached).
+/**
+ * Rendering resolves a call's body output, replacing nested component
+ * calls with their rendered trees (recursive_components). An equal
+ * props map yields a cached render keyed by component identity plus
+ * props (render_cached).
+ */
 export function cachedRender(c: ComponentCall, resolve: () => unknown): unknown {
-  const key = cacheKey(c);
+  // the as self-reference serialises to the cycle placeholder, which is
+  // constant for every props map
+  const key = canonical(c.props, new Set());
   if (key === null) return resolve();
-  let byProps = renderCache.get(c.component.name);
+  let byProps = cache.byComponent.get(c.component);
   if (byProps === undefined) {
     byProps = new Map<string, unknown>();
-    renderCache.set(c.component.name, byProps);
+    cache.byComponent.set(c.component, byProps);
   }
   const cached = byProps.get(key);
   if (cached !== undefined) return cached;
@@ -123,18 +127,19 @@ export function cachedRender(c: ComponentCall, resolve: () => unknown): unknown 
   return fresh;
 }
 
-// any component redefinition resets the cache (render_cached: the
-// cache is reset when any component is redefined)
+/**
+ * Drops every component's renders, for ambient inputs that the props key
+ * cannot see (the scheme flip of render/ambient-theme.ts). A WeakMap
+ * cannot be emptied in place, so the cell takes a fresh one.
+ */
 export function clearRenderCache(): void {
-  renderCache.clear();
+  cache.byComponent = new WeakMap();
 }
 
-// Diagnostic introspection for the soak/profile meter (tambor-54j.11):
-// how many props keys are retained, across how many component names.
-// component-cache.ts sits outside the public barrel — this is not an
-// app-facing API change.
-export function renderCacheStats(): { components: number; entries: number } {
-  let entries = 0;
-  for (const byProps of renderCache.values()) entries += byProps.size;
-  return { components: renderCache.size, entries };
+/**
+ * Diagnostic introspection for the soak/profile meter (tambor-54j.11):
+ * how many props keys one component retains. Outside the public barrel.
+ */
+export function renderCacheSize(component: Component): number {
+  return cache.byComponent.get(component)?.size ?? 0;
 }

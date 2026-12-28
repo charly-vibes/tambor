@@ -12,11 +12,11 @@
 // Rationale: openspec/specs/components-numeric/spec.md is the design authority —
 //   never improvise semantics beyond its constraint rows. Effects are
 //   plain data applied by the dispatcher (effect.dispatch); the dec and
-//   inc registrations here are the numeric component's own effect
+//   inc entries of numericEffects are the numeric component's own effect
 //   appliers; effect.dispatch registers none. The limit argument is carried on the effect only
 //   when a limit is declared — "with the path and the limit".
 
-import { defeffect, type DispatchFn } from "../../effects/dispatch.ts";
+import type { EffectMap } from "../../effects/dispatch.ts";
 import type { Path } from "../../effects/paths.ts";
 import { label as decimalString } from "../../label.ts";
 import { defineComponent, type Props } from "../../model/component.ts";
@@ -59,19 +59,19 @@ export function incNum(num: number, max?: number): number {
   return max === undefined ? num + 1 : Math.min(max, num + 1);
 }
 
-// The dec effect applied at the path (counter_dec_rule).
-export const decEffect = defeffect("dec", (dispatch: DispatchFn, ...raw: unknown[]) => {
-  const path = raw[0] as Path;
-  const limit = raw[1] as number | undefined;
-  dispatch(["update", path, (old: unknown) => decNum(old as number, limit)]);
-});
-
-// The inc effect applied at the path (counter_inc_rule).
-export const incEffect = defeffect("inc", (dispatch: DispatchFn, ...raw: unknown[]) => {
-  const path = raw[0] as Path;
-  const limit = raw[1] as number | undefined;
-  dispatch(["update", path, (old: unknown) => incNum(old as number, limit)]);
-});
+/** The dec and inc effects applied at the path (counter_dec_rule, counter_inc_rule). */
+export const numericEffects: EffectMap = {
+  dec: (dispatch, ...raw: unknown[]) => {
+    const path = raw[0] as Path;
+    const limit = raw[1] as number | undefined;
+    dispatch(["update", path, (old: unknown) => decNum(old as number, limit)]);
+  },
+  inc: (dispatch, ...raw: unknown[]) => {
+    const path = raw[0] as Path;
+    const limit = raw[1] as number | undefined;
+    dispatch(["update", path, (old: unknown) => incNum(old as number, limit)]);
+  },
+};
 
 // The counter: a "-" button, a centred label and a "+" button; the
 // buttons' on-click return the dec and inc effects with the path and
