@@ -4,7 +4,7 @@ All notable changes to `@charly-vibes/tambor` are documented here.
 The package is 0.x: minor bumps may ship features and adjustments;
 breaking renames would call a minor bump too (0.x semver convention).
 
-## [Unreleased]
+## [0.3.0] — 2026-12-28
 
 ### Surface consolidation — migration table (consolidate-public-surface)
 

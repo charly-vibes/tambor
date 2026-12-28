@@ -49,7 +49,7 @@ it("p_clean_import: import of the root entry resolves with at least five named e
 // charly-vibes-tambor tarball and the clean project installs it
 // (same gate as p_clean_import: the probe's pack/install steps ARE the
 // packability proof; its import assertion is clean_import's)
-it("p_packable: the probe packs a charly-vibes-tambor-0.1.0 tarball and the clean project installs it", () => {
+it("p_packable: the probe packs the package tarball and the clean project installs it", () => {
   const out = execSync("tools/pack-probe.sh", { stdio: "pipe" }).toString();
   expect(out).toContain("PASS: clean-project ESM import");
 }, 240_000);
