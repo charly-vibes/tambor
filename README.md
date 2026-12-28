@@ -72,7 +72,7 @@ throws on an unknown effect type or a path that addresses nothing;
 Run the SPA locally:
 
     npm ci
-    npm run build:spa        # esbuild → demo-dist/ (<!-- stamp:bundle-size -->514.3 kB<!-- /stamp:bundle-size --> minified + chunked, ESM, no runtime deps; PWA shell incl.)
+    npm run build:spa        # esbuild → demo-dist/ (<!-- stamp:bundle-size -->517.9 kB<!-- /stamp:bundle-size --> minified + chunked, ESM, no runtime deps; PWA shell incl.)
     npx serve .              # then open http://localhost:3000
 
 Or run the test suite:
@@ -112,7 +112,7 @@ as the base for a port.
     src/spa/           public browser mount and its seams
     apps/              gallery, docs site, examples and bench scenes (not published)
     tests/             vitest suite
-    tools/             stamp/gen/scaffold-debt scripts
+    tools/             stamp/gen/scaffold-debt scripts and the architecture guards
     TRACEABILITY.md    membrane test/example → spec property mapping
     EVALUATION.md      research spike: using tambor from squint/ClojureScript
 
@@ -132,7 +132,7 @@ The full loop for a spec change:
     ah sync                         # derive/refresh contracts
     # 2. wire any new contract: append [[tests.shell]] scaffold binding
     #    (copy the pattern from an existing .espectacular/<spec>/*.toml)
-    ah check --run-tests            # verify all <!-- stamp:contract-count -->451 contracts<!-- /stamp:contract-count -->
+    ah check --run-tests            # verify all <!-- stamp:contract-count -->461 contracts<!-- /stamp:contract-count -->
 
 Enforcement (hard gates in `lefthook.yml`, mirrored in CI):
 

@@ -4,8 +4,9 @@
  * Responsibilities: closures names every place where JSON would change a
  *   view (label measures excepted, the host lends them); toJson refuses
  *   such a view; fromJson lends the host's measures, freezes the nodes,
- *   refuses a ref or an effect outside the allow list and runs the refs'
- *   data checks.
+ *   refuses a node without a string type, an image over maxPixels and a
+ *   ref or an effect outside the allow list, and runs the refs' data
+ *   checks.
  * Rationale: openspec/specs/event-model/spec.md "Views can be checked and
  *   carried". A received view is untrusted: it can only name refs and
  *   effects, so names are what the allow list holds. Bottom layer, so
@@ -45,7 +46,11 @@ export interface ViewHost {
   readonly refs?: RefHost | undefined;
   /** absent, any name passes: only for views from a trusted sender */
   readonly allow?: AllowList | undefined;
+  /** the largest image or canvas-layer, width times height; 4096 * 4096 by default */
+  readonly maxPixels?: number | undefined;
 }
+
+const MAX_PIXELS = 4096 * 4096;
 
 type Fields = Record<string, unknown>;
 
@@ -184,7 +189,10 @@ const HANDLER_KEYS: Readonly<Record<string, string>> = {
 
 /** A handlers node names one ref per event type; each receives node.with. */
 function admitHandlers(node: Fields, host: ViewHost): void {
-  const handlers = node["handlers"] as Readonly<Record<string, unknown>>;
+  const handlers = node["handlers"];
+  if (handlers === null || typeof handlers !== "object" || Array.isArray(handlers)) {
+    throw new Error("received view: handlers is not a map of refs");
+  }
   for (const entry of Object.values(handlers)) {
     if (!isRef(entry)) throw new Error("received view: a handlers entry is not a ref");
     admitRef({ ref: entry.ref, with: node["with"] }, host);
@@ -193,10 +201,25 @@ function admitHandlers(node: Fields, host: ViewHost): void {
   Object.freeze(handlers);
 }
 
+function isExtent(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0;
+}
+
+/** A backend allocates a buffer of this size. */
+function admitSize(node: Fields, host: ViewHost): void {
+  const { type, width, height } = node;
+  const max = host.maxPixels ?? MAX_PIXELS;
+  if (isExtent(width) && isExtent(height) && width * height <= max) return;
+  throw new Error(
+    `received view: ${String(type)} of ${String(width)} by ${String(height)} refused (finite, not negative, at most ${max} pixels)`,
+  );
+}
+
 /** A node gets the host's measure; a constant handler list is effects. */
 function admitNode(node: Fields, host: ViewHost): void {
   const type = node["type"] as string;
   if (type === "label") node["measure"] = host.measure;
+  if (type === "image" || type === "canvas-layer") return admitSize(node, host);
   if (type === "handlers") return admitHandlers(node, host);
   if (type === "button") (node as { [BUTTON_MEASURE]?: LabelMeasure })[BUTTON_MEASURE] = host.measure;
   if (host.allow === undefined || !Object.hasOwn(HANDLER_KEYS, type)) return;
@@ -215,15 +238,24 @@ function receive(value: unknown, elem: boolean, host: ViewHost): void {
 
 function receiveItems(items: readonly unknown[], elem: boolean, host: ViewHost): void {
   for (const item of items) receive(item, elem, host);
+  if (host.allow === undefined) return;
   /** a builtin named anywhere counts: a ref's data may carry effects */
-  if (host.allow !== undefined && isBuiltin(items[0])) admitEffect(items, host.allow);
+  if (isBuiltin(items[0])) admitEffect(items, host.allow);
+  /** the top handler emits start-scroll's list as effects */
+  if (items[0] === "start-scroll" && Array.isArray(items[1])) {
+    for (const effect of items[1]) admitEffect(effect, host.allow);
+  }
 }
 
 function receiveFields(fields: Fields, elem: boolean, host: ViewHost): void {
+  /** every check below compares the type, so only a string may be one */
+  if (elem && typeof fields["type"] !== "string") {
+    throw new Error(`received view: node type is not a string: ${JSON.stringify(fields["type"])}`);
+  }
   /** admitNode reads a handlers node's refs, together with its data */
-  const own = elem && fields["type"] === "handlers" ? "handlers" : undefined;
+  const later = elem && fields["type"] === "handlers" ? "handlers" : undefined;
   for (const key of Object.keys(fields)) {
-    if (key !== own) receive(fields[key], elem && isChildKey(key), host);
+    if (key !== later) receive(fields[key], elem && isChildKey(key), host);
   }
   if (isRef(fields)) admitRef(fields, host);
   if (elem) admitNode(fields, host);
@@ -231,9 +263,10 @@ function receiveFields(fields: Fields, elem: boolean, host: ViewHost): void {
 
 /**
  * The view a toJson text describes, with the host's measures. With an
- * allow list, a ref or an effect outside it throws, naming it. Effects
- * are read from constant handler lists, and builtins from any array; an
- * effect a ref builds from its data is that ref's check to guard.
+ * allow list, a ref or an effect the view itself carries outside it
+ * throws, naming it. Effects are read from constant handler lists and
+ * start-scroll lists, and builtins from any array; what an allowed ref
+ * emits, and at which paths, is that ref's check to guard.
  */
 export function fromJson(text: string, host: ViewHost): unknown {
   const view: unknown = JSON.parse(text);

@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "the dispatch throws naming the cap and the type, and later dispatches work"
+falsifiability_class = "safety"
+id = "a-self-deferring-effect-is-capped"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=deferral-cap"

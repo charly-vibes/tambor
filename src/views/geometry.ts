@@ -39,6 +39,7 @@ import {
   type Vec2,
   type WrapNode,
 } from "./nodes.ts";
+import { own } from "./own.ts";
 import type { ArcNode, ImageNode, RotateNode, ScaleNode, ScissorNode } from "./transforms.ts";
 
 /** Each table `satisfies` the closed union; lookup is by string for foreign nodes. */
@@ -81,7 +82,7 @@ const ORIGINS: Readonly<Record<string, Handler1>> = {
 // except for Translate and other explicitly offset types).
 export function origin(elem: Elem): Vec2 {
   if (elem == null || isGroup(elem)) return [0, 0];
-  const f = ORIGINS[elem.type];
+  const f = own(ORIGINS, elem.type);
   return f === undefined ? [0, 0] : f(elem);
 }
 
@@ -199,7 +200,7 @@ const SIZES: Readonly<Record<string, Handler1>> = {
  * foreign node's box is that of the drawables a backend falls back to
  * drawing (backend-render primitive_set), [0, 0] with none. */
 function computeBounds(elem: Node): Vec2 {
-  const f = SIZES[elem.type];
+  const f = own(SIZES, elem.type);
   if (f !== undefined) return f(elem);
   const foreign = elem as { readonly drawables?: readonly Elem[] };
   return groupBounds(foreign.drawables ?? []);
@@ -252,7 +253,7 @@ export function isElem(view: unknown): view is Elem {
 function isElemNode(view: unknown): boolean {
   if (typeof view !== "object" || view === null) return false;
   if (!("type" in view) || typeof view.type !== "string") return false;
-  return SIZES[view.type] !== undefined;
+  return Object.hasOwn(SIZES, view.type);
 }
 
 export function width(elem: Elem): number {
@@ -299,7 +300,7 @@ const CHILDREN: Readonly<Record<string, ChildrenFn>> = {
 export function children(elem: Elem): readonly Elem[] {
   if (elem == null) return [];
   if (isGroup(elem)) return elem;
-  const f = CHILDREN[elem.type];
+  const f = own(CHILDREN, elem.type);
   if (f === undefined) throw new Error(`unreachable node type: ${elem.type}`);
   return f(elem);
 }
@@ -336,15 +337,14 @@ function setSize(elem: Elem, sizeKey: "width" | "height", spacerKey: "x" | "y", 
   }
 }
 
-// Rebuild a node with new children so generic traversal can rebuild
-// trees (make_node_roundtrip).
+// Rebuild a node with new children, for generic traversal (make_node_roundtrip).
 export function makeNode(elem: Elem, newChildren: readonly Elem[]): Elem {
   if (elem == null) {
     if (newChildren.length !== 0) throw new Error("can't add children to nil");
     return elem;
   }
   if (isGroup(elem)) return deepFreeze([...newChildren]);
-  const rebuild = REBUILDERS[elem.type];
+  const rebuild = own(REBUILDERS, elem.type);
   if (rebuild === undefined) throw new Error(`unreachable node type: ${elem.type}`);
   return rebuild(elem, newChildren);
 }

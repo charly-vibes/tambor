@@ -40,12 +40,13 @@ import {
 } from "./backend.ts";
 import { IDENTITY, Painter, matScale } from "./image.ts";
 import { ImageBuffer } from "../views/image-buffer.ts";
-import { type SimCanvas, type SimEvent } from "./domsim.ts";
-import { globalMove, normalizeDOMEvent } from "./input.ts";
+import { type SimCanvas } from "./domsim.ts";
+import { wireDomSurface } from "./dom-attach.ts";
 import { phaseTimers } from "../events/phase-timers.ts";
 import { accessibilityTree, type A11yNode } from "./a11y.ts";
 import { noLayers, type AnyDraw, type LayerRaster } from "../views/transforms.ts";
 import { PAINTERS, type CanvasNode } from "./canvas-painters.ts";
+import { own } from "../views/own.ts";
 
 // The device pixel ratio default: the host's, or 1 headless.
 function hostDpr(): number {
@@ -225,27 +226,13 @@ export class CanvasBackend implements BackendContract {
   attach(surface: SimCanvas): void {
     this.surface = surface;
     this.syncSurface();
-    const origin = (): Vec2 => {
-      const r = surface.getBoundingClientRect();
-      return [r.x, r.y];
-    };
-    // the tree a global move will be routed against: the runtime's,
-    // else (a subscriber routes) the last one drawn
-    const view = (): AnyDraw => (this.runtime ? this.runtime.render() : this.last);
-    const forward = (raw: SimEvent): void => {
-      const at = origin();
-      const ev = normalizeDOMEvent(raw, at);
-      if (ev) this.deliver(ev);
-      // asked after the move is delivered, so it sees the move's effects
-      const global = globalMove(raw, at, view);
-      if (global) this.deliver(global);
-    };
-    surface.addEventListener("pointerdown", forward);
-    surface.addEventListener("pointermove", forward);
-    surface.addEventListener("pointerup", forward);
-    surface.addEventListener("pointerleave", forward);
-    surface.addEventListener("keydown", forward);
-    surface.addEventListener("paste", forward);
+    wireDomSurface(surface, {
+      cellScale: 1,
+      /** the runtime's tree, else (a subscriber routes) the last one drawn */
+      view: () => (this.runtime ? this.runtime.render() : this.last),
+      route: (ev) => this.route(ev),
+      redraw: () => this.redraw(),
+    });
   }
 
   private syncSurface(): this {
@@ -266,8 +253,16 @@ export class CanvasBackend implements BackendContract {
   // One forwarded event: subscribers see it, the runtime routes it,
   // and a runtime redraw is scheduled on the next frame.
   deliver(event: TamborEvent): void {
+    this.route(event);
+    this.redraw();
+  }
+
+  private route(event: TamborEvent): AnyDraw | undefined {
     this.subs.emit(event);
-    this.runtime?.send(event);
+    return this.runtime?.send(event);
+  }
+
+  private redraw(): void {
     if (this.runtime) this.requestDraw();
   }
 
@@ -279,7 +274,7 @@ export class CanvasBackend implements BackendContract {
       return this;
     }
     const node = view as CanvasNode;
-    const painter = PAINTERS[node.type];
+    const painter = own(PAINTERS, node.type);
     if (painter === undefined) {
       // unknown node types fall back to drawing their children
       // (primitive_set)

@@ -6,6 +6,8 @@ breaking renames would call a minor bump too (0.x semver convention).
 
 ## [Unreleased]
 
+- Fixed: `["lane", key, ref]` and, in ops apps (which now take `refs`), `["update", path, ref]` apply the ref; calling an effect uninstall twice no longer removes a later install; an effect that keeps deferring itself fails with `deferred dispatch cap (1024) exceeded` instead of overflowing the stack; registering a builtin effect name throws.
+
 ### Breaking
 
 - `defeffect` and `lookupEffect` are gone: effects belong to an app. Pass
@@ -77,6 +79,21 @@ breaking renames would call a minor bump too (0.x semver convention).
 
 ### Fixed
 
+- `fromJson` refuses a node whose type is not a string, which could slip a
+  ref's data past its check.
+- `fromJson` holds the effect list of a `start-scroll` to the allow list.
+- The top handler no longer emits a plain list found in `scroll-state`, so
+  a `set` cannot plant effects there; a list-form `start-scroll` is stored
+  as a function.
+- A shared (`handlers`) node naming no event forwards to its drawables
+  instead of throwing.
+- A node type such as `constructor` is unknown like any other foreign type.
+- `fromJson` refuses `image` and `canvas-layer` sizes that are negative, not
+  finite or above the new `maxPixels` host option.
+- A canvas pointer move is one redraw, not two, and neither backend derives the
+  view again for the global-move check when the move changed nothing.
+- `overflowNodes` reports the wide node, no longer also the event wrappers
+  around it.
 - A DOM redraw now matches a fresh draw: hovering a select row no longer
   removes the other rows, later content is layered on top, and a new
   first keyed row no longer empties the one below.

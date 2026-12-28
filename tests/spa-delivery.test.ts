@@ -85,7 +85,7 @@ import {
 // profiles, data-out effects, transactional batches and ctx.later
 // (+3582 B). Then 172664 B
 // for the exhaustive router, wrapper routing and the typed core API.
-const BASELINE_GZIP_BYTES = 177147;
+const BASELINE_GZIP_BYTES = 178277;
 
 let heavyRelease: HeavyRelease | undefined;
 

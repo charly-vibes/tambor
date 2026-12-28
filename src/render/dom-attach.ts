@@ -1,4 +1,4 @@
-// Purpose: the dom backend's raw-event wiring — what attach(surface)
+// Purpose: the dom and canvas backends' raw-event wiring — what attach(surface)
 //   listens for and how one raw DOM event becomes routed corpus events.
 // Responsibilities: register the surface listeners, normalise each raw
 //   event, add the global mouse move where the drawn tree asks for one,
@@ -19,8 +19,9 @@ export interface SurfaceSink {
   readonly cellScale: number;
   // the tree a global move is routed against
   readonly view: () => AnyDraw;
-  // subscribers and runtime see the event; no redraw
-  readonly route: (event: TamborEvent) => void;
+  /** subscribers and runtime see the event, with no redraw; returns the
+   * routed tree while it is still current */
+  readonly route: (event: TamborEvent) => AnyDraw | undefined;
   readonly redraw: () => void;
 }
 
@@ -39,19 +40,22 @@ function unscaleEvent(ev: TamborEvent, k: number): TamborEvent {
   };
 }
 
-export function wireDomSurface(surface: ElementLike, sink: SurfaceSink): void {
+export function wireDomSurface(
+  surface: Pick<ElementLike, "getBoundingClientRect" | "addEventListener">,
+  sink: SurfaceSink,
+): void {
   const origin = (): Vec2 => {
     const r = surface.getBoundingClientRect();
     return [r.x, r.y];
   };
-  const send = (ev: TamborEvent): void =>
+  const send = (ev: TamborEvent): AnyDraw | undefined =>
     sink.route(sink.cellScale === 1 ? ev : unscaleEvent(ev, sink.cellScale));
   const forward = (raw: SimEvent): void => {
     const at = origin();
     const ev = normalizeDOMEvent(raw, at);
-    if (ev) send(ev);
-    // asked after the move is routed, so it sees the move's effects
-    const global = globalMove(raw, at, sink.view);
+    const routed = ev ? send(ev) : undefined;
+    /** asked after the move is routed, so it sees the move's effects */
+    const global = globalMove(raw, at, routed === undefined ? sink.view : () => routed);
     if (global) send(global);
     // one redraw per raw event, however many events it forwarded
     if (ev || global) sink.redraw();

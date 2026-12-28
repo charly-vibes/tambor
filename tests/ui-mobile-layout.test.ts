@@ -13,7 +13,8 @@
 import { expect, it } from "vitest";
 import fc from "fast-check";
 
-import type { ButtonNode,} from "../src/views/model.ts";
+import { onBubble, onPairs, wrapOn } from "../src/events/bubble.ts";
+import { on, onShared, rectangle, type ButtonNode } from "../src/views/model.ts";
 import { locate, overflowNodes } from "../src/ui/overflow.ts";
 import { findAll } from "./helpers/scan.ts";
 import {
@@ -96,4 +97,18 @@ it("p_thumb: y of each is in the bottom third", () => {
       },
     ),
   );
+});
+
+it("overflowNodes reports the wide child, not the event wrappers around it", () => {
+  const wide = rectangle(400, 10);
+  const view = onBubble(
+    (intents) => intents,
+    wrapOn(
+      [["key-press", () => []]],
+      on("mouse-down", () => [], onPairs([["mouse-up", () => []]], wide)),
+    ),
+  );
+  const handlers = onShared(undefined, { "mouse-down": { ref: "noop" } }, wide);
+
+  expect(overflowNodes([view, handlers], 320).map((o) => o.node)).toEqual([wide, wide]);
 });

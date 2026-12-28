@@ -45,6 +45,7 @@ import {
   type WithStyleNode,
 } from "../views/model.ts";
 import { handlerFor } from "../views/nodes.ts";
+import { own } from "../views/own.ts";
 import { fnOf, type AnyFn, type RefHost } from "../refs.ts";
 import type { RotateNode, ScaleNode, ScissorNode } from "../views/transforms.ts";
 import { insideClip, intoFrame, type TransformNode } from "./frames.ts";
@@ -142,7 +143,7 @@ function router(profile: RouterProfile, refs?: RefHost): Walk {
     if (elem == null) return [];
     if (isGroup(elem)) return dispatchGroup(walk, elem, event);
     const tag: string = elem.type;
-    const wire = WIRES[tag];
+    const wire = own(WIRES, tag);
     if (wire !== undefined) return wire(walk, elem, event);
     return Object.hasOwn(LEAVES, tag) ? [] : rejectTag(tag, profile);
   }, { refs });
@@ -214,7 +215,7 @@ const WIRES: Readonly<Record<string, Wire>> = {
   // the checkbox draw (its only child) is traversed like any group
   "checkbox": (walk, elem, event) => dispatchGroup(walk, children(elem), event),
   "handler": (walk, elem, event) => dispatchHandler(walk, elem as HandlerNode, event),
-  "handlers": (walk, elem, event) => dispatchHandler(walk, handlerFor(elem as HandlersNode, event.type), event),
+  "handlers": (walk, elem, event) => dispatchShared(walk, elem as HandlersNode, event),
   "button": (walk, elem, event) => dispatchButton(walk, elem as ButtonNode, event),
   "bubble": wireBubble,
   "wrap": (walk, elem, event) => dispatchWrap(walk, elem as WrapNode, event),
@@ -267,27 +268,30 @@ function dispatchHandler(walk: Walk, node: HandlerNode, event: TamborEvent): Int
     if (isPointerKind(kind)) {
       const pos = event.pos ?? [0, 0];
       if (!insideBounds(node, pos)) return [];
-      // pointer handlers receive the local position first and the event
-      // object second (local_pos_passed; the second argument extends T2
-      // delivery additively per orchestrator ruling — hover's
+      // pointer handlers receive the local position, then the event object
+      // (local_pos_passed; an additive extension of T2 delivery: hover's
       // touch_no_hover needs the pointerType at the handler)
       return asIntents(bound(walk, node.handler, node.drawables, event)(pos, event));
     }
-    // concat and global kinds: children first, then the node's handler;
-    // the global move handler also receives the event object (same
-    // additive extension)
+    // concat and global kinds: children first, then the node's handler; the
+    // global move handler also receives the event object (same extension)
     const res: Intent[] = [...dispatchGroup(walk, node.drawables, event)];
     const args =
       kind === GLOBAL_MOVE_KIND ? [...handlerArgs(event), event] : handlerArgs(event);
     res.push(...asIntents(bound(walk, node.handler, node.drawables, event)(...args)));
     return res;
   }
-  if (isPointerKind(event.type)) {
-    // a mismatched pointer kind forwards to the children behind the
-    // node's own bounds gate (up_handler_descends)
-    const pos = event.pos ?? [0, 0];
-    if (!insideBounds(node, pos)) return [];
-  }
+  return forward(walk, node, event);
+}
+
+function dispatchShared(walk: Walk, node: HandlersNode, event: TamborEvent): IntentList {
+  const one = handlerFor(node, event.type);
+  return one === undefined ? forward(walk, node, event) : dispatchHandler(walk, one, event);
+}
+
+// A mismatched pointer kind is gated by the node's bounds (up_handler_descends).
+function forward(walk: Walk, node: HandlerNode | HandlersNode, event: TamborEvent): IntentList {
+  if (isPointerKind(event.type) && !insideBounds(node, event.pos ?? [0, 0])) return [];
   return dispatchGroup(walk, node.drawables, event);
 }
 

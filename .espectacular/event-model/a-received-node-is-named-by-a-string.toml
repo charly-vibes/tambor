@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "reading fails"
+falsifiability_class = "safety"
+id = "a-received-node-is-named-by-a-string"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=a.received.node.is.named.by.a.string"

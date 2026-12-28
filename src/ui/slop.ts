@@ -97,6 +97,12 @@ function toLocal(frames: readonly FrameNode[], pos: Vec2): Vec2 | null {
   return Number.isFinite(p[0]) && Number.isFinite(p[1]) ? p : null;
 }
 
+/** Does the node itself take a touch? A handlers node does only with a pair. */
+function isTarget(node: Node): node is TouchTarget["node"] {
+  if (node.type === "handlers") return Object.keys(node.handlers).length > 0;
+  return node.type === "button" || node.type === "handler";
+}
+
 // Every interactive target of a tree, in tree order. A tag outside the
 // node union is the router's: thrown under strict, skipped under
 // membrane.
@@ -116,7 +122,7 @@ export function touchTargets(
       rejectTag(String((e as { type?: unknown }).type), profile);
       return;
     }
-    if (node.type === "button" || node.type === "handler" || node.type === "handlers") {
+    if (isTarget(node)) {
       out.push({ node, origin: toScreen(frames, [0, 0]), frames });
     }
     const below = isFrame(node) ? [...frames, node] : frames;
@@ -229,7 +235,8 @@ function deliver(
 ): IntentList {
   // pickTarget only returns targets the position reaches
   const local = toLocal(target.frames, event.pos ?? [0, 0])!;
-  const node = target.node.type === "handlers" ? handlerFor(target.node, event.type) : target.node;
+  /** a handlers node is a target only when it has a pair */
+  const node = target.node.type === "handlers" ? handlerFor(target.node, event.type)! : target.node;
   if (node.type === "button") {
     return node.onClick ? ((fnOf(node.onClick, refs)(local) as IntentList | undefined) ?? []) : [];
   }

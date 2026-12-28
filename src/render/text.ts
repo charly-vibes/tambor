@@ -38,6 +38,7 @@ import {
   type Mat,
 } from "./image.ts";
 import type { AnyDraw } from "../views/transforms.ts";
+import { own } from "../views/own.ts";
 import { phaseTimers } from "../events/phase-timers.ts";
 
 export interface TextBackendOptions extends RuntimeOptions {
@@ -164,7 +165,7 @@ export class TextBackend implements BackendContract {
       return this;
     }
     const node = view as PaintNode;
-    const painter = PAINTERS[node.type];
+    const painter = own(PAINTERS, node.type);
     if (painter === undefined) {
       // unknown node types fall back to drawing their children
       this.paintChildren(node.drawables ?? [], state);

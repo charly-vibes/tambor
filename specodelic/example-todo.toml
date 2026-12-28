@@ -75,7 +75,7 @@ traces_to = "[[example.todo]]"
 [[constraints]]
 id = "filtered_paths_original"
 kind = "invariant"
-expr = "an item shown at visible index j under a filter has the path todos then filter then seq-nth(j), so select, set, toggle and delete reach the matching original element"
+expr = "an item shown under a filter has the path todos then by-key of its id, so select, set, toggle and delete reach that item even after rows were removed or reordered since the view was made"
 traces_to = "[[example.todo]]"
 
 [[constraints]]
@@ -87,7 +87,7 @@ traces_to = "[[example.todo]]"
 [[constraints]]
 id = "add_appends"
 kind = "invariant"
-expr = "applying add-todo appends a todo with that description and complete? false to the end of the underlying list"
+expr = "applying add-todo appends a todo with an id no earlier todo had, that description and complete? false to the end of the underlying list"
 traces_to = "[[example.todo]]"
 
 [[constraints]]

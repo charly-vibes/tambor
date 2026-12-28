@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "nothing of the list is emitted"
+falsifiability_class = "safety"
+id = "a-list-in-the-state-is-never-called"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=a.list.in.the.state.is.never.called"

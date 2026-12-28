@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "the node's drawables receive it"
+falsifiability_class = "safety"
+id = "an-empty-handlers-map-forwards"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=an.empty.handlers.map.forwards"

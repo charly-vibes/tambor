@@ -144,8 +144,10 @@ export class Runtime {
   // Phase-timer seams (tambor-54j.1, opt-in): derive is the view
   // re-derivation feeding the route, handler is the routing plus the
   // intent application; the record closes at the backend's draw. All
-  // seam calls are no-ops while the timers are off.
-  send(event: TamborEvent): void {
+  // seam calls are no-ops while the timers are off. Returns the tree
+  // the event was routed against while it is still current (no handler
+  // batch ran), else nothing.
+  send(event: TamborEvent): Elem | undefined {
     if (!this.opts.view) return;
     phaseTimers.begin(event.type);
     phaseTimers.startSpan("derive");
@@ -155,7 +157,7 @@ export class Runtime {
     const intents = dispatch(view, event, "strict", this.refs);
     if (intents.length === 0) {
       phaseTimers.endSpan();
-      return;
+      return view;
     }
     const ctx: HandlerContext = {
       refs: this.refs,
@@ -167,6 +169,7 @@ export class Runtime {
     const handler = this.opts.handler ?? defaultHandler;
     this.state = handler(this.state, intents, ctx);
     phaseTimers.endSpan();
+    return undefined;
   }
 }
 

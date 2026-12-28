@@ -253,6 +253,8 @@ dist/views/model.d.ts
 dist/views/model.js
 dist/views/nodes.d.ts
 dist/views/nodes.js
+dist/views/own.d.ts
+dist/views/own.js
 dist/views/transforms.d.ts
 dist/views/transforms.js
 package.json

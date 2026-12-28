@@ -13,6 +13,7 @@
 import { interDispatch, type SeamOptions } from "./seam.ts";
 import { jsOps, type DataOps } from "./ops.ts";
 import { makeDollarTable, type DollarTable } from "../effects/ref.ts";
+import { refHost, type Refs } from "../refs.ts";
 
 export interface OpsAppOptions {
   /** a plain initial state, passed through unchanged (no conversion) */
@@ -21,6 +22,8 @@ export interface OpsAppOptions {
   ops?: DataOps | undefined;
   /** the registry consulted before the builtins */
   registry?: Map<string, (state: unknown, ...args: unknown[]) => unknown> | undefined;
+  /** what this app's ref names mean */
+  refs?: Refs | undefined;
 }
 
 export interface OpsApp {
@@ -36,6 +39,7 @@ export function makeOpsApp(options: OpsAppOptions): OpsApp {
   // the seam is closed over here — never module-global
   const seam: SeamOptions = {
     ops: options.ops ?? jsOps,
+    refs: refHost(options.refs),
     ...(options.registry !== undefined ? { registry: options.registry } : {}),
   };
   let state = options.state;

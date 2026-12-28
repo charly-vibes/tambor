@@ -15,6 +15,7 @@
  */
 
 import { isBuiltin } from "../portable.ts";
+import { fnOf, type RefHost } from "../refs.ts";
 import { tap } from "./builtins.ts";
 import { MissingRow } from "./paths-walk-keyed.ts";
 import { annotateChange, type ChangeCollector, type PendingDispatch } from "./commits.ts";
@@ -57,17 +58,22 @@ export function reportDisposed(type: unknown): void {
 }
 
 /** Adds the maps to one app's registry, all or nothing: a type already
- * present (or repeated across the maps) throws. Returns the removal. */
+ * present (or repeated across the maps) throws, and so does a builtin
+ * name. Returns the removal, which works once. */
 export function installEffects(registry: Map<string, EffectFn>, maps: readonly EffectMap[]): () => void {
   const added = new Map<string, EffectFn>();
   for (const map of maps) {
     for (const [type, fn] of Object.entries(map)) {
+      if (isBuiltin(type)) throw new Error(`builtin effect type cannot be registered: ${type}`);
       if (registry.has(type) || added.has(type)) throw new Error(`duplicate effect type: ${type}`);
       added.set(type, fn);
     }
   }
   for (const [type, fn] of added) registry.set(type, fn);
+  let installed = true;
   return () => {
+    if (!installed) return;
+    installed = false;
     for (const type of added.keys()) registry.delete(type);
   };
 }
@@ -115,7 +121,7 @@ function expandBatch(
   let expansions = 0;
   for (let i = 0; i < queue.length && !deps.disposed; i++) {
     const [type, ...args] = queue[i]!;
-    const fn = type === "lane" ? undefined : deps.registry.get(type as string);
+    const fn = deps.registry.get(type as string);
     if (fn === undefined) {
       assertKnown(type, deps);
       out.push(queue[i]!);
@@ -135,10 +141,10 @@ type LaneUndo = [key: string, had: boolean, old: unknown][];
 
 /** interaction-lane: the lane effect mutates the app's ephemeral lane
  * store, never the state — lane[key] = updateFn(lane[key]). */
-function applyLane(lane: LaneStore, effect: Effect, undo: LaneUndo): void {
-  const [, key, fn] = effect as [string, string, (old: unknown) => unknown];
+function applyLane(lane: LaneStore, effect: Effect, undo: LaneUndo, refs: RefHost | undefined): void {
+  const [, key, fn] = effect as [string, string, unknown];
   undo.push([key, Object.hasOwn(lane, key), lane[key]]);
-  lane[key] = fn(lane[key]);
+  lane[key] = fnOf(fn, refs)(lane[key]);
 }
 
 function restoreLane(lane: LaneStore, undo: LaneUndo): void {
@@ -164,7 +170,7 @@ function applyBatch(effects: readonly Effect[], deps: ApplyDeps, collector: Chan
     for (const effect of effects) {
       if (deps.disposed) break;
       if (effect[0] === "lane") {
-        applyLane(deps.lane, effect, undo);
+        applyLane(deps.lane, effect, undo, deps.ctx.refs);
         continue;
       }
       annotateChange(collector, effect[0], effect.slice(1, 2));

@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "the second installation stays in place"
+falsifiability_class = "safety"
+id = "uninstall-is-idempotent"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=uninstall-twice"

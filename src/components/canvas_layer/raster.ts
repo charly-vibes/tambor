@@ -19,6 +19,7 @@
 import { noLayers, type AnyDraw, type LayerRaster } from "../../views/transforms.ts";
 import type { CanvasNode } from "../../render/canvas-painters.ts";
 import { PAINTERS } from "../../render/canvas-painters.ts";
+import { own } from "../../views/own.ts";
 import { Painter } from "../../render/image.ts";
 import { ImageBuffer } from "../../views/image-buffer.ts";
 
@@ -41,7 +42,7 @@ export function rasterize(
       return;
     }
     const node = v as CanvasNode;
-    const fn = PAINTERS[node.type];
+    const fn = own(PAINTERS, node.type);
     if (fn === undefined) {
       // unknown node types fall back to drawing their children
       // (primitive_set — the backend's own rule)

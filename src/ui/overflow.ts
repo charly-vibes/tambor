@@ -34,14 +34,14 @@ export function descendantsOf(node: Node): readonly unknown[] {
   return children(node);
 }
 
-/** A foreign node without bounds contributes no extent. */
-function extentOf(node: Node): number | null {
-  try {
-    return bounds(node)[0];
-  } catch {
-    return null;
-  }
-}
+/** Event wrappers draw nothing of their own: only their children can
+ * offend. */
+const EVENT_WRAPPERS: Readonly<Record<string, true>> = {
+  handler: true,
+  handlers: true,
+  bubble: true,
+  wrap: true,
+};
 
 // The child offset a node contributes to its descendants.
 function offsetOf(node: Node): Vec2 {
@@ -71,8 +71,8 @@ export function overflowNodes(
     const at = out.length;
     const [dx, dy] = offsetOf(node);
     const scrolls = walkAll(descendantsOf(node), ox + dx, oy + dy);
-    const w = scrolls ? null : extentOf(node);
-    if (w !== null && ox + w > width) out.splice(at, 0, { node, right: ox + w });
+    const w = scrolls || EVENT_WRAPPERS[node.type] === true ? 0 : bounds(node)[0];
+    if (ox + w > width) out.splice(at, 0, { node, right: ox + w });
     return scrolls;
   };
   const walkAll = (elems: readonly unknown[], ox: number, oy: number): boolean =>

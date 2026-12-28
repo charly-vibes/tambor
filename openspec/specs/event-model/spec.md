@@ -321,9 +321,12 @@ SHALL behave as before.
 The library SHALL report, with its path, every place where a view holds
 a value that JSON would not preserve, except label measures, which the
 host lends. A view with no such place SHALL behave identically after a
-JSON round trip. A received view SHALL be limited to the refs and effects
-of the reader's allow list, when one is given, and a ref MAY check the
-data it receives.
+JSON round trip. When the reader gives an allow list, it SHALL limit the ref
+and effect names a received view itself carries, including the effect
+lists the view supplies; what an allowed ref emits, and at which paths,
+is that ref's behaviour, guarded only by its data check, which a ref MAY
+declare. Reading SHALL refuse a node whose type is not a string and an
+image or canvas layer larger than the reader allows.
 
 #### Scenario: every value JSON would change is named
 
@@ -354,6 +357,33 @@ data it receives.
 - **WHEN** a view is read whose ref declares a data check and carries
   data the check refuses
 - **THEN** reading fails and names the ref
+
+#### Scenario: a received node is named by a string
+
+- **WHEN** a view is read holding a node whose type is not a string
+- **THEN** reading fails
+
+#### Scenario: a received effect list is admitted wherever it sits
+
+- **WHEN** a view is read with an allow list and a start-scroll holds a list
+  naming an effect outside it
+- **THEN** reading fails and names the effect
+
+#### Scenario: an empty handlers map forwards
+
+- **WHEN** an event is routed to a shared node that names no handler
+- **THEN** the node's drawables receive it
+
+#### Scenario: a type naming a prototype key is unknown
+
+- **WHEN** a node's type is a key every object inherits, such as constructor
+- **THEN** it is treated as any other unknown node type
+
+#### Scenario: a received image is bounded
+
+- **WHEN** a view is read holding an image or canvas layer whose size is
+  negative, not finite or above the reader's maxPixels
+- **THEN** reading fails and names the node
 
 ### Requirement: Shipped components are portable
 

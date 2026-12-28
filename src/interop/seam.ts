@@ -19,6 +19,7 @@
 //   untouched.
 
 import { jsOps, type DataOps } from "./ops.ts";
+import { fnOf, isRef, type RefHost } from "../refs.ts";
 
 /** The interop effect registry: opaque string tags to handlers. */
 export type InterHandler = (state: unknown, ...args: unknown[]) => unknown;
@@ -34,6 +35,8 @@ export interface SeamOptions {
   ops?: DataOps | undefined;
   /** the registry consulted before the builtins */
   registry?: Map<string, InterHandler> | undefined;
+  /** what the ref names an update carries mean */
+  refs?: RefHost | undefined;
 }
 
 /** Select the value at a path through the ops. */
@@ -103,8 +106,10 @@ function applyEffect(state: unknown, effect: readonly unknown[], options: SeamOp
   }
 }
 
-/** The update builtin: set with f(old) when the carried f is callable. */
-function updateAt(state: unknown, path: readonly unknown[], f: unknown, options: SeamOptions): unknown {
+/** The update builtin: set with f(old) when the carried f is callable or
+ * a ref. */
+function updateAt(state: unknown, path: readonly unknown[], carried: unknown, options: SeamOptions): unknown {
+  const f = isRef(carried) ? fnOf(carried, options.refs) : carried;
   if (typeof f !== "function") return state;
   return seamSet(state, path, (f as (old: unknown) => unknown)(seamSelect(state, path, options)), options);
 }

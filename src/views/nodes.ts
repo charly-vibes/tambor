@@ -264,9 +264,11 @@ export function onShared(
 }
 
 /** The `on` node a shared node is for one event. An unlisted event gets
- * its first pair, which that event does not match, so it forwards. */
-export function handlerFor(node: HandlersNode, type: string): HandlerNode {
-  const eventType = Object.hasOwn(node.handlers, type) ? type : Object.keys(node.handlers)[0]!;
+ * its first pair, which that event does not match, so it forwards; a
+ * node with no pair is none. */
+export function handlerFor(node: HandlersNode, type: string): HandlerNode | undefined {
+  const eventType = Object.hasOwn(node.handlers, type) ? type : Object.keys(node.handlers)[0];
+  if (eventType === undefined) return undefined;
   const handler = { ref: node.handlers[eventType]!.ref, with: node.with };
   return { type: "handler", eventType, handler, drawables: node.drawables };
 }

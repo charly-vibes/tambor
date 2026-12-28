@@ -353,6 +353,45 @@ arguments.
   logical not
 - **THEN** the boolean at the path is flipped
 
+#### Scenario: a named lane update
+
+- **WHEN** `["lane", key, ref]` is dispatched
+- **THEN** the lane value at the key is the named function of the old one
+
+### Requirement: Uninstall works once
+
+The removal `install` returns SHALL remove that installation only, and
+calling it again SHALL do nothing.
+
+#### Scenario: uninstall is idempotent
+
+- **WHEN** a map is installed, removed, installed again and the first
+  removal is called a second time
+- **THEN** the second installation stays in place
+
+### Requirement: Builtin names are reserved
+
+`makeApp` and `install` SHALL refuse an effects map that names a builtin
+type (`set`, `update`, `delete`, `get`, `lane`, `clipboard-copy`,
+`clipboard-cut`), naming it.
+
+#### Scenario: builtin names cannot be registered
+
+- **WHEN** an effects map contains a builtin name
+- **THEN** registration throws naming it
+
+### Requirement: Deferral runaway is capped
+
+The dispatcher SHALL run deferred dispatches in turn, not nested, and
+SHALL stop after 1024 dispatches queued by deferred ones: it throws
+naming the type, drops what is still queued and keeps the commits made.
+
+#### Scenario: a self-deferring effect is capped
+
+- **WHEN** an effect defers its own type
+- **THEN** the dispatch throws naming the cap and the type, and later
+  dispatches work
+
 ### Requirement: State stays plain data
 
 Library code SHALL NOT write a function into application state. A drag in

@@ -142,3 +142,14 @@ Every property row SHALL be verified by exactly one dedicated scenario;
 - **THEN** the set focus nil effect is emitted
 - **VERIFIES** [[app.toplevel.p_focus_effect]]
 
+### Requirement: A list in the state is never called
+
+The function stored in scroll-state on drag start SHALL be the intent's
+ref or closure as it is, or, for a list, a function answering that list.
+A mouse-move SHALL NOT emit a plain list found in scroll-state, so data a
+`set` or `update` wrote there can only name refs.
+
+#### Scenario: a list in the state is never called
+
+- **WHEN** an effect writes a list into scroll-state and the mouse moves
+- **THEN** nothing of the list is emitted

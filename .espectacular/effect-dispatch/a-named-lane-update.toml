@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "the lane value at the key is the named function of the old one"
+falsifiability_class = "safety"
+id = "a-named-lane-update"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=named-lane-ref"

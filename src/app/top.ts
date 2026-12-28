@@ -68,7 +68,8 @@ export type Scrollf = (delta: Vec2) => IntentList;
 
 // What the root stores on drag start: the drag function and the
 // position it started from. A ref keeps the state plain data; a closure
-// is stored as the caller gave it.
+// is stored as the caller gave it, and a list as the function answering
+// it: a list found in the state is data some set wrote, never called.
 export interface ScrollState {
   scrollf: Scrollf | Ref;
   mpos: Vec2;
@@ -142,7 +143,7 @@ function scrollWire(
   if (event.type === "mouse-move") {
     const pos = event.pos ?? ([0, 0] as Vec2);
     const delta: Vec2 = [pos[0] - scrollState.mpos[0], pos[1] - scrollState.mpos[1]];
-    return drag(scrollState.scrollf, delta, refs);
+    return Array.isArray(scrollState.scrollf) ? [] : drag(scrollState.scrollf, delta, refs);
   }
   if (event.type === "mouse-up") {
     return [["set", SCROLL_STATE_PATH, null]];
@@ -185,7 +186,8 @@ function replaceStartScroll(
   event: TamborEvent,
   refs: RefHost | undefined,
 ): IntentList {
-  const scrollf = chosen.scrollf;
+  /** an intent's list was admitted with its view: store it as callable */
+  const scrollf = Array.isArray(chosen.scrollf) ? (fnOf(chosen.scrollf) as Scrollf) : chosen.scrollf;
   const out: Intent[] = [];
   for (let i = 0; i < intents.length; i++) {
     if (isStartScroll(intents[i])) {

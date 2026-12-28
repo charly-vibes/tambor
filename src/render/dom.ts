@@ -32,6 +32,7 @@ import {
 } from "./backend.ts";
 import { SimElement, type ElementLike } from "./domsim.ts";
 import { isKeyed, keyedInner } from "../views/nodes.ts";
+import { own } from "../views/own.ts";
 import { wireDomSurface } from "./dom-attach.ts";
 import { phaseTimers } from "../events/phase-timers.ts";
 import { ambientScheme } from "./ambient-theme.ts";
@@ -300,9 +301,9 @@ export class DomBackend implements BackendContract {
     if (this.runtime) this.drawView();
   }
 
-  private route(event: TamborEvent): void {
+  private route(event: TamborEvent): AnyDraw | undefined {
     this.subs.emit(event);
-    this.runtime?.send(event);
+    return this.runtime?.send(event);
   }
 
   // The element-building traversal (primitive_set): one builder per
@@ -353,7 +354,7 @@ export class DomBackend implements BackendContract {
     // keyed wrapper: unwrapped BEFORE dispatch (output-equality, no el)
     if (isKeyed(view)) return this.buildWith(ctx, keyedInner(view), parent);
     const node = view as DomNode;
-    const builder = BUILDERS[node.type];
+    const builder = own(BUILDERS, node.type);
     if (builder === undefined) {
       buildChildrenOf(ctx, node, parent);
       return this;

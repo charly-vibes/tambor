@@ -30,7 +30,7 @@ interface BuiltinArgs<S> {
   update: [path: Path<S> | CollectPath<S, unknown>, fn: ((...args: never[]) => unknown) | Ref, ...args: unknown[]];
   delete: [path: Path<S>];
   get: [path: Path<S>];
-  lane: [key: string, fn: (old: never) => unknown];
+  lane: [key: string, fn: ((old: never) => unknown) | Ref];
   "clipboard-copy": [text: string];
   "clipboard-cut": [text: string];
 }

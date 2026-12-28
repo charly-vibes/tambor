@@ -101,6 +101,9 @@ export function annotateChange(
 
 type DispatchInput = Parameters<DispatchFn>[0];
 
+/** Dispatches that queued ones may queue in turn before it is a runaway. */
+const DEFERRED_CAP = 1024;
+
 export interface CommitStream {
   publish: (previousState: unknown, collector: ChangeCollector) => void;
   subscribe: (listener: CommitListener) => () => void;
@@ -118,6 +121,8 @@ export interface PendingDispatch {
 interface CommitStreamState {
   sequence: number;
   delivering: boolean;
+  /** the queue is being run; a commit made from it leaves the rest to that run */
+  draining: boolean;
   listeners: CommitListener[];
   pending: PendingDispatch[];
   getState: () => unknown;
@@ -173,19 +178,37 @@ function deliverCommit(
   return firstError;
 }
 
+/** The first effect type a queued dispatch names. */
+function typeOf({ input }: PendingDispatch): string {
+  if (!Array.isArray(input)) return String(input);
+  const head: unknown = input[0];
+  return String(Array.isArray(head) ? head[0] : head);
+}
+
 /** A queued dispatch lands as its own new commit with a strictly greater
  * sequence; one that throws does not strand the ones behind it, and the
- * first error surfaces afterwards. */
+ * first error surfaces afterwards. The queue runs in one loop, never
+ * nested; what was waiting at the start is not limited, what gets queued
+ * while it runs is capped and the excess dropped. */
 function drainPending(state: CommitStreamState): void {
+  if (state.draining) return;
+  state.draining = true;
   let failed: { error: unknown } | null = null;
+  let left = state.pending.length + DEFERRED_CAP;
   while (state.pending.length > 0) {
     const next = state.pending.shift()!;
+    if (left-- === 0) {
+      state.pending.length = 0;
+      failed ??= { error: new Error(`deferred dispatch cap (${DEFERRED_CAP}) exceeded: ${typeOf(next)}`) };
+      break;
+    }
     try {
       state.getDispatch()(next.input, ...next.rest);
     } catch (error) {
       failed ??= { error };
     }
   }
+  state.draining = false;
   if (failed !== null) throw failed.error;
 }
 
@@ -252,6 +275,7 @@ export function makeCommitStream(
   const state: CommitStreamState = {
     sequence: 0,
     delivering: false,
+    draining: false,
     listeners: [],
     pending: [],
     getState,
