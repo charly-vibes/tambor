@@ -1,45 +1,43 @@
-// Purpose: effect.dispatch — the dispatch loop: effects as typed data,
-//   the per-app effect registry, dispatch with its three overload
-//   forms, make-app and app disposal. Commit/publication machinery (ChangeSet,
-//   DispatchCommit, subscribe) lives in effects/commits.ts and is
-//   re-exported here unchanged for existing importers.
-// Responsibilities: define the Effect data shape ([type, ...args]);
-//   make-app closes over its own registry built from the app's effect
-//   maps (duplicate types throw; applying lives in effects/apply.ts);
-//   apply builtins update/set/get/delete and
-//   clipboard-copy/clipboard-cut; skip and report unknown types; skip
-//   empty or nil batches; apply batches strictly in order; schedule
-//   exactly one repaint per dispatch on the next animation frame;
-//   accept a plain initial state or an atom-like cell; place the
-//   backend's container size and the label measure in the render
-//   context; after dispose, report and ignore every dispatch and derive
-//   no scheduled repaint; support a custom
-//   dispatch for tests, undo history or an external store; own a per-app
-//   ephemeral interaction lane the ["lane", key, fn] builtin applies to
-//   without touching state identity (lane-only batches publish a commit
-//   that still schedules no repaint); drive per-dispatch change
-//   collection and publication through commits.ts — builtin path-edit
-//   effects report known paths, custom handler effects default to an
-//   unknown ChangeSet with a reason; re-export the commit types and
-//   subscribe threading from commits.ts.
-// Rationale: openspec/specs/effect-dispatch/spec.md and
-//   openspec/specs/interaction-lane/spec.md are the design authorities.
-//   The dispatcher registers no effects of its own: apps install the
-//   maps components export. A registered effect receives dispatch first;
-//   effects it dispatches apply before it returns, with one repaint per
-//   top-level dispatch. Publication is downstream of dispatch (commits.ts
-//   imports DispatchFn type-only, so no runtime cycle).
+/**
+ * Purpose: effect.dispatch — the dispatch loop: effects as typed data,
+ *   the per-app effect registry, dispatch with its three overload
+ *   forms, make-app and app disposal. Commit/publication machinery (ChangeSet,
+ *   DispatchCommit, subscribe) lives in effects/commits.ts, builtins in
+ *   effects/builtins.ts, both re-exported here for existing importers.
+ * Responsibilities: define the Effect data shape ([type, ...args]),
+ *   the profile and the effect context; make-app closes over its own
+ *   registry built from the app's effect maps (duplicate types throw);
+ *   run each top-level dispatch as one transaction (effects/apply.ts)
+ *   with one commit and one repaint on the next animation frame; skip
+ *   empty or nil batches; queue dispatches made meanwhile (ctx.later,
+ *   reentrant calls) to run after the commit; accept a plain initial
+ *   state or an atom-like cell; place the backend's container size and
+ *   the label measure in the render context; after dispose, throw
+ *   (strict) or report and ignore (membrane) every dispatch and derive
+ *   no scheduled repaint; support a custom dispatch for tests, undo
+ *   history or an external store; own a per-app ephemeral interaction
+ *   lane the ["lane", key, fn] builtin applies to without touching
+ *   state identity (lane-only batches publish a commit that still
+ *   schedules no repaint).
+ * Rationale: openspec/specs/effect-dispatch/spec.md and
+ *   openspec/specs/interaction-lane/spec.md are the design authorities.
+ *   The dispatcher registers no effects of its own: apps install the
+ *   maps components export. A registered effect receives the effect
+ *   context and returns follow-up effects, so a whole batch is known
+ *   before any state moves. Publication is downstream of dispatch
+ *   (commits.ts imports DispatchFn type-only, so no runtime cycle).
+ */
 
-import { deletePath, select, setPath, updatePath, type Path } from "./paths.ts";
 import type { Elem, MeasureFn } from "../views/model.ts";
 import { currentLabelMeasure, withLabelMeasure } from "../label.ts";
+import { defaultHandler } from "./builtins.ts";
 import {
   makeCommitStream,
   type ChangeCollector,
   type CommitListener,
   type CommitStream,
 } from "./commits.ts";
-import { applyEffect, applyPass, installEffects, reportDisposed, tap, type ApplyDeps } from "./apply.ts";
+import { installEffects, reportDisposed, runTransaction, type ApplyDeps } from "./apply.ts";
 
 export type {
   ChangeSet,
@@ -48,66 +46,50 @@ export type {
   UnknownChange,
 } from "./commits.ts";
 export type { CommitListener };
+export { defaultHandler };
 
 // An effect is a plain array whose first element is its type.
 export type Effect = readonly unknown[];
 
-export type EffectFn = (dispatch: DispatchFn, ...args: unknown[]) => unknown;
+/** A registered effect: context and the effect's arguments in, follow-up
+ * effects (applied in the same transaction) out. */
+export type EffectFn = (ctx: EffectContext, ...args: unknown[]) => readonly Effect[] | void;
 /** Effect type to handler: the shape components export and apps install. */
 export type EffectMap = Readonly<Record<string, EffectFn>>;
 export type DispatchFn = (input: DispatchInput, ...rest: unknown[]) => undefined;
 export type DispatchInput = string | Effect | readonly Effect[] | null | undefined;
-export type Handler = (state: unknown, effects: readonly Effect[], ctx: EffectContext) => unknown;
+export type Handler = (state: unknown, effects: readonly Effect[], ctx: HandlerContext) => unknown;
+
+/** "strict" (the default) throws on an unknown effect type, a builtin path
+ * miss and a dispatch after dispose; "membrane" keeps the original quirks:
+ * report and skip, silent path semantics, reported no-op. */
+export type Profile = "strict" | "membrane";
 
 export interface Backend {
   copyToClipboard?: ((text: string) => void) | undefined;
   containerSize?: readonly [number, number] | null | undefined;
 }
 
-export interface EffectContext {
+export interface HandlerContext {
   readonly backend?: Backend | undefined;
+  /** absent means strict */
+  readonly profile?: Profile | undefined;
   [key: string]: unknown;
+}
+
+export interface EffectContext extends HandlerContext {
+  /**
+   * Apply effects as their own top-level dispatch (own commit, own
+   * repaint): after the running one commits, or now when none runs.
+   * Dropped if the running one rolls back.
+   */
+  later(effects: readonly Effect[]): void;
 }
 
 // The per-app ephemeral interaction lane (interaction-lane): plain
 // mutable record, never part of state, reached through the ctx
 // extra-keys seam.
 export type LaneStore = Record<string, unknown>;
-
-function builtin(state: unknown, effect: Effect, ctx: EffectContext): unknown {
-  const [type, ...args] = effect;
-  switch (type) {
-    case "set":
-      return setPath(state, args[0] as Path, args[1]);
-    case "update":
-      return updatePath(state, args[0] as Path, args[1] as (old: unknown, ...a: unknown[]) => unknown, ...args.slice(2));
-    case "delete":
-      return deletePath(state, args[0] as Path);
-    case "get":
-      // get is a pure read: the value at path, state unchanged
-      select(state, args[0] as Path);
-      return state;
-    case "clipboard-copy":
-    case "clipboard-cut":
-      // writes the string to the system clipboard through the backend
-      ctx.backend?.copyToClipboard?.(args[0] as string);
-      return state;
-
-    default:
-      // an unknown type is reported and skipped; the rest of the
-      // batch still runs
-      tap(`unknown effect type: ${String(type)}`);
-      return state;
-  }
-}
-
-// The default handler applies builtin effects against the state in
-// order; anything unregistered is reported and skipped.
-export function defaultHandler(state: unknown, effects: readonly Effect[], ctx: EffectContext): unknown {
-  let out = state;
-  for (const effect of effects) out = builtin(out, effect, ctx);
-  return out;
-}
 
 // dispatch accepts a bare type (a single effect), type with args (one
 // effect), a sequence of effect vectors (a batch), or an empty/nil batch.
@@ -156,6 +138,8 @@ export interface AppOptions {
   handler?: Handler | undefined;
   /** this app's effects; a list composes maps and rejects a shared type */
   effects?: EffectMap | readonly EffectMap[] | undefined;
+  /** how unknown types, path misses and late dispatches fail; "strict" by default */
+  profile?: Profile | undefined;
   /** a custom dispatch for tests, undo history or an external store */
   dispatch?: ((effect: Effect) => unknown) | undefined;
   backend?: Backend | undefined;
@@ -186,10 +170,10 @@ export interface App {
   install?(effects: EffectMap): () => void;
   /**
    * Close the dispatch loop: later dispatches (an effect's late replies
-   * included) are reported and ignored, and scheduled repaints never
-   * derive. Idempotent. The minimal teardown: add-resource-scopes layers
-   * its mount root scope on top, and make-effects-transactional turns a
-   * post-dispose dispatch into a throw under the strict profile.
+   * included) throw under the strict profile and are reported and
+   * ignored under membrane, and scheduled repaints never derive.
+   * Idempotent. The minimal teardown: add-resource-scopes layers its
+   * mount root scope on top.
    * Optional for the same reason as subscribe.
    */
   dispose?(): void;
@@ -217,14 +201,6 @@ function appView(options: AppOptions, state: unknown, extra: ViewContext | undef
   return withLabelMeasure(measure, () => options.view(state, context));
 }
 
-// Internal dispatch: effects composed from inside a registered effect
-// still apply immediately, but never schedule their own repaint.
-function makeInternalDispatch(applyOne: (effect: Effect) => void): DispatchFn {
-  return (input, ...rest) => {
-    for (const effect of normalizeBatch(input, rest)) applyOne(effect);
-  };
-}
-
 function makeAppObject(
   options: AppOptions,
   deps: ApplyDeps,
@@ -247,66 +223,82 @@ function makeAppObject(
 // One app's private parts: its registry, its lane store (interaction-lane:
 // one plain record, threaded through the effect context's extra-keys
 // seam) and its state box.
-function makeDeps(options: AppOptions): ApplyDeps {
+function makeDeps(options: AppOptions, later: EffectContext["later"]): ApplyDeps {
   const lane: LaneStore = {};
+  const profile = options.profile ?? "strict";
+  const handler = options.handler ?? defaultHandler;
   const deps: ApplyDeps = {
     lane,
     registry: new Map(),
-    ctx: { backend: options.backend, lane },
-    handler: options.handler ?? defaultHandler,
+    ctx: { backend: options.backend, lane, profile, later },
+    handler,
+    profile,
+    // a custom handler owns its vocabulary; only the builtins' is closed
+    closed: profile === "strict" && handler === defaultHandler,
     box: { state: options.cell !== undefined ? options.cell.value : options.state },
     cell: options.cell,
-    collector: null,
+    deferred: null,
     disposed: false,
   };
   installEffects(deps.registry, [options.effects ?? []].flat() as EffectMap[]);
   return deps;
 }
 
-// the app's outer dispatch: inert once disposed; a dispatch during
-// delivery queues as a new commit, processed after the current delivery
-// pass completes
+/** A dispatch that cannot run now queues: behind the running transaction
+ * (dropped if it rolls back), or during delivery as a new commit. */
+function queued(deps: ApplyDeps, stream: CommitStream, input: DispatchInput, rest: unknown[]): boolean {
+  if (deps.deferred !== null) deps.deferred.push({ input, rest });
+  else if (stream.isDelivering()) stream.enqueue(input, rest);
+  else return false;
+  return true;
+}
+
+// after dispose every dispatch is loud (strict) or reported (membrane)
+function refuseDisposed(profile: Profile, batch: readonly Effect[]): void {
+  if (batch.length === 0) return;
+  if (profile === "strict") {
+    throw new Error(`dispatch after dispose: ${batch.map(([type]) => String(type)).join(", ")}`);
+  }
+  for (const [type] of batch) reportDisposed(type);
+}
+
+// the app's outer dispatch: closed once disposed, queued while busy
 function makeOuterDispatch(deps: ApplyDeps, stream: CommitStream, apply: DispatchFn): DispatchFn {
   return (input, ...rest) => {
     if (deps.disposed) {
-      for (const [type] of normalizeBatch(input, rest)) reportDisposed(type);
+      refuseDisposed(deps.profile, normalizeBatch(input, rest));
       return undefined;
     }
-    if (stream.isDelivering()) {
-      stream.enqueue(input, rest);
-      return undefined;
-    }
+    if (queued(deps, stream, input, rest)) return undefined;
     return apply(input, ...rest);
   };
 }
 
 export function makeApp(options: AppOptions): App {
-  const deps = makeDeps(options);
-  const applyOne = (effect: Effect): void => applyEffect(effect, deps, internalDispatch);
-  const internalDispatch = makeInternalDispatch(applyOne);
-  // the per-app commit stream: publish/subscribe/delivery and the
-  // reentrant-dispatch queue live in commits.ts
-  const stream = makeCommitStream(() => deps.box.state, () => dispatch);
+  // later goes through app.dispatch: a mount wraps it to redraw
+  const deps = makeDeps(options, (effects) => {
+    if (!queued(deps, stream, effects, [])) app.dispatch(effects);
+  });
+  /** the per-app commit stream: publish/subscribe/delivery and the
+   * queued-dispatch drain live in commits.ts */
+  const stream: CommitStream = makeCommitStream(() => deps.box.state, () => dispatch);
   // the repaint derives through app.view, which a mount binds to its own
   // measure, so it warms the cache the mount draws from
   const repaint = (): void => void app.view();
-  const apply = makeAppDispatch(options, deps, applyOne, stream.publish, repaint);
+  const apply = makeAppDispatch(options, deps, stream, repaint);
   const dispatch = makeOuterDispatch(deps, stream, apply);
-  const app = makeAppObject(options, deps, dispatch, stream.subscribe);
+  const app: App = makeAppObject(options, deps, dispatch, stream.subscribe);
   return app;
 }
 
-// The app dispatch: normalize, apply (custom dispatch first, applyOne
-// otherwise), then exactly one repaint — skipped for a lane-only batch
-// (interaction-lane lane_batch_no_repaint): it changed nothing the view
-// derives from, so a 60 Hz lane stream costs no per-event
-// re-derivation; any state effect repaints once as usual
-// (single_repaint).
+// The app dispatch: normalize, run the transaction, then one commit and
+// exactly one repaint — skipped for a lane-only batch (interaction-lane
+// lane_batch_no_repaint): it changed nothing the view derives from, so a
+// 60 Hz lane stream costs no per-event re-derivation (single_repaint).
 function makeAppDispatch(
   options: AppOptions,
   deps: ApplyDeps,
-  applyOne: (effect: Effect) => void,
-  publish: (previousState: unknown, collector: ChangeCollector) => void,
+  stream: CommitStream,
   repaint: () => void,
 ): DispatchFn {
   return (input, ...rest) => {
@@ -319,30 +311,27 @@ function makeAppDispatch(
     // ChangeSet to unknown (conservative full re-derive)
     const collector: ChangeCollector = { paths: [], unknownReason: null, intents: batch };
     const previousState = deps.box.state;
-    applyPass(options.dispatch, deps, applyOne, collector, batch);
+    const deferred = runTransaction(options.dispatch, deps, batch, collector);
     // an effect disposed the app mid-batch: nothing publishes or repaints
-    if (deps.disposed) return;
+    if (deferred === null) return;
 
-    // a lane-only batch changed nothing the view derives from
-    // (interaction-lane lane_batch_no_repaint): it still publishes its
-    // commit (commits_published — every top-level dispatch publishes
-    // exactly one), but the lane builtin leaves no path annotations, so
-    // the ChangeSet carries the lane marker (unknown, lane-only batch
-    // reason) and NO repaint is scheduled. Any state effect in the
-    // batch commits and repaints exactly once as usual (single_repaint).
-    if (batch.every((effect) => effect[0] === "lane")) {
-      collector.unknownReason ??= "lane-only batch";
-      publish(previousState, collector);
-      return;
-    }
+    /** a lane-only batch still publishes its commit (commits_published),
+     * but the lane builtin leaves no path annotations, so the ChangeSet
+     * carries the lane marker and NO repaint is scheduled */
+    const laneOnly = batch.every((effect) => effect[0] === "lane");
+    if (laneOnly) collector.unknownReason ??= "lane-only batch";
 
-    // the frozen commit publishes before the repaint is scheduled
-    publish(previousState, collector);
+    /** deferred dispatches queue ahead of any a listener makes; the
+     * stream drains them after delivering this commit */
+    for (const next of deferred) stream.enqueue(next.input, next.rest);
+    stream.publish(previousState, collector);
 
     // exactly one repaint, scheduled on the next animation frame
-    scheduleRepaint(() => {
-      if (!deps.disposed) repaint();
-    });
+    if (!laneOnly) {
+      scheduleRepaint(() => {
+        if (!deps.disposed) repaint();
+      });
+    }
     return;
   };
 }

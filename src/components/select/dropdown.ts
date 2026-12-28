@@ -51,9 +51,7 @@ export const not = (old: unknown): unknown => !old;
 /** The select effect (select_sets_value): it sets the selected path to
  * the value, so applying it is a set. */
 export const selectEffects: EffectMap = {
-  select: (dispatch, path, value) => {
-    dispatch(["set", path as Path, value]);
-  },
+  select: (_ctx, path, value) => [["set", path as Path, value]],
 };
 
 // The header shows the label of the first option whose value equals

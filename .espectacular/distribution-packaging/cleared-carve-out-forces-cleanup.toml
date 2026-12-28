@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "a stale entry is an error"
+falsifiability_class = "safety"
+id = "cleared-carve-out-forces-cleanup"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=a.carve-out.entry.whose.site.is.gone.is.an.error"

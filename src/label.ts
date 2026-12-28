@@ -21,6 +21,9 @@ export type LabelMeasure = (text: string) => readonly [number, number];
  * backend's metrics (backend.render.text_backend_metrics). */
 export const defaultMeasure: LabelMeasure = (text) => [text.length, 1];
 
+/** Carve-out (dynamic scope, not state): set and restored within one
+ * synchronous derivation by withLabelMeasure, so it is at its default
+ * whenever no derivation is on the stack. */
 const derivation: { measure: LabelMeasure } = { measure: defaultMeasure };
 
 /** The measure of the derivation in progress, else the unit default. */

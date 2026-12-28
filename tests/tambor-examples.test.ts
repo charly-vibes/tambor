@@ -165,6 +165,7 @@ function runScenarioOnBackend(be: BackendName, scenario: Scenario): void {
     effects: [counterEffects, todoEffects],
     view: () => null,
     state: scenario.state,
+    profile: "membrane",
   });
   for (const step of scenario.steps) {
     const before = wire.received.length;

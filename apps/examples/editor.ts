@@ -23,7 +23,7 @@ import {
   defaultHandler,
   makeApp,
   type App,
-  type EffectContext,
+  type HandlerContext,
   type Handler,
 } from "../../src/effects/dispatch.ts";
 import type { Intent } from "../../src/events/bubble.ts";
@@ -100,7 +100,7 @@ function editorMetrics(): Metrics {
 // The makeApp handler: editing intents route through the extended
 // interpreter, the rest through the builtins (the notebook pattern).
 function editorHandler(): Handler {
-  return (state, effects, ctx: EffectContext) => {
+  return (state, effects, ctx: HandlerContext) => {
     let s: unknown = state;
     for (const effect of effects) {
       if (EDIT_INTENTS.has(effect[0] as string)) {

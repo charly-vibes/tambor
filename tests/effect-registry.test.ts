@@ -15,9 +15,6 @@ import { workerEffectEffects } from "../src/components/worker_effect/effect.ts";
 
 const noopView: AppOptions["view"] = () => null;
 
-/** Silences and records the unknown-effect report. */
-const muteTap = () => vi.spyOn(console, "log").mockImplementation(() => {});
-
 afterEach(() => {
   vi.restoreAllMocks();
 });
@@ -29,24 +26,21 @@ afterEach(() => {
  * without the map reports the type as unknown
  */
 it("p_registry: the app's own map dispatches; another app does not see it", () => {
-  const tap = muteTap();
   const calls: unknown[][] = [];
-  const probe: EffectFn = (_dispatch, x, y) => {
+  const probe: EffectFn = (_ctx, x, y) => {
     calls.push([x, y]);
-    return "done";
+    return [];
   };
   const app = makeApp({ effects: { probe }, view: noopView, state: {} });
   app.dispatch(["probe", 1, 2]);
   // callable directly for isolated tests
-  expect(probe((() => {}) as never, 3, 4)).toBe("done");
-  makeApp({ view: noopView, state: {} }).dispatch(["probe", 5, 6]);
+  expect(probe({ later: () => {} }, 3, 4)).toEqual([]);
+  expect(() => makeApp({ view: noopView, state: {} }).dispatch(["probe", 5, 6])).toThrow("unknown effect type: probe");
   expect(calls).toEqual([[1, 2], [3, 4]]);
-  expect(tap).toHaveBeenCalledWith("unknown effect type: probe");
 });
 
 it("two apps with different maps resolve their own effects under one type", () => {
-  const writes = (value: string): EffectFn => (dispatch) =>
-    dispatch(["set", [["keypath", "by"]], value]);
+  const writes = (value: string): EffectFn => () => [["set", [["keypath", "by"]], value]];
   const first = makeApp({ effects: { a: writes("a1"), b: writes("b1") }, view: noopView, state: {} });
   const second = makeApp({ effects: { a: writes("a2") }, view: noopView, state: {} });
   first.dispatch(["a"]);
@@ -57,15 +51,14 @@ it("two apps with different maps resolve their own effects under one type", () =
 });
 
 it("a type shared by two composed maps throws at makeApp, naming it", () => {
-  const noop: EffectFn = () => undefined;
+  const noop = vi.fn();
   expect(() => makeApp({ effects: [{ a: noop, clash: noop }, { clash: noop }], view: noopView }))
     .toThrow("duplicate effect type: clash");
 });
 
 it("importing a component module installs nothing", () => {
-  muteTap();
   const app = makeApp({ view: noopView, state: {} });
-  app.dispatch(["select", [["keypath", "x"]], 1]);
+  expect(() => app.dispatch(["select", [["keypath", "x"]], 1])).toThrow("unknown effect type: select");
   expect(app.getState()).toEqual({});
 });
 
@@ -76,7 +69,7 @@ it("workerEffectEffects installs the spawn effect in an app", async () => {
     view: noopView,
     effects: [
       workerEffectEffects(client),
-      { "worker-effect-reply": (_dispatch, _id, value) => replies.push(value) },
+      { "worker-effect-reply": (_ctx, _id, value) => void replies.push(value) },
     ],
   });
   app.dispatch(["worker-effect", "double", 21]);

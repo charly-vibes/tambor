@@ -109,7 +109,8 @@ export interface CommitStream {
   enqueue: (input: DispatchInput, rest: unknown[]) => void;
 }
 
-interface PendingDispatch {
+/** A dispatch queued to run as its own later commit. */
+export interface PendingDispatch {
   input: DispatchInput;
   rest: unknown[];
 }
@@ -172,13 +173,20 @@ function deliverCommit(
   return firstError;
 }
 
-// a listener's reentrant dispatch lands as its own new commit with a
-// strictly greater sequence
+/** A queued dispatch lands as its own new commit with a strictly greater
+ * sequence; one that throws does not strand the ones behind it, and the
+ * first error surfaces afterwards. */
 function drainPending(state: CommitStreamState): void {
+  let failed: { error: unknown } | null = null;
   while (state.pending.length > 0) {
     const next = state.pending.shift()!;
-    state.getDispatch()(next.input, ...next.rest);
+    try {
+      state.getDispatch()(next.input, ...next.rest);
+    } catch (error) {
+      failed ??= { error };
+    }
   }
+  if (failed !== null) throw failed.error;
 }
 
 // publishes the frozen commit after a top-level dispatch's effects

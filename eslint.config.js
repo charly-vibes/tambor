@@ -72,8 +72,8 @@ export default tseslint.config(
   },
   {
     // Library code holds no module-level mutable state
-    // (add-architecture-guards §4). Known sites are listed in
-    // tools/module-state-baseline.json and only warn.
+    // (move-app-state-into-app §5). The only exemptions are the documented
+    // carve-outs listed in tools/module-state-baseline.json.
     files: ["src/**/*.ts"],
     processor: moduleStateProcessor,
     rules: {

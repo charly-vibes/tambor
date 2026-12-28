@@ -55,6 +55,7 @@ describe("runtime-invalidation — painter identity short-circuit (add-runtime-i
       // a tick-only dispatch re-derives to the identity-equal view.
       let drawn: { from: unknown; view: Elem } | null = null;
       const app = makeApp({
+        profile: "membrane",
         view: (state) => {
           const current = (state as { rows: string[] }).rows;
           if (drawn !== null && drawn.from === current) return drawn.view;
@@ -102,6 +103,7 @@ describe("runtime-invalidation — painter identity short-circuit (add-runtime-i
     try {
       let drawn: { from: unknown; view: Elem } | null = null;
       const app = makeApp({
+        profile: "membrane",
         view: (state) => {
           const current = (state as { rows: string[] }).rows;
           if (drawn !== null && drawn.from === current) return drawn.view;
@@ -211,6 +213,7 @@ describe("runtime-invalidation — per-child identity reuse (add-runtime-invalid
     const app = makeApp({
       view: (state) => (state as { history: string[] }).history.map(rowOf),
       state: { history: seed },
+      profile: "membrane",
     });
     const { spa } = mounted(app);
     const rowElements = (): HostElement[] =>

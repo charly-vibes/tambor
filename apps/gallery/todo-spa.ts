@@ -29,6 +29,9 @@ export function createTodoApp(): App {
       todoApp(state as TodoState, context as { focus?: unknown })),
     state: todoState(),
     effects: todoEffects,
+    /** the textarea's edit intents have no effect here: membrane
+     * reports and skips them */
+    profile: "membrane",
     backend: { containerSize: VIEWPORT },
   });
 }

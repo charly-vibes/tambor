@@ -16,6 +16,9 @@ import {
   entriesOf,
   isAbsent,
   keywordPred,
+  missed,
+  missedIndex,
+  missedKey,
   normalize,
   selectLeaf,
   withoutKey,
@@ -71,6 +74,7 @@ function stepKeypath(
   leaf: Leaf,
 ): unknown {
   const k = step[1] as PropertyKey;
+  missedKey(ctx, value, k);
   if (value === null || value === undefined) {
     if (ctx.mode === "select") return undefined;
     return createAbsentKeypath(walk, k, value, path, i, ctx, leaf);
@@ -118,6 +122,7 @@ function stepNth(
   }
   if (ctx.mode === "select" && isAbsent(value)) return undefined;
   if (!Array.isArray(value)) return nthAbsentOrThrow(walk, value, idx, path, i, ctx, leaf);
+  missedIndex(ctx, idx, (value as unknown[]).length);
   const cur = (value as unknown[])[idx];
   const child = walk(cur, path, i + 1, ctx, leaf, true);
   if (ctx.mode === "select") return child;
@@ -137,6 +142,7 @@ function nthAbsentOrThrow(
 ): unknown {
   if (ctx.mode === "select") return undefined;
   if (isAbsent(value)) {
+    if (ctx.removing) missed(ctx);
     const child = walk(undefined, path, i + 1, ctx, leaf, true);
     if (child === DELETED) return value;
     const out: unknown[] = [];

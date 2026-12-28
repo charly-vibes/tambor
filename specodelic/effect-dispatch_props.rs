@@ -57,7 +57,7 @@ fn p_overloads() {
 }
 
 // id: p_unknown
-// generator: batch with an unknown type
+// generator: batch with an unknown type under the membrane profile
 // predicate: later effects still apply and nothing throws
 #[test]
 fn p_unknown() {
@@ -65,7 +65,7 @@ fn p_unknown() {
 }
 
 // id: p_compose
-// generator: counter-increment
+// generator: counter-increment, which returns an update effect
 // predicate: dispatching it increments the number at the path
 #[test]
 fn p_compose() {

@@ -29,8 +29,11 @@ export type Step = Navigator | SpecialSymbol;
 export type Path = readonly Step[];
 export type Pred = (x: unknown) => boolean;
 
+/** Carve-out (constant lookup table): read-only, filled once at load and
+ * identical for every app. */
 const SPECIALS: ReadonlySet<string> = new Set([ALL, FIRST, LAST, MAP_VALS, END, META]);
 
+/** Carve-out (constant lookup table), as SPECIALS. */
 const NAVIGATORS: ReadonlySet<string> = new Set([
   "keypath",
   "nth",
@@ -91,6 +94,28 @@ export interface Ctx {
   readonly root: unknown;
   readonly collects: unknown[];
   readonly mode: Mode;
+  /** set on strict writes (effect.dispatch): the path as given, named by a miss */
+  readonly strict?: Path | undefined;
+  /** the write deletes: an absent key or index is nothing to remove */
+  readonly removing?: boolean | undefined;
+}
+
+/** A positional or key step addressed nothing: loud on strict writes only. */
+export function missed(ctx: Ctx): void {
+  if (ctx.strict !== undefined) throw new Error(`path miss: ${JSON.stringify(ctx.strict)}`);
+}
+
+/** A delete at a key its container does not hold misses. */
+export function missedKey(ctx: Ctx, value: unknown, key: PropertyKey): void {
+  if (!ctx.removing) return;
+  if (isAbsent(value) || (typeof value === "object" && !Object.hasOwn(value as object, key))) missed(ctx);
+}
+
+/** A write outside the sequence misses; at the length it appends, so only
+ * a delete misses there. */
+export function missedIndex(ctx: Ctx, index: number, length: number): void {
+  if (ctx.mode !== "write") return;
+  if (index < 0 || index > length || (ctx.removing && index === length)) missed(ctx);
 }
 
 // The leaf applied when the path is exhausted.

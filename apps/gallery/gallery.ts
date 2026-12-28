@@ -40,6 +40,9 @@ async function loadTodoDemo(): Promise<App> {
   const { todoApp, todoEffects, todoState } = await import("../examples/todo/todo.ts");
   return makeApp({
     effects: todoEffects,
+    /** the textarea's edit intents have no effect here: membrane
+     * reports and skips them */
+    profile: "membrane",
     view: (state, context) =>
       todoApp(state as TodoState, context as { focus?: unknown }),
     state: todoState(),

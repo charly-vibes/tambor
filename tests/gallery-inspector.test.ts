@@ -44,6 +44,8 @@ function counterApp(): App {
   return makeApp({
     view: () => label("n"),
     state: { n: 0 },
+    // noop-extra is a made-up type the log must still carry
+    profile: "membrane",
   });
 }
 
@@ -244,6 +246,7 @@ describe("gallery-inspector — pinned properties (add-gallery-inspector §3)", 
       const app = makeApp({
         view: () => label("x"),
         state: { fn: (x: number) => x, n: 0 },
+        profile: "membrane",
       });
       const handle = wire(app);
 

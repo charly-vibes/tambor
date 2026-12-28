@@ -61,7 +61,8 @@ function spyHandler(): { handler: Handler; effects: Effect[] } {
   return {
     handler: (state, batch, ctx) => {
       effects.push(...batch);
-      return defaultHandler(state, batch, ctx);
+      // add-counter is only recorded here, so membrane skips it
+      return defaultHandler(state, batch, { ...ctx, profile: "membrane" });
     },
     effects,
   };

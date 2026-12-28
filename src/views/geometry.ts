@@ -202,7 +202,7 @@ function computeBounds(elem: Node): Vec2 {
   return f(elem);
 }
 
-// WeakMap memoisation of bounds() keyed on the node object
+// Carve-out (pure memo): WeakMap memoisation of bounds() on the node object
 // (tambor-54j.2). Freshness guard: only frozen nodes are cached — every
 // constructor deep-freezes (immutable_nodes), so frozen == immutable;
 // an unfrozen (mutable) surface bypasses the cache so in-place

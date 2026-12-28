@@ -33,13 +33,13 @@ traces_to = "[[effect.dispatch]]"
 [[constraints]]
 id = "unknown_effect_skipped"
 kind = "invariant"
-expr = "an unknown type is reported and skipped, returns nil, and the rest of the batch still runs"
+expr = "under the membrane profile an unknown type is reported and skipped and the rest of the batch still runs, and under the default strict profile it throws before any effect applies"
 traces_to = "[[effect.dispatch]]"
 
 [[constraints]]
 id = "compose_via_dispatch"
 kind = "invariant"
-expr = "a registered effect receives dispatch first and any effect it dispatches is applied before it returns"
+expr = "a registered effect returns follow-up effects as data, expanded breadth-first within the same transaction, and receives no dispatch function"
 traces_to = "[[effect.dispatch]]"
 
 [[constraints]]

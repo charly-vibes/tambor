@@ -7,8 +7,9 @@ plain data — its signature SHALL be
 `(ctx: EffectContext, ...args) => readonly Effect[] | void` — and the
 dispatcher SHALL expand returned follow-ups breadth-first, in order,
 within the same transaction; a registered effect SHALL NOT receive a
-dispatch function. Expansion SHALL be capped (a runaway cycle throws
-naming the cycle in both profiles).
+dispatch function. Expansion SHALL be capped at 1024 follow-up
+expansions per dispatch (a runaway cycle throws naming the cycle in
+both profiles).
 
 #### Scenario: p_compose
 
@@ -33,7 +34,13 @@ through the tap log and skipped, with the rest of the batch still
 running (membrane quirk, preserved verbatim). Under the default
 `profile: "strict"` an unknown effect type SHALL throw — BEFORE any
 effect of the batch applies — naming the type, and a builtin path
-miss in set/update/delete SHALL throw naming the path.
+miss in set/update/delete SHALL throw naming the path. A path miss is
+a positional or key step that addresses nothing: an absent key or
+index under delete, or an index outside 0..length under set and
+update. Absent keys written by set and update are still created, and
+a multi-location navigator matching nothing is not a miss. A custom
+handler owns its own vocabulary: unknown types are judged by the
+builtin default handler it delegates to.
 
 #### Scenario: p_unknown (membrane profile)
 
@@ -48,6 +55,13 @@ miss in set/update/delete SHALL throw naming the path.
   default strict profile
 - **THEN** the dispatcher throws naming `frobnicate`, the state is
   unchanged, and no commit is published
+
+#### Scenario: strict path miss throws naming the path
+
+- **WHEN** a delete of an absent key, or a set at an index past the
+  end of a sequence, runs under the default strict profile
+- **THEN** the dispatcher throws naming the path and the state is
+  unchanged
 
 ## ADDED Requirements
 
@@ -84,9 +98,11 @@ SHALL be scheduled, and the error SHALL be re-thrown.
 An effect context SHALL expose `later(effects)` applying the effects as
 a fresh top-level dispatch (own commit, own repaint) in FIFO order per
 app after the current dispatch completes. Deferred effects queued
-during a dispatch that does not commit SHALL be discarded. There SHALL
-be no internal dispatch: state-changing effect application outside a
-running top-level dispatch SHALL go through `later`.
+during a dispatch that does not commit SHALL be discarded. A dispatch
+made while a top-level dispatch is running SHALL be deferred the same
+way. There SHALL be no internal dispatch: state-changing effect
+application outside a running top-level dispatch SHALL go through
+`later`.
 
 #### Scenario: async reply is observed
 

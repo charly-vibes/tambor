@@ -1,13 +1,12 @@
-// Purpose: the module-state lint ratchet (add-architecture-guards §4) —
+// Purpose: the module-state lint gate (move-app-state-into-app §5) —
 //   the no-restricted-syntax selectors for module-level mutable state and
-//   the eslint processor that applies the committed baseline.
+//   the eslint processor that applies the committed carve-out list.
 // Responsibilities: flag top-level let/var and top-level
-//   new Map|Set|WeakMap; downgrade sites listed in
-//   module-state-baseline.json ("file:line:kind") to warnings; keep
-//   unlisted sites as errors; fail on entries whose site is gone, so the
-//   baseline only shrinks.
-// Rationale: eslint has one severity per rule, so a per-site downgrade has
-//   to happen on the reported messages; a processor does that inside
+//   new Map|Set|WeakMap as errors; exempt exactly the sites listed in
+//   module-state-baseline.json ("file:line:kind"), each of which carries
+//   a rationale comment in the source; fail on entries whose site is gone.
+// Rationale: an exemption is per site and must go stale loudly, which
+//   inline disable comments do not give per kind; a processor does that inside
 //   `npx eslint .`, the command CI and lefthook already run.
 
 import { existsSync, readFileSync } from "node:fs";
@@ -60,20 +59,19 @@ function staleMessage(entry) {
   };
 }
 
-function applyBaseline(messages, filename) {
+function applyCarveOuts(messages, filename) {
   const file = relative(ROOT, filename).split(sep).join("/");
   const unseen = new Set(baseline.filter((entry) => entry.startsWith(`${file}:`)));
-  const graded = messages.map((message) => {
+  const kept = messages.filter((message) => {
     const kind = KIND_BY_MESSAGE.get(message.message);
-    if (!kind || !unseen.delete(`${file}:${message.line}:${kind}`)) return message;
-    return { ...message, severity: 1, message: `${message.message} (baselined)` };
+    return !kind || !unseen.delete(`${file}:${message.line}:${kind}`);
   });
-  return [...graded, ...[...unseen].map(staleMessage)];
+  return [...kept, ...[...unseen].map(staleMessage)];
 }
 
 export const moduleStateProcessor = {
   meta: { name: "tambor/module-state", version: "1.0.0" },
   preprocess: (text) => [text],
-  postprocess: (messageLists, filename) => applyBaseline(messageLists.flat(), filename),
+  postprocess: (messageLists, filename) => applyCarveOuts(messageLists.flat(), filename),
   supportsAutofix: true,
 };

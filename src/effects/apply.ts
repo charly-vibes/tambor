@@ -1,29 +1,34 @@
 /**
- * Purpose: effect.dispatch — applying the effects of one app (split out
- *   of effects/dispatch.ts).
+ * Purpose: effect.dispatch — applying one batch of one app as a
+ *   transaction (split out of effects/dispatch.ts).
  * Responsibilities: the per-app parts an application needs (registry,
- *   lane store, state box, handler, the collector of the dispatch pass
- *   now applying, the disposed flag); install effect maps into the
- *   registry (duplicate types throw); apply one effect (lane, registered
- *   function or state handler) and one whole pass; report ignored and
- *   unknown effects.
+ *   lane store, state box, handler, the queue of the running
+ *   transaction, the disposed flag); install effect maps into the
+ *   registry (duplicate types throw); expand registered effects into the
+ *   follow-ups they return (breadth-first, capped); apply the expanded
+ *   batch against a working state and lane, swapping on success and
+ *   restoring on failure; report ignored effects.
  * Rationale: openspec/specs/effect-dispatch/spec.md is the design
  *   authority. The dispatch loop (dispatch.ts) decides when to apply,
  *   commit and repaint; this module only applies. Its imports from
  *   dispatch.ts are types only — erased, so there is no runtime cycle.
  */
 
-import { annotateChange, type ChangeCollector } from "./commits.ts";
+import { isBuiltin, tap } from "./builtins.ts";
+import { annotateChange, type ChangeCollector, type PendingDispatch } from "./commits.ts";
 import type {
   Cell,
-  DispatchFn,
   Effect,
   EffectContext,
   EffectFn,
   EffectMap,
   Handler,
   LaneStore,
+  Profile,
 } from "./dispatch.ts";
+
+/** Follow-up expansions one dispatch may run before it is a runaway cycle. */
+const EXPANSION_CAP = 1024;
 
 /** Everything applying needs from its owning app. */
 export interface ApplyDeps {
@@ -31,18 +36,16 @@ export interface ApplyDeps {
   registry: Map<string, EffectFn>;
   ctx: EffectContext;
   handler: Handler;
+  profile: Profile;
+  /** strict profile over the default handler: an unregistered, non-builtin type is unknown */
+  closed: boolean;
   /** the app's current state, shared with the dispatch loop */
   box: { state: unknown };
   /** the atom-like cell the state mirrors into, if the app was given one */
   cell?: Cell<unknown> | undefined;
-  /** the change collector of the dispatch pass now applying */
-  collector: ChangeCollector | null;
+  /** dispatches made while a transaction runs; null when none runs */
+  deferred: PendingDispatch[] | null;
   disposed: boolean;
-}
-
-/** tap> — an unknown or ignored effect is reported, never thrown. */
-export function tap(value: unknown): void {
-  console.log(value);
 }
 
 export function reportDisposed(type: unknown): void {
@@ -65,59 +68,152 @@ export function installEffects(registry: Map<string, EffectFn>, maps: readonly E
   };
 }
 
+function assertKnown(type: unknown, deps: ApplyDeps): void {
+  if (deps.closed && !isBuiltin(type)) throw new Error(`unknown effect type: ${String(type)}`);
+}
+
+/** The types from the previous occurrence of the capped effect down to it. */
+function cycleOf(queue: readonly Effect[], parents: readonly number[], at: number): string {
+  const type = queue[at]![0];
+  const names = [String(type)];
+  for (let i = parents[at]; i !== undefined; i = parents[i]) {
+    names.unshift(String(queue[i]![0]));
+    if (queue[i]![0] === type) break;
+  }
+  return names.join(" -> ");
+}
+
+/** Appends what one registered effect returned, remembering who returned it. */
+function queueFollowUps(queue: Effect[], parents: number[], from: number, follow: unknown): void {
+  if (!Array.isArray(follow)) return;
+  for (const next of follow as readonly Effect[]) parents[queue.push(next) - 1] = from;
+}
+
+/**
+ * Runs every registered effect of the batch and of the follow-ups they
+ * return, breadth-first, and yields the builtin and handler effects in
+ * the order they apply. No state has moved yet, so a throw here (unknown
+ * type, runaway cycle) leaves everything untouched. Null when an effect
+ * disposed the app.
+ */
+function expandBatch(
+  batch: readonly Effect[],
+  deps: ApplyDeps,
+  collector: ChangeCollector,
+): readonly Effect[] | null {
+  if (!batch.some((effect) => deps.registry.has(effect[0] as string))) {
+    for (const effect of batch) assertKnown(effect[0], deps);
+    return batch;
+  }
+  const queue = [...batch];
+  const parents: number[] = [];
+  const out: Effect[] = [];
+  let expansions = 0;
+  for (let i = 0; i < queue.length && !deps.disposed; i++) {
+    const [type, ...args] = queue[i]!;
+    const fn = type === "lane" ? undefined : deps.registry.get(type as string);
+    if (fn === undefined) {
+      assertKnown(type, deps);
+      out.push(queue[i]!);
+      continue;
+    }
+    if (i >= batch.length && ++expansions > EXPANSION_CAP) {
+      throw new Error(`effect expansion cap (${EXPANSION_CAP}) exceeded: ${cycleOf(queue, parents, i)}`);
+    }
+    annotateChange(collector, type, args);
+    queueFollowUps(queue, parents, i, fn(deps.ctx, ...args));
+  }
+  return deps.disposed ? null : out;
+}
+
+/** Lane writes to take back on rollback: key, whether it existed, old value. */
+type LaneUndo = [key: string, had: boolean, old: unknown][];
+
 /** interaction-lane: the lane effect mutates the app's ephemeral lane
  * store, never the state — lane[key] = updateFn(lane[key]). */
-function applyLane(lane: LaneStore, args: readonly unknown[]): void {
-  const [key, fn] = args as [string, (old: unknown) => unknown];
+function applyLane(lane: LaneStore, effect: Effect, undo: LaneUndo): void {
+  const [, key, fn] = effect as [string, string, (old: unknown) => unknown];
+  undo.push([key, Object.hasOwn(lane, key), lane[key]]);
   lane[key] = fn(lane[key]);
 }
 
-/**
- * Applies one effect. A disposed app ignores it (an effect's late reply
- * included). The lane effect runs registry-style BEFORE any state
- * handler, so custom handlers (undo history, external stores) cannot drop
- * lane writes; the store also rides the ctx extra-keys seam for handler
- * reads. A registered effect receives dispatch first and effects it
- * dispatches are applied before it returns (no repaint); anything else
- * goes through the state handler, mirroring into the cell.
- */
-export function applyEffect(effect: Effect, deps: ApplyDeps, internalDispatch: DispatchFn): void {
-  const [type, ...args] = effect;
-  if (deps.disposed) return reportDisposed(type);
-  if (type === "lane") return void applyLane(deps.lane, args);
-  annotateChange(deps.collector, type, args);
-  const fn = typeof type === "string" ? deps.registry.get(type) : undefined;
-  if (fn) return void fn(internalDispatch, ...args);
-  deps.box.state = deps.handler(deps.box.state, [effect], deps.ctx);
-  if (deps.cell) deps.cell.value = deps.box.state;
+function restoreLane(lane: LaneStore, undo: LaneUndo): void {
+  for (let i = undo.length - 1; i >= 0; i--) {
+    const [key, had, old] = undo[i]!;
+    if (had) lane[key] = old;
+    else delete lane[key];
+  }
 }
 
 /**
- * The effects-apply section of a dispatch, collecting into this pass's
- * collector (saved and restored, so a reentrant dispatch of the same app
- * publishes its own): an app-supplied dispatch receives every effect
- * (degrading the ChangeSet to unknown), otherwise each goes through
- * applyOne.
+ * Applies the expanded effects against a working state and swaps it in
+ * once, on success. The lane effect runs before any state handler, so
+ * custom handlers cannot drop lane writes; they write the live store
+ * (ctx.lane stays current) and are undone if the batch fails.
  */
-export function applyPass(
+function applyBatch(effects: readonly Effect[], deps: ApplyDeps, collector: ChangeCollector): void {
+  let working = deps.box.state;
+  let touched = false;
+  let done = false;
+  const undo: LaneUndo = [];
+  try {
+    for (const effect of effects) {
+      if (deps.disposed) break;
+      if (effect[0] === "lane") {
+        applyLane(deps.lane, effect, undo);
+        continue;
+      }
+      annotateChange(collector, effect[0], effect.slice(1, 2));
+      working = deps.handler(working, [effect], deps.ctx);
+      touched = true;
+    }
+    done = !deps.disposed;
+  } finally {
+    if (!done) restoreLane(deps.lane, undo);
+  }
+  if (!done || !touched) return;
+  deps.box.state = working;
+  if (deps.cell) deps.cell.value = working;
+}
+
+/** An app-supplied dispatch receives every effect as given; the store it
+ * owns is its own to roll back. */
+function applyCustom(
+  custom: (effect: Effect) => unknown,
+  batch: readonly Effect[],
+  deps: ApplyDeps,
+  collector: ChangeCollector,
+): void {
+  collector.unknownReason ??= "custom dispatch";
+  for (const effect of batch) {
+    if (deps.disposed) reportDisposed(effect[0]);
+    else custom(effect);
+  }
+}
+
+/**
+ * Runs one top-level batch as a transaction. Returns the dispatches made
+ * while it ran, to run after its commit, or null when the app was
+ * disposed mid-batch (nothing swapped). A throw leaves state and lane as
+ * they were and drops those dispatches.
+ */
+export function runTransaction(
   custom: ((effect: Effect) => unknown) | undefined,
   deps: ApplyDeps,
-  applyOne: (effect: Effect) => void,
-  collector: ChangeCollector,
   batch: readonly Effect[],
-): void {
-  const outer = deps.collector;
-  deps.collector = collector;
+  collector: ChangeCollector,
+): readonly PendingDispatch[] | null {
+  const deferred: PendingDispatch[] = [];
+  deps.deferred = deferred;
   try {
-    for (const effect of batch) {
-      if (custom && !deps.disposed) {
-        collector.unknownReason ??= "custom dispatch";
-        custom(effect);
-      } else {
-        applyOne(effect);
-      }
+    if (custom) {
+      applyCustom(custom, batch, deps, collector);
+    } else {
+      const effects = expandBatch(batch, deps, collector);
+      if (effects !== null) applyBatch(effects, deps, collector);
     }
   } finally {
-    deps.collector = outer;
+    deps.deferred = null;
   }
+  return deps.disposed ? null : deferred;
 }

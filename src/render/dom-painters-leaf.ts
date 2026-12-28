@@ -23,8 +23,10 @@ interface Encoded {
   readonly url: string;
 }
 
+/** Carve-out (pure memo): a PNG URL depends on the pixels alone, which are
+ * compared on every hit; the entry dies with its image buffer. */
 const encoded = new WeakMap<ImageBuffer, Encoded>();
-// checkerboards depend on their size alone
+/** Carve-out (pure memo): checkerboards depend on their size alone. */
 const checkerboards = new Map<string, string>();
 
 function sameBytes(a: Uint8ClampedArray, b: Uint8ClampedArray): boolean {

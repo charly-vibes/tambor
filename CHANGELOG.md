@@ -16,6 +16,22 @@ breaking renames would call a minor bump too (0.x semver convention).
   two mounts on one page each focus their own surface.
 - `drawnSchemeIs` is gone from `./spa`: ask the mount handle,
   `handle.drawnSchemeIs(scheme)`.
+- Registered effects are data in, data out:
+  `(ctx, ...args) => readonly Effect[] | void`. They no longer receive
+  `dispatch`: return the follow-up effects instead, and apply effects
+  later (a reply, a timer) with `ctx.later(effects)`.
+- A dispatch is a transaction. If any effect throws, state and lane stay
+  as they were, no commit is published, no repaint is scheduled and the
+  error is re-thrown. A dispatch made while one is running is applied
+  after it commits.
+- `makeApp` is strict by default: an unknown effect type, a path that
+  addresses nothing (deleting an absent key, writing past the end of a
+  sequence) and a dispatch after `dispose()` throw. Pass
+  `profile: "membrane"` to report and skip them as before.
+  `defaultHandler` is strict too unless its context says
+  `profile: "membrane"`.
+- Custom state handlers are typed with `HandlerContext`; `EffectContext`
+  is what registered effects receive.
 
 ### Added
 
@@ -29,8 +45,9 @@ breaking renames would call a minor bump too (0.x semver convention).
   backend does.
 - Both backends deliver `mouse-move-global`, and pointer events carry
   `pointerType`.
-- `app.dispose()` closes an app's dispatch loop: later dispatches are
-  reported and ignored, and scheduled repaints and draws are dropped.
+- `app.dispose()` closes an app's dispatch loop: later dispatches throw
+  (reported and ignored under the membrane profile), and scheduled
+  repaints and draws are dropped.
 - The label measure is per mount: `mountDemo` measures the host font for
   its own app and views read it as `context.measure`; `app.view(context)`
   accepts extra context entries.

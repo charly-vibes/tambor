@@ -81,8 +81,10 @@ import {
 // measured under node 24); again to 165504 B for the per-app effect
 // registry and identity-keyed render cache, embedded spec text included
 // (+202 B); again to 166536 B for the closed node union, context-owned
-// settings and app disposal (+1032 B).
-const BASELINE_GZIP_BYTES = 166_536;
+// settings and app disposal (+1032 B); again to 170118 B for effect
+// profiles, data-out effects, transactional batches and ctx.later
+// (+3582 B).
+const BASELINE_GZIP_BYTES = 170118;
 
 let heavyRelease: HeavyRelease | undefined;
 

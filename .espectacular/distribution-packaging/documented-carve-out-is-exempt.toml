@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "a listed site reports nothing"
+falsifiability_class = "safety"
+id = "documented-carve-out-is-exempt"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=a.listed.carve-out.reports.nothing"

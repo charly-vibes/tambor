@@ -58,10 +58,10 @@
 
 ## 5. Carve-outs and the lint flip
 
-- [ ] 5.1 Annotate the surviving module-level bindings (WeakMap memos,
+- [x] 5.1 Annotate the surviving module-level bindings (WeakMap memos,
       phase timers) with rationale comments; shrink
       `tools/module-state-baseline.json` to exactly those entries.
-- [ ] 5.2 Flip the module-state lint to `error`; the
+- [x] 5.2 Flip the module-state lint to `error`; the
       distribution-packaging module-state requirement is MODIFIED by
       this change's delta (WeakMap memos exempt, hard error).
       Acceptance criterion inherited from `add-architecture-guards`
@@ -80,17 +80,17 @@
 - [x] 6.2 component-model delta: MODIFIED `render_cached` (identity
       key; redefinition clears only that component); `p_cache` scenario
       re-verified with the same VERIFIES link.
-- [ ] 6.3 `spk lint openspec/specs` + `spk graph` green.
+- [x] 6.3 `spk lint openspec/specs` + `spk graph` green.
 
 ## 7. Verification
 
-- [ ] 7.1 Full suite green; two-apps-on-one-page jsdom scenario green
+- [x] 7.1 Full suite green; two-apps-on-one-page jsdom scenario green
       (separate registries, caches, focus).
-- [ ] 7.2 `just guards` green with the lint at error and the
+- [x] 7.2 `just guards` green with the lint at error and the
       shrunken baseline.
-- [ ] 7.3 `ah check`, `openspec validate move-app-state-into-app
+- [x] 7.3 `ah check`, `openspec validate move-app-state-into-app
       --strict` green.
-- [ ] 7.4 Archive: merge both MODIFIED deltas into the corpus — the
+- [x] 7.4 Archive: merge both MODIFIED deltas into the corpus — the
       `registry_global` and `render_cached` constraint rows take the
       new text and the `p_registry` / `p_cache` mirror scenarios keep
       their VERIFIES links — until `openspec archive

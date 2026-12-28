@@ -12,7 +12,7 @@
 //   intents onto those transitions — split at the pretender 300-line
 //   seam, no cycle (intents imports transitions, never the reverse).
 
-import { makeApp, defaultHandler, type App, type Handler, type EffectContext } from "../../../src/effects/dispatch.ts";
+import { makeApp, defaultHandler, type App, type Handler, type HandlerContext } from "../../../src/effects/dispatch.ts";
 import { spaFocusView } from "../../../src/spa/focus.ts";
 import { VIEWPORT } from "../../../src/spa/viewport.ts";
 import { applyTextareaIntents } from "../../../src/components/textarea/edit.ts";
@@ -57,7 +57,7 @@ const LAUNCH_BUILDERS: Record<
 function applyOne(
   s: NotebookState,
   effect: Intent,
-  ctx: EffectContext,
+  ctx: HandlerContext,
   hooks: { current: NotebookHooks },
 ): NotebookState {
   const type = effect[0];
@@ -102,7 +102,7 @@ const CONTROL_INTENTS = new Set(["run-applied", "mode", "chain-bump", "kill", "r
 function applyNonLaunch(
   s: NotebookState,
   effect: Intent,
-  ctx: EffectContext,
+  ctx: HandlerContext,
   hooks: { current: NotebookHooks },
 ): NotebookState {
   const type = effect[0] as string;

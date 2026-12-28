@@ -23,7 +23,7 @@
 //   used — everything rides app.dispatch so the mount's draw wire and
 //   the registry-aware dispatcher stay the only paths.
 
-import {defaultHandler, type EffectContext } from "../../../src/effects/dispatch.ts";
+import {defaultHandler, type HandlerContext } from "../../../src/effects/dispatch.ts";
 import { applyTextareaIntents } from "../../../src/components/textarea/edit.ts";
 import type { Intent } from "../../../src/events/bubble.ts";
 import type { OutEntry } from "./notebook-core.ts";
@@ -102,7 +102,7 @@ export function applyEdit(
 export function applySliderMove(
   s: NotebookState,
   effect: Intent,
-  ctx: EffectContext,
+  ctx: HandlerContext,
   hooks: { current: NotebookHooks },
 ): NotebookState {
   const next = defaultHandler(s, [effect], ctx) as NotebookState;

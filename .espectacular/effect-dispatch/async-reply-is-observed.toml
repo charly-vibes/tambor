@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "a new commit with increasing sequence is published and exactly one repaint is scheduled"
+falsifiability_class = "safety"
+id = "async-reply-is-observed"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=deferred.reply.is.observed"

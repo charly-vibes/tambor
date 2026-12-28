@@ -64,6 +64,7 @@ function hoverWired(
   // a hovered instance starts with hover? already set in the scratch
   const state = hovered ? setPath({}, $hover.slice(0, -1), { "hover?": true }) : {};
   const app = makeHeadlessApp({
+    profile: "membrane",
     view: (s) => {
       const root = (s ?? {}) as Record<string, unknown>;
       const callsite: CallSite = {

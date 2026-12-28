@@ -72,17 +72,16 @@ export function todoState(): TodoState {
  * and complete? false to the end of the underlying list. An app
  * installs the map, so app.dispatch applies it. */
 export const todoEffects: EffectMap = {
-  "add-todo": (dispatch, ...raw: unknown[]) => {
-    const target = raw[0] as Path;
+  "add-todo": (_ctx, ...raw: unknown[]) => {
     const text = raw[1] as string;
-    dispatch([
+    return [[
       "update",
-      target,
+      raw[0] as Path,
       (todos: unknown) => [
         ...(todos as readonly TodoItem[]),
         { description: text, "complete?": false },
       ],
-    ]);
+    ]];
   },
 };
 

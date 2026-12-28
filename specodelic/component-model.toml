@@ -75,7 +75,7 @@ traces_to = "[[component.model]]"
 [[constraints]]
 id = "render_cached"
 kind = "advisory"
-expr = "an equal props map yields a cached render keyed by component name plus props, and the cache is reset when any component is redefined"
+expr = "an equal props map yields a cached render keyed by component identity plus props, never shared between distinct components regardless of their names, and redefining a component resets only that component's cache"
 traces_to = "[[component.model]]"
 
 [[constraints]]

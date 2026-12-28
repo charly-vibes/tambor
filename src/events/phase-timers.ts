@@ -79,6 +79,9 @@ function freshCounts(): { derive: number; rebuild: number; draw: number } {
   return { derive: 0, rebuild: 0, draw: 0 };
 }
 
+/** Carve-out (opt-in instrumentation): the counters here and the recording
+ * span below meter the process, not one app; they hold no app state and
+ * stay untouched until a meter calls enable(). */
 let counts = freshCounts();
 
 interface OpenRecord {
@@ -86,6 +89,7 @@ interface OpenRecord {
   readonly phases: DispatchPhases;
 }
 
+/** Carve-out (opt-in instrumentation), as the counters above. */
 let recording = false;
 let open: OpenRecord | null = null;
 let spanPhase: PhaseName | null = null;

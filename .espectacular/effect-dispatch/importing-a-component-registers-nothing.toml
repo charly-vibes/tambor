@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "importing registers nothing globally"
+falsifiability_class = "safety"
+id = "importing-a-component-registers-nothing"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=importing.a.component.module.installs.nothing"

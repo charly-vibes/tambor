@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "the dispatcher throws naming the type, the state is unchanged and no commit is published"
+falsifiability_class = "safety"
+id = "strict-unknown-throws-before-applying"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=strict.unknown.type.throws.before"

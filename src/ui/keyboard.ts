@@ -31,6 +31,7 @@ export type SoftInput =
 // the textarea key map; anything else keeps the name the hardware
 // reported (a named key is never case-folded — a name is a name, not
 // text).
+/** Carve-out (constant lookup table): read-only and identical for every app. */
 const DOM_KEYS: ReadonlyMap<string, string> = new Map([
   ["Backspace", "backspace"],
   ["Enter", "enter"],

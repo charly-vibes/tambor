@@ -39,7 +39,7 @@ it("p_data: JSON round-trip preserves effects, update keeps its function", () =>
     }),
   );
   // an update effect keeps its function by reference
-  const f = (old: unknown) => old;
+  const f = vi.fn();
   const upd: Effect = ["update", [["keypath", "n"]], f];
   expect(upd[2]).toBe(f);
 });
@@ -138,7 +138,7 @@ it("p_overloads: all three apply the same effect", () => {
 it("p_unknown: later effects still apply and nothing throws", () => {
   const tap = vi.spyOn(console, "log").mockImplementation(() => {});
   const path: Path = [["keypath", "n"]];
-  const app = makeApp({ view: noopView, state: { n: 0 } });
+  const app = makeApp({ view: noopView, state: { n: 0 }, profile: "membrane" });
   // nothing throws, the dispatch returns nil, and the rest of the
   // batch still runs
   expect(() => app.dispatch([["bogus-effect", 1], ["set", path, 5]])).not.toThrow();
@@ -162,12 +162,14 @@ it("p_compose: dispatching counter-increment increments the number at the path",
 // generator: button click with next-todo-text hello — predicate: state
 // ends with a todo hello and next-todo-text empty
 it("p_captured: state ends with a todo hello and next-todo-text empty", () => {
-  const addTodo: EffectFn = (dispatch, ...raw: unknown[]) => {
+  const addTodo: EffectFn = (_ctx, ...raw: unknown[]) => {
     const todosPath = raw[0] as Path;
     const nextPath = raw[1] as Path;
     const text = raw[2] as string;
-    dispatch(["update", todosPath, (todos: unknown[]) => [...todos, text]]);
-    dispatch(["set", nextPath, ""]);
+    return [
+      ["update", todosPath, (todos: unknown[]) => [...todos, text]],
+      ["set", nextPath, ""],
+    ];
   };
   const state = { todos: [] as unknown[], "next-todo-text": "hello" };
   const $todos = rootRef(state).get("todos");

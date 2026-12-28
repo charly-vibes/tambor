@@ -184,11 +184,8 @@ export function checkbox(props: CheckboxProps): ComponentCall {
   return call(checkboxComp, props as unknown as Record<string, unknown>);
 }
 
-/** toggle updates its path with logical not (checkbox_toggle); a
- * registered effect receives dispatch first and the update it
- * dispatches is applied (effect.dispatch compose_via_dispatch). */
+/** toggle updates its path with logical not (checkbox_toggle), by
+ * returning that update (effect.dispatch compose_via_dispatch). */
 export const hoverEffects: EffectMap = {
-  toggle: (dispatch, ...args: unknown[]) => {
-    dispatch(["update", args[0] as Path, (b: unknown) => !b]);
-  },
+  toggle: (_ctx, ...args: unknown[]) => [["update", args[0] as Path, (b: unknown) => !b]],
 };

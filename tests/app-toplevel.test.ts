@@ -66,6 +66,8 @@ function spyApp(
   const app = makeTopApp({
     view: () => view,
     ...(state !== undefined ? { state } : {}),
+    // the probes' effect types are made up: record them, apply nothing
+    profile: "membrane",
     handler: (s, batch, ctx) => {
       effects.push(...batch);
       return defaultHandler(s, batch, ctx);

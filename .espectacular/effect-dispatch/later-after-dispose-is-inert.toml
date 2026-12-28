@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "state and commit sequence are unchanged, and the deferral throws under strict"
+falsifiability_class = "safety"
+id = "later-after-dispose-is-inert"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=later.after.dispose.is.inert"

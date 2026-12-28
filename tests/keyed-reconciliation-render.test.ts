@@ -273,7 +273,7 @@ describe("keyed-dom-reconciliation — boundary gates (add-keyed-dom-reconciliat
     // Identity-equal view: the view function returns the SAME Elem
     // object every derive (the M1 short-circuit's fuel), rows keyed.
     const shared: Elem = [keyed("a", label("a")), keyed("b", label("b"))];
-    const app = makeApp({ view: () => shared, state: { n: 0 } });
+    const app = makeApp({ view: () => shared, state: { n: 0 }, profile: "membrane" });
     const { spa, counts } = immediateMount(app);
 
     // known frame + identity-equal view: the short-circuit skips

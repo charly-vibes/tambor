@@ -100,6 +100,9 @@ export function createForm200App(): App {
     view: (state, context) =>
       form200View(state as FormState, context as { focus?: unknown }),
     state: form200State(),
+    /** the textarea's edit intents have no effect here: membrane
+     * reports and skips them */
+    profile: "membrane",
     backend: { containerSize: VIEWPORT },
   });
 }

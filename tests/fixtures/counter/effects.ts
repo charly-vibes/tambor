@@ -26,15 +26,13 @@ import type { Effect, EffectMap } from "../../../src/effects/dispatch.ts";
 
 export const counterEffects: EffectMap = {
   /** counter-increment adds 1 to the number at the path. */
-  "counter-increment": (dispatch, ...raw: unknown[]) => {
-    const path = raw[0] as Path;
-    dispatch(["update", path, (n: unknown) => (n as number) + 1]);
-  },
+  "counter-increment": (_ctx, ...raw: unknown[]) => [
+    ["update", raw[0] as Path, (n: unknown) => (n as number) + 1],
+  ],
   /** add-counter appends 0 to the list at the path. */
-  "add-counter": (dispatch, ...raw: unknown[]) => {
-    const path = raw[0] as Path;
-    dispatch(["update", path, (nums: unknown) => [...(nums as unknown[]), 0]]);
-  },
+  "add-counter": (_ctx, ...raw: unknown[]) => [
+    ["update", raw[0] as Path, (nums: unknown) => [...(nums as unknown[]), 0]],
+  ],
 };
 
 // A "more!" button beside label(num), in that order (counter_layout);

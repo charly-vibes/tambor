@@ -42,7 +42,7 @@ import {
 } from "../src/components/worker_effect/client.ts";
 import { workerEffectHandler } from "../src/components/worker_effect/effect.ts";
 
-import type { DispatchInput, Effect } from "../src/effects/dispatch.ts";
+import type { Effect } from "../src/effects/dispatch.ts";
 
 // The node worker harness bundle (built in beforeAll — a child process:
 // esbuild's node code cannot load inside the vitest environment).
@@ -362,16 +362,13 @@ describe("worker effect — graceful degradation", () => {
 });
 
 describe("worker effect — the effect bridge", () => {
-  function bridge(client: WorkerEffectClient): Effect[] {
+  function bridge(client: WorkerEffectClient, handler = "double", input: unknown = 21): Effect[] {
     const seen: Effect[] = [];
-    const fn = workerEffectHandler(client);
-    fn((input: DispatchInput) => {
-      seen.push(input as Effect);
-    }, "double", 21);
+    workerEffectHandler(client)({ later: (batch) => void seen.push(...batch) }, handler, input);
     return seen;
   }
 
-  it("p_bridge: a spawn effect lands the typed reply effect (or typed error effect) through the same dispatch", async () => {
+  it("p_bridge: a spawn effect lands the typed reply effect (or typed error effect) through ctx.later", async () => {
     const client = makeWorkerEffect("./worker-effect.js", {
       double: (input) => (input as number) * 2,
       boom: () => {
@@ -381,10 +378,7 @@ describe("worker effect — the effect bridge", () => {
     const reply = bridge(client);
     await until(() => reply.length > 0);
     expect(reply[0]).toEqual(["worker-effect-reply", expect.any(Number), 42]);
-    const seen: Effect[] = [];
-    workerEffectHandler(client)((input: DispatchInput) => {
-      seen.push(input as Effect);
-    }, "boom", null);
+    const seen = bridge(client, "boom", null);
     await until(() => seen.length > 0);
     expect(seen[0]).toEqual(["worker-effect-error", expect.any(Number), "boom"]);
   });

@@ -166,6 +166,9 @@ export interface FileSelectorSession {
 // selection from the state, as file-selector does (result_is_state).
 export function fileSelector(itemNames: readonly string[]): FileSelectorSession {
   const app = makeApp({
+    /** the textarea's edit intents have no effect here: membrane
+     * reports and skips them */
+    profile: "membrane",
     state: {
       "item-names": itemNames,
       "str-filter": "",

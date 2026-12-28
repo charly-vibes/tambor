@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "an unlisted site is an error"
+falsifiability_class = "safety"
+id = "new-module-level-mutable-fails"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=a.new.module-level.Map.in.a.library.file.is.an.error"

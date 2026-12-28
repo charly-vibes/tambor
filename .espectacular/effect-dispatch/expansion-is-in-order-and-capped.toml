@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "the plain effects apply in batch order and the runaway expansion throws naming the cycle"
+falsifiability_class = "safety"
+id = "expansion-is-in-order-and-capped"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=expansion"

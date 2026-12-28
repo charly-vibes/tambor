@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "a lane-only batch publishes its commit and schedules no repaint"
+falsifiability_class = "safety"
+id = "lane-only-keeps-its-contract"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=lane-only.batch.commits.and.schedules.no.repaint"

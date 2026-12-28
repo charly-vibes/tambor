@@ -27,6 +27,8 @@ export {
   type EffectContext,
   type EffectFn,
   type EffectMap,
+  type HandlerContext,
+  type Profile,
   type App,
   type AppOptions,
   type Backend,

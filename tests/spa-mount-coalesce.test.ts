@@ -48,9 +48,7 @@ import type { Path } from "../src/effects/paths.ts";
 // text, textPath, extraPath] → set textPath) so pastes exercise the
 // live dispatch path this file's subject depends on.
 const pasteEffects: EffectMap = {
-  "insert-text": (dispatch, ...raw: unknown[]) => {
-    dispatch(["set", raw[1] as Path, raw[0]]);
-  },
+  "insert-text": (_ctx, ...raw: unknown[]) => [["set", raw[1] as Path, raw[0]]],
 };
 
 // The mounted test rig: the SPA handle plus the draw spy installed

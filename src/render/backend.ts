@@ -23,7 +23,7 @@ import type { TamborEvent } from "../events/event.ts";
 import { phaseTimers } from "../events/phase-timers.ts";
 import {
   defaultHandler,
-  type EffectContext,
+  type HandlerContext,
   type Handler,
   type ViewFn,
 } from "../effects/dispatch.ts";
@@ -150,7 +150,7 @@ export class Runtime {
       phaseTimers.endSpan();
       return;
     }
-    const ctx: EffectContext = {
+    const ctx: HandlerContext = {
       backend: {
         containerSize: this.containerSize(),
         copyToClipboard: (text: string) => this.clipboard()?.writeText(text),

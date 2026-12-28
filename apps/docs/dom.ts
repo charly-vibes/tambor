@@ -39,16 +39,16 @@ export interface DocsInstance {
  * carries the completed page. `mounted` is null once unmounted. */
 export function docsFocusEffects(mounted: () => DocsInstance | null): EffectMap {
   return {
-    "docs-focus": (dispatch, ...raw: unknown[]) => {
+    "docs-focus": (_ctx, ...raw: unknown[]) => {
       const page = raw[0];
       if (typeof page !== "string") return;
-      // the state path: the docs state names the page whose heading
-      // holds DOM focus
-      dispatch(["select-focus", page]);
       // the host hook: the DOM carries the completed page only once the
       // draw that follows this dispatch has landed, so the focus waits
       // for the microtask after it
       void Promise.resolve().then(() => focusHeading(mounted(), page));
+      /** the state path: the docs state names the page whose heading
+       * holds DOM focus */
+      return [["select-focus", page]];
     },
   };
 }

@@ -30,9 +30,9 @@ export interface FocusSurface {
 /** The request-focus effect of one mount, focusing its surface. */
 export function focusEffects(surface: FocusSurface): EffectMap {
   return {
-    "request-focus": (dispatch, ...raw: unknown[]) => {
-      dispatch(["set", FOCUS_PATH, raw[0] ?? null]);
+    "request-focus": (_ctx, ...raw: unknown[]) => {
       surface.focus();
+      return [["set", FOCUS_PATH, raw[0] ?? null]];
     },
   };
 }

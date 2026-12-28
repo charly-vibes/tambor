@@ -44,6 +44,9 @@ interface GroupIndex {
   index: HitIndex<IndexItem> | null;
 }
 
+/** Carve-out (pure memo): the index is derived from the content of the
+ * immutable group it is keyed on, so apps may share it and it dies with the
+ * group. */
 const GROUP_INDEXES = new WeakMap<object, GroupIndex>();
 
 // A bubble or wrap anywhere in the subtree disqualifies the index:

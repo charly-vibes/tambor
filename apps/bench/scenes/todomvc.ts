@@ -44,6 +44,9 @@ export function todoBenchState(): TodoState {
 export function createTodoBenchApp(): App {
   return makeApp({
     effects: todoEffects,
+    /** the textarea's edit intents have no effect here: membrane
+     * reports and skips them */
+    profile: "membrane",
     view: (state, context) =>
       todoApp(state as TodoState, context as { focus?: unknown }),
     state: todoBenchState(),

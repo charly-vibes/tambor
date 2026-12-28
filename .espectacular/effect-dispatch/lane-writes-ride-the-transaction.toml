@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "the lane write of a failed batch is discarded"
+falsifiability_class = "safety"
+id = "lane-writes-ride-the-transaction"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=lane.writes.ride.the.transaction"

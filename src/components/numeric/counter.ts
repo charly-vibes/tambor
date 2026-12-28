@@ -61,15 +61,13 @@ export function incNum(num: number, max?: number): number {
 
 /** The dec and inc effects applied at the path (counter_dec_rule, counter_inc_rule). */
 export const numericEffects: EffectMap = {
-  dec: (dispatch, ...raw: unknown[]) => {
-    const path = raw[0] as Path;
+  dec: (_ctx, ...raw: unknown[]) => {
     const limit = raw[1] as number | undefined;
-    dispatch(["update", path, (old: unknown) => decNum(old as number, limit)]);
+    return [["update", raw[0] as Path, (old: unknown) => decNum(old as number, limit)]];
   },
-  inc: (dispatch, ...raw: unknown[]) => {
-    const path = raw[0] as Path;
+  inc: (_ctx, ...raw: unknown[]) => {
     const limit = raw[1] as number | undefined;
-    dispatch(["update", path, (old: unknown) => incNum(old as number, limit)]);
+    return [["update", raw[0] as Path, (old: unknown) => incNum(old as number, limit)]];
   },
 };
 

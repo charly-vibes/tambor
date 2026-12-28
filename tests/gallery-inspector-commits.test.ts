@@ -37,7 +37,7 @@ describe("gallery-inspector — commit intents (add-gallery-inspector §1)", () 
       const commits: DispatchCommit[] = [];
       subscribable(app).subscribe((commit) => commits.push(commit));
 
-      const batch: Effect[] = [incrementN(), ["noop-extra", 7]];
+      const batch: Effect[] = [incrementN(), ["get", N_PATH]];
       app.dispatch(batch);
 
       expect(commits.length).toBe(1);

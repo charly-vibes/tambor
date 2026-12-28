@@ -34,6 +34,7 @@ import {
   type Effect,
   type EffectMap,
   type Handler,
+  type Profile,
   type ViewFn,
 } from "../effects/dispatch.ts";
 import { select, type Path } from "../effects/paths.ts";
@@ -193,6 +194,8 @@ export interface TopAppOptions {
   handler?: Handler | undefined;
   /** the app's effects, passed through to make-app */
   effects?: EffectMap | readonly EffectMap[] | undefined;
+  /** how unknown types, path misses and late dispatches fail; "strict" by default */
+  profile?: Profile | undefined;
   /** a custom dispatch for tests, undo history or an external store */
   dispatch?: ((effect: Effect) => unknown) | undefined;
   backend?: Backend | undefined;
@@ -221,6 +224,7 @@ export function makeTopApp(options: TopAppOptions): TopApp {
     ...(options.dispatch !== undefined ? { dispatch: options.dispatch } : {}),
     ...(options.backend !== undefined ? { backend: options.backend } : {}),
     effects: options.effects,
+    profile: options.profile,
   });
 
   return {

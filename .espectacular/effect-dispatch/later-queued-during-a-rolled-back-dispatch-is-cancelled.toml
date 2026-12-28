@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "the deferred batch is dropped with the rolled-back dispatch"
+falsifiability_class = "safety"
+id = "later-queued-during-a-rolled-back-dispatch-is-cancelled"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=later.queued.by.a.rolled-back.dispatch.is.cancelled"

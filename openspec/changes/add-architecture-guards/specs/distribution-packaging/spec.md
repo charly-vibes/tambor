@@ -61,26 +61,6 @@ longer exists also fails the gate until the entry is removed.
 - **THEN** the layer gate exits non-zero until the stale baseline
   entry is deleted
 
-### Requirement: Module-level mutable state is baselined
-
-A lint rule SHALL flag top-level mutable bindings (`let`/`var`) and
-top-level `Map`/`Set`/`WeakMap` constructions in library directories,
-with a committed baseline that only shrinks — new sites fail, cleared
-sites force baseline cleanup — until the rule is flipped to hard error
-by `move-app-state-into-app`.
-
-#### Scenario: new module-level mutable fails
-
-- **WHEN** a library module gains a top-level `let` binding outside
-  the baseline
-- **THEN** the lint gate exits non-zero naming the file and line
-
-#### Scenario: baselined site is cleared
-
-- **WHEN** a baselined mutable binding is removed or moved into the App
-- **THEN** the lint gate exits non-zero until the stale baseline entry
-  is deleted
-
 ### Requirement: Local and CI gates run the same pinned commands
 
 CI SHALL run the full vitest suite and `sad check` alongside the

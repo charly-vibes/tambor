@@ -9,9 +9,8 @@ SHALL resolve dispatched
 effect types only against that app's own map — there SHALL be no
 global effect registry, no global `defeffect` registration function,
 and importing any module SHALL NOT register an effect. A registered
-effect remains directly callable for isolated tests, and it remains a
-function whose first parameter is the app's dispatch, so effects
-still compose by dispatching further effects.
+effect remains directly callable for isolated tests, and it composes
+by returning further effects (compose_via_dispatch).
 
 #### Scenario: p_registry
 
@@ -33,8 +32,6 @@ still compose by dispatching further effects.
   and an app is built without installing it
 - **THEN** the module has registered nothing globally and the
   dispatcher reports the effect type per the active profile
-
-## ADDED Requirements
 
 ### Requirement: App disposal closes the dispatch loop
 

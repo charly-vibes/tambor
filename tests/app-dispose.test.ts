@@ -5,11 +5,12 @@
 //   and schedules no repaint; disposing twice is a no-op; scheduled
 //   repaints (the app's and its mount's) never derive or draw.
 // Rationale: openspec/changes/move-app-state-into-app tasks §4, design D4:
-//   post-dispose dispatch is a reported no-op until the strict profile.
+//   post-dispose dispatch is a reported no-op under the membrane profile
+//   (strict throws: tests/effects-transactional.test.ts).
 
 import { afterEach, expect, it, vi } from "vitest";
 
-import { makeApp, type DispatchCommit, type DispatchFn } from "../src/effects/dispatch.ts";
+import { makeApp, type DispatchCommit, type EffectContext } from "../src/effects/dispatch.ts";
 import { mountDemo } from "../src/spa/mount.ts";
 import { label, on, type Elem } from "../src/views/model.ts";
 import type { HostDoc } from "../src/interop/domhost.ts";
@@ -34,7 +35,7 @@ afterEach(() => {
 it("a dispatch after dispose changes nothing, publishes nothing and schedules no repaint", () => {
   const tap = muteTap();
   const frames = stubFrames();
-  const app = makeApp({ view: () => null, state: { n: 0 } });
+  const app = makeApp({ view: () => null, state: { n: 0 }, profile: "membrane" });
   const commits: DispatchCommit[] = [];
   app.subscribe!((commit) => commits.push(commit));
   app.dispatch([bump]);
@@ -51,7 +52,7 @@ it("a dispatch after dispose changes nothing, publishes nothing and schedules no
 
 it("a second dispose is a no-op", () => {
   muteTap();
-  const app = makeApp({ view: () => null, state: { n: 0 } });
+  const app = makeApp({ view: () => null, state: { n: 0 }, profile: "membrane" });
   app.dispose!();
   expect(() => app.dispose!()).not.toThrow();
   app.dispatch([bump]);
@@ -68,13 +69,14 @@ it("a repaint already scheduled never derives after dispose", () => {
   expect(view).not.toHaveBeenCalled();
 });
 
-it("an effect's late dispatch (a worker reply) is inert after dispose", () => {
+it("an effect's late reply is inert after dispose", () => {
   muteTap();
-  let reply: DispatchFn | undefined;
+  let reply: EffectContext["later"] | undefined;
   const app = makeApp({
     view: () => null,
     state: { n: 0 },
-    effects: { spawn: (dispatch) => (reply = dispatch) },
+    profile: "membrane",
+    effects: { spawn: (ctx) => void (reply = ctx.later) },
   });
   app.dispatch(["spawn"]);
   app.dispose!();
@@ -85,11 +87,11 @@ it("an effect's late dispatch (a worker reply) is inert after dispose", () => {
 it("disposing mid-batch stops the batch, its commit and its repaint", () => {
   muteTap();
   const frames = stubFrames();
-  const app = makeApp({ view: () => null, state: { n: 0 }, effects: { close: () => app.dispose!() } });
+  const app = makeApp({ view: () => null, state: { n: 0 }, effects: { close: () => void app.dispose!() } });
   const commits: DispatchCommit[] = [];
   app.subscribe!((commit) => commits.push(commit));
   app.dispatch([bump, ["close"], bump]);
-  expect(app.getState()).toEqual({ n: 1 });
+  expect(app.getState()).toEqual({ n: 0 });
   expect(commits).toEqual([]);
   expect(frames.queued).toHaveLength(0);
 });
@@ -106,6 +108,7 @@ it("disposal drops the mount's pending coalesced draw and later draws", () => {
   const app = makeApp({
     view: (state) => on("mouse-down", () => [bump], label(`count ${(state as { n: number }).n}`)),
     state: { n: 0 },
+    profile: "membrane",
   });
   const mounted = mountDemo(doc, container, () => app);
   const draw = vi.spyOn(mounted.backend, "draw");

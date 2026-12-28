@@ -8,7 +8,7 @@
 
 import { afterEach, expect, it, vi } from "vitest";
 
-import { makeApp, type DispatchCommit, type DispatchFn } from "../src/effects/dispatch.ts";
+import { makeApp, type DispatchCommit, type EffectContext } from "../src/effects/dispatch.ts";
 import { rootRef } from "../src/effects/ref.ts";
 import { makeOpsApp } from "../src/interop/app.ts";
 import { makeWorkerEffectRunner } from "../src/components/worker_effect/client.ts";
@@ -16,18 +16,18 @@ import { makeWorkerEffectRunner } from "../src/components/worker_effect/client.t
 afterEach(() => vi.restoreAllMocks());
 
 it("another app's captured dispatch never annotates the dispatch in progress", () => {
-  let foreign: DispatchFn | undefined;
+  let foreign: EffectContext["later"] | undefined;
   const other = makeApp({
     view: () => null,
     state: {},
-    effects: { capture: (dispatch) => (foreign = dispatch) },
+    effects: { capture: (ctx) => void (foreign = ctx.later) },
   });
   other.dispatch(["capture"]);
   const app = makeApp({ view: () => null, state: {} });
   const commits: DispatchCommit[] = [];
   app.subscribe!((commit) => commits.push(commit));
   const reachIntoOther = (): number => {
-    foreign!(["set", [["keypath", "theirs"]], 1]);
+    foreign!([["set", [["keypath", "theirs"]], 1]]);
     return 1;
   };
   app.dispatch([["update", [["keypath", "mine"]], reachIntoOther]]);

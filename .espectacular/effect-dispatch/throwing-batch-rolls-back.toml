@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "the state and commit sequence are unchanged and the error reaches the caller"
+falsifiability_class = "safety"
+id = "throwing-batch-rolls-back"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=throwing.batch.rolls.back"

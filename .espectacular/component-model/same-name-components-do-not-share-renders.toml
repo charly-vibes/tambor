@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "each call resolves its own body"
+falsifiability_class = "safety"
+id = "same-name-components-do-not-share-renders"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=two.same-named.components.render.their.own.output"
