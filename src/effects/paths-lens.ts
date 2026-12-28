@@ -12,6 +12,7 @@
  *   appends the exact navigator step state.paths defines.
  */
 
+import type { Ref } from "../refs.ts";
 import type { CollectPath, Path, Step } from "./paths-core.ts";
 
 function extend<S, T>(p: readonly Step[], step: Step): Path<S, T> {
@@ -34,7 +35,7 @@ export function nth<S, E>(p: Path<S, readonly E[]>, i: number): Path<S, E> {
 }
 
 /** filter keeps the array type. */
-export function filter<S, E>(p: Path<S, readonly E[]>, pred: (e: E) => boolean): Path<S, readonly E[]> {
+export function filter<S, E>(p: Path<S, readonly E[]>, pred: ((e: E) => boolean) | Ref): Path<S, readonly E[]> {
   return extend(p, ["filter", pred]);
 }
 

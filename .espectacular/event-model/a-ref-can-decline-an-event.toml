@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "the element below receives the event"
+falsifiability_class = "safety"
+id = "a-ref-can-decline-an-event"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=a.ref.can.decline.an.event"

@@ -16,11 +16,9 @@
 
 import {
   on,
-  type BubbleFn,
   type BubbleNode,
   type Elem,
   type Handler,
-  type WrapHandler,
   type WrapNode,
 } from "../views/model.ts";
 
@@ -35,7 +33,7 @@ export type {
 
 // Every node's bubble is identity by default; an on-bubble node carries
 // its own (bubble_after_children, on_bubble_raw).
-export function onBubble(bubble: BubbleFn, ...drawables: readonly Elem[]): BubbleNode {
+export function onBubble(bubble: BubbleNode["bubble"], ...drawables: readonly Elem[]): BubbleNode {
   return freeze({ type: "bubble", bubble, drawables });
 }
 
@@ -51,7 +49,7 @@ export function onPairs(pairs: readonly Pair[], body: Elem): Elem {
 // wrap-on with several pairs: the first pair is outermost
 // (wrap_on_ordering), so the pairs nest around the body.
 export function wrapOn(
-  pairs: readonly (readonly [string, WrapHandler])[],
+  pairs: readonly (readonly [string, WrapNode["handler"]])[],
   body: Elem,
 ): WrapNode {
   return pairs.reduceRight<Elem>(

@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "the boolean at the path is flipped"
+falsifiability_class = "safety"
+id = "a-named-update"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=a.named.update"

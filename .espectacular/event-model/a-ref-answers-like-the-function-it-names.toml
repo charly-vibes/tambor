@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "both return the same intents"
+falsifiability_class = "safety"
+id = "a-ref-answers-like-the-function-it-names"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=a.ref.answers.like.the.function.it.names"

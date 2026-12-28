@@ -16,7 +16,8 @@
 //   host query in app/touch.ts, which draws nothing). Delivery mirrors
 //   event.model's terminal delivery for the winning target — the
 //   drawn-bounds gate of dispatch is replaced by the slop-region gate,
-//   which is exactly what hit_slop states — and the handler receives
+//   which is exactly what hit_slop states — a list or ref handler is
+//   resolved as the router resolves it, and the handler receives
 //   the local position first and the event object second
 //   (local_pos_passed, with the additive event argument per the K5
 //   ruling). Ties in the nearest-centre rule resolve to the first
@@ -38,6 +39,7 @@ import {
   type Vec2,
 } from "../views/model.ts";
 import { dispatch, rejectTag, type RouterProfile } from "../events/dispatch.ts";
+import { fnOf, type RefHost } from "../refs.ts";
 import { insideClip, intoFrame, outOfFrame, type FrameNode } from "../events/frames.ts";
 import type { IntentList } from "../events/bubble.ts";
 import type { TamborEvent } from "../events/event.ts";
@@ -217,17 +219,22 @@ export function pickTarget(
 // with the drawn-bounds gate replaced by the slop-region gate. A
 // handler whose event type does not match forwards to its children, as
 // up_handler_descends does without the bounds gate.
-function deliver(target: TouchTarget, event: TamborEvent, profile: RouterProfile): IntentList {
+function deliver(
+  target: TouchTarget,
+  event: TamborEvent,
+  profile: RouterProfile,
+  refs: RefHost | undefined,
+): IntentList {
   // pickTarget only returns targets the position reaches
   const local = toLocal(target.frames, event.pos ?? [0, 0])!;
-  if (target.node.type === "button") {
-    return target.node.onClick ? ((target.node.onClick(local) as IntentList | undefined) ?? []) : [];
+  const { node } = target;
+  if (node.type === "button") {
+    return node.onClick ? ((fnOf(node.onClick, refs)(local) as IntentList | undefined) ?? []) : [];
   }
-  if (target.node.eventType === event.type) {
-    const result = (target.node.handler as (p: Vec2, e: TamborEvent) => unknown)(local, event);
-    return result == null ? [] : (result as IntentList);
-  }
-  return dispatch(target.node.drawables, { ...event, pos: local }, profile);
+  const below = () => dispatch(node.drawables, { ...event, pos: local }, profile, refs);
+  if (node.eventType !== event.type) return below();
+  const result = fnOf(node.handler, refs, below)(local, event);
+  return result == null ? [] : (result as IntentList);
 }
 
 // Route an event through the slop layer: touch pointer events resolve
@@ -238,11 +245,12 @@ export function slopDispatch(
   elem: unknown,
   event: TamborEvent,
   profile: RouterProfile = "strict",
+  refs?: RefHost,
 ): IntentList {
   if (event.pointerType === "touch" && POINTER_KINDS.includes(event.type)) {
     const winner = pickTarget(touchTargets(elem, profile), event.pos ?? [0, 0]);
     if (winner === null) return [];
-    return deliver(winner, event, profile);
+    return deliver(winner, event, profile, refs);
   }
-  return dispatch(elem as Elem, event, profile);
+  return dispatch(elem as Elem, event, profile, refs);
 }

@@ -17,6 +17,7 @@
 
 import { expect, it, vi } from "vitest";
 
+import { fnOf } from "../src/refs.ts";
 import type { ButtonNode } from "../src/views/model.ts";
 import { makeApp } from "../src/effects/dispatch.ts";
 import { dispatch } from "../src/events/dispatch.ts";
@@ -67,7 +68,7 @@ it("p_host: the same effects result with no conversion calls", () => {
     const tsView = todoApp(drafted, {});
     const btn = scanOf(tsView).find((f) => f.node.type === "button")!.node as ButtonNode;
     // interaction 1 — the Add Todo button
-    const tsAdd = btn.onClick?.() as IntentList;
+    const tsAdd = fnOf(btn.onClick)() as IntentList;
     expect(tsAdd).toEqual([["add-todo", TODOS_PATH, "hello"], ["set", NEXT_TEXT_PATH, ""]]);
     // interaction 2 — the second todo's checkbox
     const secondRow = todoItem(

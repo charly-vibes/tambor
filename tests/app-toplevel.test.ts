@@ -42,7 +42,7 @@ import {
   type TamborEvent,
 } from "../src/events/event.ts";
 import { label, on, spacer, type Elem, type Vec2 } from "../src/views/model.ts";
-import { verticalScrollbar } from "../src/components/scrollview/scrollbar.ts";
+import { scrollbarRefs, verticalScrollbar } from "../src/components/scrollview/scrollbar.ts";
 
 // tap> logs unknown effect types; keep the test output clean.
 beforeAll(() => {
@@ -68,6 +68,7 @@ function spyApp(
     ...(state !== undefined ? { state } : {}),
     // the probes' effect types are made up: record them, apply nothing
     profile: "membrane",
+    refs: scrollbarRefs,
     handler: (s, batch, ctx) => {
       effects.push(...batch);
       return defaultHandler(s, batch, ctx);
@@ -359,7 +360,7 @@ it("p_drag_effect: the set scroll-state effect is emitted", () => {
       const press: Vec2 = [viewport[0] + dx, y];
       app.send(mouseDown(press));
       // on drag start the root emits the set of scroll-state to the
-      // drag function and the press position
+      // drag function, written as data, and the press position
       const emitted = effects.filter(
         (e) => e[0] === "set" && pathEq(e[1], SCROLL_STATE_PATH),
       );
@@ -368,7 +369,7 @@ it("p_drag_effect: the set scroll-state effect is emitted", () => {
       expect(type).toBe("set");
       expect(path).toEqual(SCROLL_STATE_PATH);
       const scrollState = value as ScrollState;
-      expect(typeof scrollState.scrollf).toBe("function");
+      expect(scrollState.scrollf).toMatchObject({ ref: "scroll/bar" });
       expect(scrollState.mpos).toEqual(press);
     }),
   );

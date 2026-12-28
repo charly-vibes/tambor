@@ -147,6 +147,8 @@ dist/model/component.d.ts
 dist/model/component.js
 dist/model/spatial-index.d.ts
 dist/model/spatial-index.js
+dist/refs.d.ts
+dist/refs.js
 dist/render/a11y.d.ts
 dist/render/a11y.js
 dist/render/ambient-theme.d.ts

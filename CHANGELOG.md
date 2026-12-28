@@ -32,9 +32,20 @@ breaking renames would call a minor bump too (0.x semver convention).
   `profile: "membrane"`.
 - Custom state handlers are typed with `HandlerContext`; `EffectContext`
   is what registered effects receive.
+- `Handler` is a union (function, list or ref): code that calls
+  `node.handler(...)` or `node.onClick(...)` itself goes through
+  `fnOf(value, app.refs)`.
+- A scrollbar drag is a ref: an app that routes drags through
+  `makeTopApp` passes `refs: scrollbarRefs`. `topEventHandler` takes the
+  app (`{ profile, refs }`) instead of a profile.
 
 ### Added
 
+- Portable handlers: a ref (`{ ref, with }`, built with `defref`) is
+  accepted wherever a handler, button, wrap, bubble or intercept function
+  is, by the `update` effect, the `filter` navigator and `start-scroll`;
+  a list of intents is a constant handler. Names belong to the app:
+  `makeApp({ refs })`. Closures keep working.
 - Every node is one `Elem` union: the backend primitives (`arc`, `rotate`,
   `scale`, `scissor`, text selection and cursor, image) and the `onBubble`
   and `wrapOn` nodes have bounds, children and `makeNode`. The `EventElem`,

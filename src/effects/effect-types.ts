@@ -11,6 +11,7 @@
  *   same plain array the dispatcher always took (types_erased).
  */
 
+import type { Ref } from "../refs.ts";
 import { on, type HandlerNode, type IntentList, type Elem, type Handler, type Vec2 } from "../views/model.ts";
 import type { CollectPath, Path } from "./paths-core.ts";
 import type { DispatchFn, Effect, EffectMap } from "./dispatch.ts";
@@ -26,7 +27,7 @@ type CustomArgs<M, K> = M extends unknown ? (K extends keyof M ? ArgsOfFn<M[K]> 
 /** The builtin effects' argument tuples, paths rooted at the app state. */
 interface BuiltinArgs<S> {
   set: [path: Path<S> | CollectPath<S, unknown>, value: unknown];
-  update: [path: Path<S> | CollectPath<S, unknown>, fn: (...args: never[]) => unknown, ...args: unknown[]];
+  update: [path: Path<S> | CollectPath<S, unknown>, fn: ((...args: never[]) => unknown) | Ref, ...args: unknown[]];
   delete: [path: Path<S>];
   get: [path: Path<S>];
   lane: [key: string, fn: (old: never) => unknown];
@@ -54,15 +55,17 @@ type UpdateFn<P, A extends unknown[]> = P extends CollectPath<infer _S, infer C,
   : (old: FocusOf<P>, ...args: A) => FocusOf<P>;
 
 /** A set or update through a typed path must match the path's focus; any
- * other effect passes as it is. */
+ * other effect, and an update by ref, passes as it is. */
 type CheckEffect<X> = X extends readonly ["set", infer P, unknown]
   ? unknown extends FocusOf<P>
     ? X
     : readonly ["set", P, FocusOf<P>]
-  : X extends readonly ["update", infer P, unknown, ...infer A]
+  : X extends readonly ["update", infer P, infer Fn, ...infer A]
     ? unknown extends FocusOf<P>
       ? X
-      : readonly ["update", P, UpdateFn<P, A>, ...A]
+      : Fn extends Ref
+        ? X
+        : readonly ["update", P, UpdateFn<P, A>, ...A]
     : X;
 
 type CheckBatch<B> = { [I in keyof B]: CheckEffect<B[I]> };
@@ -91,7 +94,7 @@ export type AppDispatch<S, E extends Effects> = IsOpen<E> extends true ? Dispatc
 /** on(type, fn) with fn's parameters inferred from the registered effect. */
 export type TypedOn<S, E extends Effects> = <K extends TypeName<E>>(
   type: K,
-  fn: (...args: ArgsFor<S, E, K>) => IntentList,
+  fn: ((...args: ArgsFor<S, E, K>) => IntentList) | IntentList | Ref,
   ...drawables: readonly Elem[]
 ) => HandlerNode;
 
@@ -101,8 +104,9 @@ export function typedOn<S, E extends Effects>(): TypedOn<S, E> {
   return (type, fn, ...drawables) => on(type, fn as unknown as Handler, ...drawables);
 }
 
+/** A slot that may hold a function, a `fn | Ref` one included. */
 // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type -- Function is the only way to detect function-bearing slots at the type level
-type FnSlots<X> = { [I in keyof X]: X[I] extends Function ? true : never };
+type FnSlots<X> = { [I in keyof X]: Extract<X[I], Function> extends never ? never : true };
 
 /** The function-bearing mark: does the effect carry a function argument
  * (serialisable_effects)? Paths are plain data. Slot by slot, so an open

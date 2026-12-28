@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "the next pointer move scrolls as if it had not been replaced"
+falsifiability_class = "safety"
+id = "state-survives-a-clone-during-a-drag"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=state.survives.a.clone.during.a.drag"

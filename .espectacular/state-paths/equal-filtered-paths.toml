@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "the two paths compare equal and select the same element"
+falsifiability_class = "safety"
+id = "equal-filtered-paths"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=equal.filtered.paths"

@@ -2,19 +2,19 @@
 
 ## 1. The ref
 
-- [ ] 1.1 Red→Green: `ref`, `defref` and `fnOf`: closure, list and ref
+- [x] 1.1 Red→Green: `ref`, `defref` and `fnOf`: closure, list and ref
       forms; an unknown name throws and names itself.
-- [ ] 1.2 Red→Green: `makeApp({ refs })`: per-app registry, duplicate
+- [x] 1.2 Red→Green: `makeApp({ refs })`: per-app registry, duplicate
       names throw, two apps may give one name different meanings.
-- [ ] 1.3 Red→Green: `env` carries `inner`, `measure` and `now`.
+- [x] 1.3 Red→Green: `env` carries `inner`, `measure` and `now`.
 
 ## 2. Accept refs everywhere
 
-- [ ] 2.1 Red→Green: router: handler, button, wrap, bubble, intercept.
+- [x] 2.1 Red→Green: router: handler, button, wrap, bubble, intercept.
       A ref that returns nothing lets the event fall through.
-- [ ] 2.2 Red→Green: `update` and `filter`; path equality compares refs
+- [x] 2.2 Red→Green: `update` and `filter`; path equality compares refs
       by value.
-- [ ] 2.3 Red→Green: `start-scroll`; scroll-state survives
+- [x] 2.3 Red→Green: `start-scroll`; scroll-state survives
       `structuredClone` in the middle of a drag.
 
 ## 3. Convert the components

@@ -78,8 +78,8 @@
       scenarios with VERIFIES links where they re-verify corpus
       properties) until `openspec archive close-view-protocol`
       accepts.
-      typing-model half done (requirement and contracts in the main
-      spec); the event-model half is open.
+      Both halves merged into the main typing-model and event-model
+      specs.
 
 ## 6. Verification
 

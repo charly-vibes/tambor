@@ -11,7 +11,7 @@
 
 /** Bottom to top. A name ending in .ts is a root module, otherwise a directory. */
 const LAYERS = [
-  ["label.ts"],
+  ["label.ts", "refs.ts"],
   ["views", "effects", "events", "model", "core.ts"],
   ["render", "components", "ui", "app", "scrollytelling"],
   ["spa", "interop", "dom.ts", "index.ts"],
@@ -19,6 +19,7 @@ const LAYERS = [
 
 /** The same-layer edges that existed when the gate landed. */
 const SIBLING_EDGES = {
+  "refs.ts": ["label.ts"],
   effects: ["views"],
   events: ["model", "views"],
   model: ["effects"],

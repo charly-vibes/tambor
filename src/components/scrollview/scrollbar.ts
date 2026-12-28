@@ -15,6 +15,7 @@
 //   drawn from the literal offset/total fractions, so a stale offset
 //   (stale_offset_snaps) draws unclamped like the content does.
 
+import { defref, type RefMap } from "../../refs.ts";
 import {
   on,
   rectangle,
@@ -77,6 +78,11 @@ export function barScrollf(
   };
 }
 
+/** The drag as data: app.toplevel keeps it in state while it runs. */
+const barDrag = defref("scroll/bar", barScrollf);
+/** What an app registers to drag a scrollbar (app.toplevel start-scroll). */
+export const scrollbarRefs: RefMap = barDrag.refs;
+
 // The vertical bar: placed at x = width when the content is taller than
 // the viewport (bars_conditional), a track of thickness 7 spanning the
 // viewport height with the rounded thumb at its offset fraction
@@ -103,7 +109,7 @@ export function verticalScrollbar(spec: BarSpec): Elem {
       (pos) => [
         [
           "start-scroll",
-          barScrollf({
+          barDrag({
             axis: "y",
             press: pos as Vec2,
             viewport: spec.viewport,
@@ -142,7 +148,7 @@ export function horizontalScrollbar(spec: BarSpec): Elem {
       (pos) => [
         [
           "start-scroll",
-          barScrollf({
+          barDrag({
             axis: "x",
             press: pos as Vec2,
             viewport: spec.viewport,

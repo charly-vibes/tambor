@@ -15,6 +15,7 @@
 
 import type { AnyDraw, RenderNode } from "./transforms.ts";
 import { currentLabelMeasure } from "../label.ts";
+import type { Ref } from "../refs.ts";
 
 export type Vec2 = readonly [number, number];
 export type Color = readonly number[];
@@ -23,8 +24,9 @@ export type MeasureFn = (text: string) => Vec2;
 export type Style = "fill" | "stroke" | "stroke-and-fill";
 
 // Event handlers return intents; dispatch semantics land with
-// effect-dispatch/event-model. Handlers are carried as inert data here.
-export type Handler = (...args: readonly unknown[]) => unknown;
+// effect-dispatch/event-model. Handlers are carried as inert data here: a
+// closure, a list that is the constant answer, or a ref (see fnOf).
+export type Handler = ((...args: readonly unknown[]) => unknown) | readonly unknown[] | Ref;
 
 export interface StretchOptions {
   readonly stretchWidth?: true;
@@ -130,7 +132,7 @@ export type BubbleFn = (intents: IntentList) => IntentList;
 
 export interface BubbleNode {
   readonly type: "bubble";
-  readonly bubble: BubbleFn;
+  readonly bubble: BubbleFn | IntentList | Ref;
   readonly drawables: readonly Elem[];
 }
 
@@ -143,7 +145,7 @@ export type WrapHandler = (
 export interface WrapNode {
   readonly type: "wrap";
   readonly eventType: string;
-  readonly handler: WrapHandler;
+  readonly handler: WrapHandler | IntentList | Ref;
   readonly drawables: readonly Elem[];
 }
 

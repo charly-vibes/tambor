@@ -154,6 +154,7 @@ export class DomBackend implements BackendContract {
           ...(options.handler !== undefined
             ? { handler: options.handler }
             : {}),
+          refs: options.refs,
         },
         () => this.containerSize,
         () => this.clipboard,

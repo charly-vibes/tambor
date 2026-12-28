@@ -9,6 +9,8 @@
 //   the atoms out keeps paths.ts a thin public-API surface and the
 //   walk machinery self-contained (tambor-272).
 
+import { fnOf, type Ref, type RefHost } from "../refs.ts";
+
 export const ALL = "ALL";
 export const FIRST = "FIRST";
 export const LAST = "LAST";
@@ -121,6 +123,27 @@ export interface Ctx {
   readonly strict?: Path | undefined;
   /** the write deletes: an absent key or index is nothing to remove */
   readonly removing?: boolean | undefined;
+  /** resolves the filter refs of the path */
+  readonly refs?: RefHost | undefined;
+}
+
+/** Deep equality of path data: arrays by element and plain objects (refs
+ * and what they carry) by key; anything else by identity. */
+export function samePath(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (Array.isArray(a)) {
+    return Array.isArray(b) && a.length === b.length && a.every((v, i) => samePath(v, b[i]));
+  }
+  if (!isPlain(a) || !isPlain(b)) return false;
+  const keys = Object.keys(a);
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((k) => Object.hasOwn(b, k) && samePath(a[k], b[k]))
+  );
+}
+
+function isPlain(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype;
 }
 
 /** A positional or key step addressed nothing: loud on strict writes only. */
@@ -186,7 +209,7 @@ export function entriesOf(value: unknown): [PropertyKey, unknown][] {
   return Object.entries(value as Record<PropertyKey, unknown>) as [PropertyKey, unknown][];
 }
 
-export function keywordPred(pred: Pred | string): Pred {
+export function keywordPred(pred: Pred | string | Ref, refs?: RefHost): Pred {
   if (typeof pred === "string") return (x) => Boolean((x as Record<string, unknown> | null)?.[pred]);
-  return pred;
+  return typeof pred === "function" ? pred : (fnOf(pred, refs) as Pred);
 }

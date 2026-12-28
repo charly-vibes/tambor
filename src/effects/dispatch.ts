@@ -18,7 +18,8 @@
  *   history or an external store; own a per-app ephemeral interaction
  *   lane the ["lane", key, fn] builtin applies to without touching
  *   state identity (lane-only batches publish a commit that still
- *   schedules no repaint).
+ *   schedules no repaint); own a per-app ref registry (duplicate names
+ *   throw) that the builtins and the router resolve refs in.
  * Rationale: openspec/specs/effect-dispatch/spec.md and
  *   openspec/specs/interaction-lane/spec.md are the design authorities.
  *   The dispatcher registers no effects of its own: apps install the
@@ -30,6 +31,7 @@
 
 import type { Elem, MeasureFn } from "../views/model.ts";
 import { currentLabelMeasure, withLabelMeasure } from "../label.ts";
+import { refHost, type RefHost, type Refs } from "../refs.ts";
 import { defaultHandler } from "./builtins.ts";
 import {
   makeCommitStream,
@@ -84,6 +86,8 @@ export interface HandlerContext {
   readonly backend?: Backend | undefined;
   /** absent means strict */
   readonly profile?: Profile | undefined;
+  /** the app's ref registry; absent, every ref is unknown */
+  readonly refs?: RefHost | undefined;
   [key: string]: unknown;
 }
 
@@ -150,6 +154,11 @@ export interface AppOptions<S = unknown, E extends Effects = Effects> {
    * A map with literal keys closes app.dispatch to the builtins and those
    * keys; omitted, or typed EffectMap, the dispatch stays open. */
   effects?: E | undefined;
+  /** what this app's ref names mean; a list composes maps and rejects a
+   * shared name */
+  refs?: Refs | undefined;
+  /** the clock refs are lent; Date.now by default */
+  now?: (() => number) | undefined;
   /** how unknown types, path misses and late dispatches fail; "strict" by default */
   profile?: Profile | undefined;
   /** a custom dispatch for tests, undo history or an external store */
@@ -165,6 +174,9 @@ export interface App<S = unknown, E extends Effects = EffectMap> {
   getState(): S;
   /** how unknown types, path misses and late dispatches fail */
   readonly profile: Profile;
+  /** the app's ref registry, for whoever routes its views. Optional on the
+   * shared interface for the same reason as subscribe. */
+  readonly refs?: RefHost | undefined;
   /** the app's ephemeral interaction lane (interaction-lane) */
   getLane(): LaneStore;
   /**
@@ -225,6 +237,7 @@ function makeAppObject(
     view: (context) => appView(options, deps.box.state, context),
     dispatch,
     profile: deps.profile,
+    refs: deps.ctx.refs,
     getState: () => deps.box.state,
     getLane: () => deps.lane,
     subscribe,
@@ -242,10 +255,11 @@ function makeDeps(options: AppOptions, later: EffectContext["later"]): ApplyDeps
   const lane: LaneStore = {};
   const profile = options.profile ?? "strict";
   const handler = options.handler ?? defaultHandler;
+  const refs = refHost(options.refs, options.now);
   const deps: ApplyDeps = {
     lane,
     registry: new Map(),
-    ctx: { backend: options.backend, lane, profile, later },
+    ctx: { backend: options.backend, lane, profile, later, refs },
     handler,
     profile,
     // a custom handler owns its vocabulary; only the builtins' is closed

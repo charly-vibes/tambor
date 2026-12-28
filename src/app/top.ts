@@ -7,7 +7,8 @@
 //   scroll function with the position delta and a mouse-up returns only
 //   the clear-scroll-state effect; otherwise the event routes through
 //   the view and a mouse-down that yields start-scroll intents stores
-//   the deepest one's function and position in the state, replaces it
+//   the deepest one's function (a closure, or a ref, which is plain
+//   data) and position in the state, replaces it
 //   by its [0, 0] call result and drops the other start-scroll intents;
 //   a mouse-down that yields nothing with a focus set emits the
 //   clear-focus effect; makeTopApp(options) wires topEventHandler
@@ -38,6 +39,7 @@ import {
   type ViewFn,
 } from "../effects/dispatch.ts";
 import { select, type Path } from "../effects/paths.ts";
+import { fnOf, type Ref, type RefHost, type Refs } from "../refs.ts";
 import type { Intent, IntentList } from "../events/bubble.ts";
 import { dispatch } from "../events/dispatch.ts";
 import type { TamborEvent } from "../events/event.ts";
@@ -65,10 +67,21 @@ export const SCROLL_STATE_PATH: Path = [
 export type Scrollf = (delta: Vec2) => IntentList;
 
 // What the root stores on drag start: the drag function and the
-// position it started from.
+// position it started from. A ref keeps the state plain data; a closure
+// is stored as the caller gave it.
 export interface ScrollState {
-  scrollf: Scrollf;
+  scrollf: Scrollf | Ref;
   mpos: Vec2;
+}
+
+/** What the root wire takes from its app. */
+export interface TopRoute {
+  readonly profile?: Profile | undefined;
+  readonly refs?: RefHost | undefined;
+}
+
+function drag(scrollf: Scrollf | Ref, delta: Vec2, refs: RefHost | undefined): IntentList {
+  return (fnOf(scrollf, refs)(delta) as IntentList | undefined) ?? [];
 }
 
 function isStartScroll(intent: Intent | undefined): boolean {
@@ -79,10 +92,10 @@ function isStartScroll(intent: Intent | undefined): boolean {
 // in the list (start_scroll_intercept).
 function lastStartScroll(
   intents: IntentList,
-): { readonly index: number; readonly scrollf: Scrollf } | undefined {
+): { readonly index: number; readonly scrollf: Scrollf | Ref } | undefined {
   for (let i = intents.length - 1; i >= 0; i--) {
     const intent = intents[i];
-    if (isStartScroll(intent)) return { index: i, scrollf: intent![1] as Scrollf };
+    if (isStartScroll(intent)) return { index: i, scrollf: intent![1] as Scrollf | Ref };
   }
   return undefined;
 }
@@ -102,16 +115,16 @@ export function topEventHandler(
   state: unknown,
   view: Elem,
   event: TamborEvent,
-  profile?: Profile,
+  { profile, refs }: TopRoute = {},
 ): IntentList {
   const scrollState = select(state, SCROLL_STATE_PATH) as ScrollState | null | undefined;
   if (scrollState) {
-    const wired = scrollWire(scrollState, event);
+    const wired = scrollWire(scrollState, event, refs);
     if (wired !== undefined) return wired;
   }
-  const intents = dispatch(view, event, profile);
+  const intents = dispatch(view, event, profile, refs);
   if (event.type === "mouse-down") {
-    return mouseDownWire(state, intents, event);
+    return mouseDownWire(state, intents, event, refs);
   }
   return intents;
 }
@@ -121,13 +134,15 @@ export function topEventHandler(
 // instead of routing the move (scroll_drag_delta), and a mouse-up
 // returns only the effect that clears scroll-state (scroll_release);
 // other events fall through to the view wire (undefined).
-function scrollWire(scrollState: ScrollState, event: TamborEvent): IntentList | undefined {
+function scrollWire(
+  scrollState: ScrollState,
+  event: TamborEvent,
+  refs: RefHost | undefined,
+): IntentList | undefined {
   if (event.type === "mouse-move") {
     const pos = event.pos ?? ([0, 0] as Vec2);
-    return scrollState.scrollf([
-      pos[0] - scrollState.mpos[0],
-      pos[1] - scrollState.mpos[1],
-    ]);
+    const delta: Vec2 = [pos[0] - scrollState.mpos[0], pos[1] - scrollState.mpos[1]];
+    return drag(scrollState.scrollf, delta, refs);
   }
   if (event.type === "mouse-up") {
     return [["set", SCROLL_STATE_PATH, null]];
@@ -141,9 +156,14 @@ function scrollWire(scrollState: ScrollState, event: TamborEvent): IntentList | 
 // every start-scroll intent removed (start_scroll_replaced); one with
 // no intents and a non-nil focus returns the effect that sets focus to
 // nil (click_away_blurs).
-function mouseDownWire(state: unknown, intents: IntentList, event: TamborEvent): IntentList {
+function mouseDownWire(
+  state: unknown,
+  intents: IntentList,
+  event: TamborEvent,
+  refs: RefHost | undefined,
+): IntentList {
   const chosen = lastStartScroll(intents);
-  if (chosen !== undefined) return replaceStartScroll(intents, chosen, event);
+  if (chosen !== undefined) return replaceStartScroll(intents, chosen, event, refs);
   if (intents.length === 0) {
     const focus = select(state, FOCUS_PATH);
     if (focus !== undefined && focus !== null) {
@@ -161,14 +181,15 @@ function mouseDownWire(state: unknown, intents: IntentList, event: TamborEvent):
 // position (drag_effect).
 function replaceStartScroll(
   intents: IntentList,
-  chosen: { readonly index: number; readonly scrollf: Scrollf },
+  chosen: { readonly index: number; readonly scrollf: Scrollf | Ref },
   event: TamborEvent,
+  refs: RefHost | undefined,
 ): IntentList {
   const scrollf = chosen.scrollf;
   const out: Intent[] = [];
   for (let i = 0; i < intents.length; i++) {
     if (isStartScroll(intents[i])) {
-      if (i === chosen.index) out.push(...scrollf([0, 0]));
+      if (i === chosen.index) out.push(...drag(scrollf, [0, 0], refs));
       continue;
     }
     const kept = intents[i];
@@ -184,7 +205,7 @@ function replaceStartScroll(
 // are delivered to every descendant and the routed intents are
 // unchanged.
 export function topView(view: Elem): Elem {
-  return on("mouse-move-global", () => [], view);
+  return on("mouse-move-global", [], view);
 }
 
 export interface TopAppOptions {
@@ -195,6 +216,8 @@ export interface TopAppOptions {
   handler?: Handler | undefined;
   /** the app's effects, passed through to make-app */
   effects?: EffectMap | readonly EffectMap[] | undefined;
+  /** the app's refs, passed through to make-app */
+  refs?: Refs | undefined;
   /** how unknown types, path misses and late dispatches fail; "strict" by default */
   profile?: Profile | undefined;
   /** a custom dispatch for tests, undo history or an external store */
@@ -225,6 +248,7 @@ export function makeTopApp(options: TopAppOptions): TopApp {
     ...(options.dispatch !== undefined ? { dispatch: options.dispatch } : {}),
     ...(options.backend !== undefined ? { backend: options.backend } : {}),
     effects: options.effects,
+    refs: options.refs,
     profile: options.profile,
   });
 
@@ -232,7 +256,7 @@ export function makeTopApp(options: TopAppOptions): TopApp {
     send(event: TamborEvent): void {
       // the root routes the event to the (wrapped) view and passes the
       // top-handled result to the dispatcher, exactly once per event
-      app.dispatch(topEventHandler(app.getState(), topView(app.view()), event, options.profile));
+      app.dispatch(topEventHandler(app.getState(), topView(app.view()), event, app));
     },
     render: () => topView(app.view()),
     getState: () => app.getState(),

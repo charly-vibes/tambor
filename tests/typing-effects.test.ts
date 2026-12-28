@@ -15,6 +15,7 @@
 //   --testNamePattern contract bindings.
 
 import { expect, expectTypeOf, it } from "vitest";
+import { fnOf } from "../src/refs.ts";
 import {
   key,
   makeApp,
@@ -105,7 +106,7 @@ it("p_intercept: on infers the handler parameters from the registered effect typ
   // the handler parameters infer from the registered effect type
   const node = on("select", (path, value) => [["set", path, value + 1]]);
   expect(node.eventType).toBe("select");
-  expect(node.handler(key(root<RootState>(), "num"), 1)).toEqual([["set", [["keypath", "num"]], 2]]);
+  expect(fnOf(node.handler)(key(root<RootState>(), "num"), 1)).toEqual([["set", [["keypath", "num"]], 2]]);
   // wrong parameter types are a compile error
   // @ts-expect-error on select with the wrong parameter types is a
   // compile error

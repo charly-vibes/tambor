@@ -21,6 +21,7 @@ import { execSync } from "node:child_process";
 // @ts-expect-error node:fs has no type declarations here
 import { existsSync, readdirSync } from "node:fs";
 
+import { fnOf } from "../src/refs.ts";
 import {
   isGroup,
   path as pathNode,
@@ -166,7 +167,7 @@ it("p_pure: state is deep-equal before and after calling a handler", () => {
           ) ?? []),
         ] as readonly Elem[];
         for (const node of interactiveNodes(tree)) {
-          (node as ButtonNode).onClick?.(pos as Vec2);
+          fnOf((node as ButtonNode).onClick ?? [])(pos);
         }
         expect(state).toEqual(before);
       },
@@ -208,7 +209,7 @@ it("p_no_callbacks: every state change appears as an effect in a returned list",
   // the Add Counter button plus one more! button per entry
   expect(targets).toHaveLength(4);
   for (const node of targets) {
-    const result = node.onClick?.() as unknown;
+    const result = fnOf(node.onClick)() as unknown;
     // every state change the counter example can make is an effect in
     // the returned list — counter-increment or add-counter carrying a
     // path — never a parent callback

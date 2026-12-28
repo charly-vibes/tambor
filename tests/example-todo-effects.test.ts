@@ -13,6 +13,7 @@
 import { expect, it } from "vitest";
 import fc from "fast-check";
 
+import { fnOf } from "../src/refs.ts";
 import type { ButtonNode, Elem } from "../src/views/model.ts";
 import { dispatch } from "../src/events/dispatch.ts";
 import { mouseDown } from "../src/events/event.ts";
@@ -41,7 +42,7 @@ it("p_add_button: effects are add-todo with todos path and hello, then set next-
   // The spec's example value must hold verbatim.
   const view = todoApp({ ...todoState(), "next-todo-text": "hello" }, {});
   const btn = findNode(view, (f) => f.node.type === "button")!.node as ButtonNode;
-  expect(btn.onClick?.()).toEqual([
+  expect(fnOf(btn.onClick)()).toEqual([
     ["add-todo", TODOS_PATH, "hello"],
     ["set", NEXT_TEXT_PATH, ""],
   ]);
@@ -53,7 +54,7 @@ it("p_add_button: effects are add-todo with todos path and hello, then set next-
     fc.property(fc.string({ minLength: 1, maxLength: 20 }), (text) => {
       const v = todoApp({ ...todoState(), "next-todo-text": text }, {});
       const b = findNode(v, (f) => f.node.type === "button")!.node as ButtonNode;
-      expect(b.onClick?.()).toEqual([
+      expect(fnOf(b.onClick)()).toEqual([
         ["add-todo", TODOS_PATH, text],
         ["set", NEXT_TEXT_PATH, ""],
       ]);

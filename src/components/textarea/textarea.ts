@@ -56,6 +56,7 @@
 import { onPairs, type Intent } from "../../events/bubble.ts";
 import { bounds, label, rectangle, translate, withColor, withStyle, type Color, type Elem, type Vec2 } from "../../views/model.ts";
 import type { Path } from "../../effects/paths.ts";
+import { samePath } from "../../effects/paths-core.ts";
 import { ambientColor } from "../../render/ambient-theme.ts";
 import { tokenValue } from "../../ui/theme.ts";
 import { fixedMetrics, type Metrics } from "./buffer.ts";
@@ -207,20 +208,10 @@ function selectionOverlays(g: OverlayGeometry, start: number, end: number): Elem
   return out;
 }
 
-// Deep equality for path values (focus_by_path: context focus
-// deep-equals the text path).
-function deepEqual(a: unknown, b: unknown): boolean {
-  if (a === b) return true;
-  if (Array.isArray(a) && Array.isArray(b)) {
-    return a.length === b.length && a.every((v, i) => deepEqual(v, b[i]));
-  }
-  return false;
-}
-
 // focus_by_path: a textarea is focused exactly when the context focus
 // deep-equals its text path.
 export function isFocused(focus: unknown, textPath: Path): boolean {
-  return deepEqual(focus, textPath);
+  return samePath(focus, textPath);
 }
 
 // The drawn body and its text box: highlight (when a selection is

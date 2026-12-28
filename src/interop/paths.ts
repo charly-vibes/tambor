@@ -13,6 +13,7 @@
 //   parent + nth(i) — for a filtered todo list the second visible item
 //   reads todos, filter, 1 (p_explicit_paths).
 
+import type { Ref } from "../refs.ts";
 import { normalize, type Navigator, type Path, type Pred } from "../effects/paths.ts";
 
 /** Concatenate path fragments; nested arrays flatten (nested_paths_flatten). */
@@ -21,7 +22,7 @@ export function concatPath(...parts: readonly Path[]): Path {
 }
 
 /** The filter navigator constructor. */
-export function filterNav(pred: Pred | string): Navigator {
+export function filterNav(pred: Pred | string | Ref): Navigator {
   return ["filter", pred];
 }
 

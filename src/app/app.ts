@@ -23,6 +23,7 @@ import { dispatch } from "../events/dispatch.ts";
 import type { TamborEvent } from "../events/event.ts";
 import { phaseTimers } from "../events/phase-timers.ts";
 import { makeApp, type App, type Cell, type EffectMap, type Profile, type ViewFn } from "../effects/dispatch.ts";
+import type { Refs } from "../refs.ts";
 import type { Elem } from "../views/model.ts";
 
 export interface HeadlessAppOptions {
@@ -33,6 +34,8 @@ export interface HeadlessAppOptions {
   cell?: Cell<unknown>;
   /** the app's effects, passed through to make-app */
   effects?: EffectMap | readonly EffectMap[];
+  /** the app's refs, passed through to make-app */
+  refs?: Refs;
   /** how unknown types, path misses and late dispatches fail; "strict" by default */
   profile?: Profile;
   /** raw mode: a routed event repaints even when it yields no intents */
@@ -54,6 +57,7 @@ export function makeHeadlessApp(options: HeadlessAppOptions): HeadlessApp {
     ...(options.state !== undefined ? { state: options.state } : {}),
     ...(options.cell !== undefined ? { cell: options.cell } : {}),
     effects: options.effects,
+    refs: options.refs,
     profile: options.profile,
   });
 
@@ -69,7 +73,7 @@ export function makeHeadlessApp(options: HeadlessAppOptions): HeadlessApp {
       const view = app.view();
       phaseTimers.endSpan();
       phaseTimers.startSpan("handler");
-      const intents = dispatch(view, event, options.profile);
+      const intents = dispatch(view, event, options.profile, app.refs);
       if (intents.length > 0) {
         // the framework path: the batch applies in order and make-app
         // schedules exactly one repaint

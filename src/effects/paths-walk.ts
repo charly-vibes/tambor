@@ -8,6 +8,7 @@
 //   lookup so walk itself stays tiny; handlers receive the walk as
 //   their first argument, keeping the module graph acyclic (tambor-272).
 
+import type { RefHost } from "../refs.ts";
 import {
   DELETED,
   normalize,
@@ -64,20 +65,19 @@ export function walkSeq(
   return unchanged ? value : kept;
 }
 
-/** select returns the path's focus: unknown for an untyped path. */
-export function select<S, T>(state: S, path: Path<S, T>): NoInfer<T> {
-  return walk(state, normalize(path), 0, { root: state, collects: [], mode: "select" }, selectLeaf) as T;
+/** select returns the path's focus: unknown for an untyped path. A path
+ * with a filter ref needs the app's `refs`. */
+export function select<S, T>(state: S, path: Path<S, T>, refs?: RefHost): NoInfer<T> {
+  const ctx: Ctx = { root: state, collects: [], mode: "select", refs };
+  return walk(state, normalize(path), 0, ctx, selectLeaf) as T;
 }
 
-/** One write walk; `strict` and `removing` are the Ctx flags of the strict builtins. */
-export function writePath(
-  state: unknown,
-  path: Path,
-  leaf: Leaf,
-  strict?: Path,
-  removing?: boolean,
-): unknown {
-  const ctx: Ctx = { root: state, collects: [], mode: "write", strict, removing };
+/** The Ctx flags a write may carry: those of the strict builtins and the refs. */
+export type WriteFlags = Pick<Ctx, "strict" | "removing" | "refs">;
+
+/** One write walk. */
+export function writePath(state: unknown, path: Path, leaf: Leaf, flags?: WriteFlags): unknown {
+  const ctx: Ctx = { ...flags, root: state, collects: [], mode: "write" };
   return walk(state, normalize(path), 0, ctx, leaf);
 }
 
@@ -93,8 +93,8 @@ export function updateLeaf(
 }
 
 /** set requires the path's focus type. */
-export function setPath<S, T>(state: S, path: Path<S, T>, v: NoInfer<T>): S {
-  return writePath(state, path, () => v) as S;
+export function setPath<S, T>(state: S, path: Path<S, T>, v: NoInfer<T>, refs?: RefHost): S {
+  return writePath(state, path, () => v, { refs }) as S;
 }
 
 /** update over a collect path: the collected value is prepended to the
@@ -121,6 +121,6 @@ export function updatePath(
   return writePath(state, path, updateLeaf(f as (old: unknown, ...a: unknown[]) => unknown, args));
 }
 
-export function deletePath(state: unknown, path: Path): unknown {
-  return writePath(state, path, () => DELETED);
+export function deletePath(state: unknown, path: Path, refs?: RefHost): unknown {
+  return writePath(state, path, () => DELETED, { refs });
 }

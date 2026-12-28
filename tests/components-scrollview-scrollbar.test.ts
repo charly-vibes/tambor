@@ -16,7 +16,8 @@
 import { expect, it } from "vitest";
 import fc from "fast-check";
 
-import { barScrollf, thumbRange } from "../src/components/scrollview/scrollbar.ts";
+import { barScrollf, scrollbarRefs, thumbRange } from "../src/components/scrollview/scrollbar.ts";
+import { fnOf, refHost } from "../src/refs.ts";
 import { clampScalar, div0, scrollMax } from "../src/components/scrollview/geometry.ts";
 import { rectangle, type Elem, type HandlerNode, type RoundedRectangle, type TranslateNode, type Vec2 } from "../src/views/model.ts";
 import { dispatch } from "../src/events/dispatch.ts";
@@ -133,7 +134,7 @@ it("p_bar_drag: press then delta → the function returns the set offset effect"
   const intents = dispatch(view, mouseDown([203, 100]));
   expect(intents.length).toBe(1);
   expect(intents[0]![0]).toBe("start-scroll");
-  const scrollf = intents[0]![1] as (delta: Vec2) => readonly unknown[];
+  const scrollf = fnOf(intents[0]![1], refHost(scrollbarRefs)) as (delta: Vec2) => readonly unknown[];
   // the drag maps the pointer delta to the set offset effect:
   // offset = clamp(div0(position, viewport) * max)
   const expectedPath = svCall({ viewport, body }).props["$offset"];

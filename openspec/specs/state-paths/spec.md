@@ -186,3 +186,14 @@ Every property row SHALL be verified by exactly one dedicated scenario;
 - **THEN** an error naming it is raised
 - **VERIFIES** [[state.paths.p_unknown]]
 
+### Requirement: Filter predicates may be refs
+
+The `filter` navigator SHALL accept a ref in place of its predicate. Two
+paths that differ only in object identity of equal refs SHALL compare
+equal.
+
+#### Scenario: equal filtered paths
+
+- **WHEN** a view is derived twice from the same state and each builds a
+  path through the same filter ref
+- **THEN** the two paths compare equal and select the same element

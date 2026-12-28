@@ -19,6 +19,7 @@
 //   len. No behavior beyond the corpus.
 
 import { dispatch } from "../events/dispatch.ts";
+import { refHost, type RefHost, type Refs } from "../refs.ts";
 import type { TamborEvent } from "../events/event.ts";
 import { phaseTimers } from "../events/phase-timers.ts";
 import {
@@ -103,11 +104,14 @@ export interface RuntimeOptions {
   view?: ViewFn | undefined;
   state?: unknown;
   handler?: Handler | undefined;
+  /** what the view's ref names mean */
+  refs?: Refs | undefined;
 }
 
 export class Runtime {
   state: unknown;
   private readonly opts: RuntimeOptions;
+  private readonly refs: RefHost;
   private readonly containerSize: () => Vec2;
   private readonly clipboard: () => Clipboard | undefined;
 
@@ -117,6 +121,7 @@ export class Runtime {
     clipboard: () => Clipboard | undefined,
   ) {
     this.opts = opts;
+    this.refs = refHost(opts.refs);
     this.state = opts.state;
     this.containerSize = containerSize;
     this.clipboard = clipboard;
@@ -145,12 +150,13 @@ export class Runtime {
     const view = this.render();
     phaseTimers.endSpan();
     phaseTimers.startSpan("handler");
-    const intents = dispatch(view, event);
+    const intents = dispatch(view, event, "strict", this.refs);
     if (intents.length === 0) {
       phaseTimers.endSpan();
       return;
     }
     const ctx: HandlerContext = {
+      refs: this.refs,
       backend: {
         containerSize: this.containerSize(),
         copyToClipboard: (text: string) => this.clipboard()?.writeText(text),

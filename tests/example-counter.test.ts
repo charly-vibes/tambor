@@ -7,6 +7,7 @@
 import { expect, it, vi } from "vitest";
 import fc from "fast-check";
 
+import { fnOf } from "../src/refs.ts";
 import { label } from "../src/label.ts";
 import { horizontalLayout } from "../src/views/layout.ts";
 import {
@@ -166,7 +167,7 @@ it("p_increment: state num becomes 11", () => {
   const $num = rootRef(state).get("num") as Ref<number>;
   const rows = counterView(10, $num);
   // the more button emits exactly one counter-increment with the num path
-  const effects = (rows[0] as ButtonNode).onClick?.() as Effect[];
+  const effects = fnOf((rows[0] as ButtonNode).onClick)() as Effect[];
   expect(effects).toEqual([["counter-increment", [["keypath", "num"]]]]);
   // applying it adds 1 to the number at the path and changes nothing else
   const app = makeApp({ effects: counterEffects, view: noopView, state });
@@ -184,7 +185,7 @@ it("p_independent: nums becomes 0, 2, 2", () => {
   // a counter at index i has the path nums then seq-nth(i); the second
   // more button lives in row 2 (row 0 is the Add Counter button)
   const second = ((rows[2] as TranslateNode).drawable as readonly Elem[])[0] as ButtonNode;
-  const effects = second.onClick?.() as Effect[];
+  const effects = fnOf(second.onClick)() as Effect[];
   expect(effects).toEqual([["counter-increment", [["keypath", "nums"], ["seq-nth", 1]]]]);
   const app = makeApp({ effects: counterEffects, view: noopView, state });
   app.dispatch(effects);
@@ -199,7 +200,7 @@ it("p_add: nums becomes 0, 1, 2, 0 and a fifth row appears", () => {
   const $nums = rootRef(state).get("nums") as Ref<readonly number[]>;
   const rows = counterCounterView([0, 1, 2], $nums) as readonly Elem[];
   // pressing Add Counter returns add-counter with the nums path
-  const effects = (rows[0] as ButtonNode).onClick?.() as Effect[];
+  const effects = fnOf((rows[0] as ButtonNode).onClick)() as Effect[];
   expect(effects).toEqual([["add-counter", [["keypath", "nums"]]]]);
   const app = makeApp({ effects: counterEffects, view: noopView, state });
   app.dispatch(effects);

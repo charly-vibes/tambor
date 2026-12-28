@@ -290,3 +290,28 @@ tag) and be logged-and-skipped under the membrane profile.
   router under the strict profile
 - **THEN** the router throws naming the tag (membrane profile: logged
   and skipped)
+
+### Requirement: Handlers may be data
+
+Wherever the event model accepts a handler function it SHALL also accept
+a ref (a name with optional data) or a list of intents. A ref SHALL
+resolve through the app's own ref registry while the event is being
+routed. A list SHALL be the handler's constant answer. Function handlers
+SHALL behave as before.
+
+#### Scenario: a ref answers like the function it names
+
+- **WHEN** the same event reaches two equal views, one holding a closure
+  and one holding a ref with the values that closure captured
+- **THEN** both return the same intents
+
+#### Scenario: a ref can decline an event
+
+- **WHEN** a ref on the topmost element returns no intents for a pointer
+  event and an element below also handles it
+- **THEN** the element below receives the event
+
+#### Scenario: an unknown name fails loudly
+
+- **WHEN** an event reaches a ref whose name the app did not register
+- **THEN** routing throws an error naming that ref

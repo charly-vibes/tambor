@@ -20,6 +20,7 @@
 //   (design D8) and write the buffer result back through the same paths in
 //   one atomic pass (text, cursor, selection, goal-x, history).
 
+import { fnOf, isRef, type RefHost } from "../../refs.ts";
 import { select, setPath, updatePath, type Path } from "../../effects/paths.ts";
 import type { Intent, IntentList } from "../../events/bubble.ts";
 import type { Vec2 } from "../../views/model.ts";
@@ -130,6 +131,22 @@ const EDIT_OPS: Readonly<Record<string, EditApplier>> = {
 export interface TextareaIntentOptions {
   readonly profile?: TextareaProfile | undefined;
   readonly metrics?: Metrics | undefined;
+  /** the app's refs, for the update and filter refs the intents carry */
+  readonly refs?: RefHost | undefined;
+}
+
+/** An edit intent with its refs resolved, so the appliers see only
+ * functions: the filter predicates of its paths, and update's function. */
+function resolved(arg: unknown, refs: RefHost | undefined): unknown {
+  if (!Array.isArray(arg)) return arg;
+  if (arg[0] === "filter" && isRef(arg[1])) return ["filter", fnOf(arg[1], refs)];
+  return arg.map((step) => resolved(step, refs));
+}
+
+function resolvedIntent(intent: Intent, refs: RefHost | undefined): Intent {
+  return intent.map((arg, i) =>
+    i === 2 && intent[0] === "update" && isRef(arg) ? fnOf(arg, refs) : resolved(arg, refs),
+  );
 }
 
 // Apply the textarea's intents against the state, in order. Editing
@@ -151,7 +168,7 @@ export function applyTextareaIntents<S>(
   for (const intent of intents) {
     const edit = EDIT_OPS[intent[0] as string];
     if (edit !== undefined) {
-      out = edit(out, intent, profile, metrics);
+      out = edit(out, resolvedIntent(intent, options.refs), profile, metrics);
       continue;
     }
     // an intent this interpreter does not know is not ours to

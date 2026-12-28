@@ -11,6 +11,7 @@
  *   there is no runtime cycle.
  */
 
+import { fnOf } from "../refs.ts";
 import { DELETED, type Leaf } from "./paths-core.ts";
 import { select, type Path } from "./paths.ts";
 import { updateLeaf, writePath } from "./paths-walk.ts";
@@ -38,7 +39,8 @@ export function isBuiltin(type: unknown): boolean {
 }
 
 function write(state: unknown, path: Path, leaf: Leaf, ctx: HandlerContext, removing?: boolean): unknown {
-  return writePath(state, path, leaf, ctx.profile === "membrane" ? undefined : path, removing);
+  const strict = ctx.profile === "membrane" ? undefined : path;
+  return writePath(state, path, leaf, { strict, removing, refs: ctx.refs });
 }
 
 function builtin(state: unknown, effect: Effect, ctx: HandlerContext): unknown {
@@ -50,14 +52,14 @@ function builtin(state: unknown, effect: Effect, ctx: HandlerContext): unknown {
       return write(
         state,
         args[0] as Path,
-        updateLeaf(args[1] as (old: unknown, ...a: unknown[]) => unknown, args.slice(2)),
+        updateLeaf(fnOf(args[1], ctx.refs), args.slice(2)),
         ctx,
       );
     case "delete":
       return write(state, args[0] as Path, () => DELETED, ctx, true);
     case "get":
       /** get is a pure read: the value at path, state unchanged */
-      select(state, args[0] as Path);
+      select(state, args[0] as Path, ctx.refs);
       return state;
     case "clipboard-copy":
     case "clipboard-cut":

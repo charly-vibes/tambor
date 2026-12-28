@@ -16,6 +16,7 @@
 import { expect, it } from "vitest";
 import fc from "fast-check";
 
+import { fnOf } from "../src/refs.ts";
 import { dispatch } from "../src/events/dispatch.ts";
 import { keyPress } from "../src/events/event.ts";
 import { bounds, height, type ButtonNode, type Elem, type TranslateNode } from "../src/views/model.ts";
@@ -36,7 +37,7 @@ it("p_enter: effects equal those of the button", () => {
   const state = { ...todoState(), "next-todo-text": "hello" };
   const view = todoApp(state, { focus: NEXT_TEXT_PATH });
   const btn = findNode(view, (f) => f.node.type === "button")!.node as ButtonNode;
-  expect(dispatch(view, keyPress("enter"))).toEqual(btn.onClick?.());
+  expect(dispatch(view, keyPress("enter"))).toEqual(fnOf(btn.onClick)());
 
   // Generalized property: for every drafted text, the focused enter key
   // returns exactly the button's effects.
@@ -45,7 +46,7 @@ it("p_enter: effects equal those of the button", () => {
       const s = { ...todoState(), "next-todo-text": text };
       const v = todoApp(s, { focus: NEXT_TEXT_PATH });
       const b = findNode(v, (f) => f.node.type === "button")!.node as ButtonNode;
-      expect(dispatch(v, keyPress("enter"))).toEqual(b.onClick?.());
+      expect(dispatch(v, keyPress("enter"))).toEqual(fnOf(b.onClick)());
     }),
   );
 });

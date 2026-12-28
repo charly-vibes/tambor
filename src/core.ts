@@ -14,6 +14,19 @@
 export * from "./views/model.ts";
 export * from "./views/layout.ts";
 export * from "./effects/paths.ts";
+export {
+  defref,
+  fnOf,
+  ref,
+  refHost,
+  type Ref,
+  type RefDef,
+  type RefEnv,
+  type RefHost,
+  type RefMake,
+  type RefMap,
+  type Refs,
+} from "./refs.ts";
 export { defui, type AppContext, type CallProps, type DefuiComponent, type DollarProps } from "./effects/component.ts";
 export {
   typedOn,

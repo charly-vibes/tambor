@@ -16,7 +16,9 @@
 //   (hit_half_open). Descending through a transform wrapper maps the
 //   event position into the child frame (coords_translated), scissor
 //   clips pointer events to its rect (scissor_clips_pointer) and keyed
-//   is transparent (keyed_transparent). An on-mouse-down node
+//   is transparent (keyed_transparent). A handler may be a closure, a
+//   constant list or a ref resolved in the app's registry as the event
+//   is routed (Handlers may be data). An on-mouse-down node
 //   calls its handler terminally on a matching down and forwards other
 //   pointer events to its children (down_handler_terminal,
 //   up_handler_descends). After the child results are collected the
@@ -41,6 +43,7 @@ import {
   type WithStrokeWidthNode,
   type WithStyleNode,
 } from "../views/model.ts";
+import { fnOf, type AnyFn, type RefHost } from "../refs.ts";
 import type { RotateNode, ScaleNode, ScissorNode } from "../views/transforms.ts";
 import { insideClip, intoFrame, type TransformNode } from "./frames.ts";
 import { dispatchPointerGroup } from "./group-index.ts";
@@ -76,7 +79,7 @@ function isInputKind(type: string): boolean {
 }
 
 /** The recursive delivery of one profile; wires receive it to descend. */
-type Walk = (elem: Elem, event: TamborEvent) => IntentList;
+type Walk = ((elem: Elem, event: TamborEvent) => IntentList) & { readonly refs?: RefHost | undefined };
 type Wire = (walk: Walk, elem: Node, event: TamborEvent) => IntentList;
 
 /** effects' Profile, restated: events sits beside effects, not above it. */
@@ -116,8 +119,9 @@ export function dispatch(
   elem: Elem,
   event: TamborEvent,
   profile: RouterProfile = "strict",
+  refs?: RefHost,
 ): IntentList {
-  return WALKS[profile](elem, event);
+  return (refs === undefined ? WALKS[profile] : router(profile, refs))(elem, event);
 }
 
 /**
@@ -130,15 +134,15 @@ export function rejectTag(tag: string, profile: RouterProfile): IntentList {
   return [];
 }
 
-function router(profile: RouterProfile): Walk {
-  const walk: Walk = (elem, event) => {
+function router(profile: RouterProfile, refs?: RefHost): Walk {
+  const walk: Walk = Object.assign((elem: Elem, event: TamborEvent): IntentList => {
     if (elem == null) return [];
     if (isGroup(elem)) return dispatchGroup(walk, elem, event);
     const tag: string = elem.type;
     const wire = WIRES[tag];
     if (wire !== undefined) return wire(walk, elem, event);
     return Object.hasOwn(LEAVES, tag) ? [] : rejectTag(tag, profile);
-  };
+  }, { refs });
   return walk;
 }
 
@@ -182,7 +186,16 @@ function wireBubble(walk: Walk, elem: Node, event: TamborEvent): IntentList {
   // after the child results are collected the node applies its
   // bubble function once (bubble_after_children, on_bubble_raw)
   const node = elem as BubbleNode;
-  return node.bubble(dispatchGroup(walk, node.drawables, event));
+  const below = dispatchGroup(walk, node.drawables, event);
+  return asIntents(fnOf(node.bubble, walk.refs, () => below)(below));
+}
+
+/** A node's handler ready to call: a closure as it is, so it costs
+ * nothing; a list or a ref through fnOf, which may ask for the body's
+ * own answer to this event. */
+function bound(walk: Walk, handler: unknown, body: readonly Elem[], event: TamborEvent): AnyFn {
+  if (typeof handler === "function") return handler as AnyFn;
+  return fnOf(handler, walk.refs, () => dispatchGroup(walk, body, event));
 }
 
 const WIRES: Readonly<Record<string, Wire>> = {
@@ -198,7 +211,7 @@ const WIRES: Readonly<Record<string, Wire>> = {
   // the checkbox draw (its only child) is traversed like any group
   "checkbox": (walk, elem, event) => dispatchGroup(walk, children(elem), event),
   "handler": (walk, elem, event) => dispatchHandler(walk, elem as HandlerNode, event),
-  "button": (_walk, elem, event) => dispatchButton(elem as ButtonNode, event),
+  "button": (walk, elem, event) => dispatchButton(walk, elem as ButtonNode, event),
   "bubble": wireBubble,
   "wrap": (walk, elem, event) => dispatchWrap(walk, elem as WrapNode, event),
 } satisfies WireTable;
@@ -244,7 +257,7 @@ function dispatchHandler(walk: Walk, node: HandlerNode, event: TamborEvent): Int
     // by the handler applied to the remaining elements, spliced in
     // place (intercept_by_type, intercept_args_spread,
     // intercept_may_expand, intercept_builtin_effects)
-    return intercept(dispatchGroup(walk, node.drawables, event), kind, node.handler);
+    return intercept(walk, dispatchGroup(walk, node.drawables, event), node);
   }
   if (event.type === kind) {
     if (isPointerKind(kind)) {
@@ -254,7 +267,7 @@ function dispatchHandler(walk: Walk, node: HandlerNode, event: TamborEvent): Int
       // object second (local_pos_passed; the second argument extends T2
       // delivery additively per orchestrator ruling — hover's
       // touch_no_hover needs the pointerType at the handler)
-      return asIntents(node.handler(pos, event));
+      return asIntents(bound(walk, node.handler, node.drawables, event)(pos, event));
     }
     // concat and global kinds: children first, then the node's handler;
     // the global move handler also receives the event object (same
@@ -262,7 +275,7 @@ function dispatchHandler(walk: Walk, node: HandlerNode, event: TamborEvent): Int
     const res: Intent[] = [...dispatchGroup(walk, node.drawables, event)];
     const args =
       kind === GLOBAL_MOVE_KIND ? [...handlerArgs(event), event] : handlerArgs(event);
-    res.push(...asIntents(node.handler(...args)));
+    res.push(...asIntents(bound(walk, node.handler, node.drawables, event)(...args)));
     return res;
   }
   if (isPointerKind(event.type)) {
@@ -276,11 +289,11 @@ function dispatchHandler(walk: Walk, node: HandlerNode, event: TamborEvent): Int
 
 // A ui button returns its on-click result on a mouse-down inside its
 // bounds and nothing on mouse-up (button_fires_on_down).
-function dispatchButton(node: ButtonNode, event: TamborEvent): IntentList {
+function dispatchButton(walk: Walk, node: ButtonNode, event: TamborEvent): IntentList {
   if (event.type !== "mouse-down" || !node.onClick) return [];
   const pos = event.pos ?? [0, 0];
   if (!insideBounds(node, pos)) return [];
-  return asIntents(node.onClick(pos));
+  return asIntents(fnOf(node.onClick, walk.refs)(pos));
 }
 
 // Replace every descendant intent whose first element equals type with
@@ -289,14 +302,12 @@ function dispatchButton(node: ButtonNode, event: TamborEvent): IntentList {
 // other_intents_pass). Nested interceptors apply from the innermost to
 // the outermost as the intents bubble up (innermost_first) — recursion
 // already rewrites the child results before the outer node sees them.
-function intercept(
-  intents: IntentList,
-  type: string,
-  fn: (...args: readonly unknown[]) => unknown,
-): IntentList {
+function intercept(walk: Walk, intents: IntentList, node: HandlerNode): IntentList {
   const out: Intent[] = [];
+  let fn: AnyFn | undefined;
   for (const intent of intents) {
-    if (Array.isArray(intent) && intent[0] === type) {
+    if (Array.isArray(intent) && intent[0] === node.eventType) {
+      fn ??= fnOf(node.handler, walk.refs, () => intents);
       out.push(...asIntents(fn(...intent.slice(1))));
     } else {
       out.push(intent);
@@ -314,7 +325,8 @@ function dispatchWrap(walk: Walk, node: WrapNode, event: TamborEvent): IntentLis
   if (event.type === node.eventType) {
     const defaultHandler = (..._args: readonly unknown[]) =>
       dispatchGroup(walk, node.drawables, event);
-    return asIntents(node.handler(defaultHandler, ...handlerArgs(event)));
+    const handler = fnOf(node.handler, walk.refs, defaultHandler);
+    return asIntents(handler(defaultHandler, ...handlerArgs(event)));
   }
   return dispatchGroup(walk, node.drawables, event);
 }

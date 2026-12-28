@@ -223,7 +223,7 @@ function stepFilter(
 ): unknown {
   if (ctx.mode === "select" && !Array.isArray(value)) return undefined;
   if (!Array.isArray(value)) throw new Error("filter requires a sequence");
-  const pred = keywordPred(step[1] as Pred | string);
+  const pred = keywordPred(step[1] as Pred | string, ctx.refs);
   const matched: number[] = [];
   for (const [j, el] of (value as unknown[]).entries()) {
     if (pred(el)) matched.push(j);
@@ -325,7 +325,7 @@ function stepCollectOne(
   // the arguments of the update function, in path order
   ctx.collects.push(
     walk(ctx.root, normalize(step[1] as Path), 0,
-      { root: ctx.root, collects: [], mode: "select" }, selectLeaf),
+      { root: ctx.root, collects: [], mode: "select", refs: ctx.refs }, selectLeaf),
   );
   return walk(value, path, i + 1, ctx, leaf, writeKey);
 }
