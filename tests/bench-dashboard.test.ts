@@ -38,7 +38,7 @@ import {
   thresholdFlags,
   topThird,
   type DashboardState,
-} from "../src/examples/bench/dashboard-derived.ts";
+} from "../apps/bench/scenes/dashboard-derived.ts";
 
 // Independent recomputation of a tile line (not the app's helpers).
 function expectTile(tiles: readonly string[], name: string, value: number): void {

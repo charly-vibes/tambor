@@ -15,7 +15,7 @@
 import { checkerboard } from "./canvas-painters.ts";
 import { atOrigin, type BuildCtx, type DomNode } from "./dom-painters.ts";
 import type { ElementLike } from "./domsim.ts";
-import type { ImageBuffer } from "./image.ts";
+import type { ImageBuffer } from "../views/image-buffer.ts";
 import { pngDataUrl } from "./png.ts";
 
 interface Encoded {

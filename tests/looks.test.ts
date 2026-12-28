@@ -24,7 +24,7 @@ import { join, resolve } from "node:path";
 import * as looks from "../tools/looks/core.mjs";
 import { rowLook } from "../src/components/select/row-look_generated.ts";
 import { clearRenderCache } from "../src/model/component-cache.ts";
-import { resolveAmbientTheme } from "../src/ui/ambient-theme.ts";
+import { resolveAmbientTheme } from "../src/render/ambient-theme.ts";
 import { SCHEMES, TOKENS, tokenValue, type Scheme } from "../src/ui/theme.ts";
 import { hoverKey } from "../src/components/select/hover.ts";
 import { collect, isLabel, isRect, isTranslate, isWithColor, listView } from "./helpers/select-view.ts";

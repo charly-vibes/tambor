@@ -18,7 +18,7 @@
 //   is fresh per call and never an identity signal — keyedInner is the
 //   only identity that crosses frames.
 
-import type { AnyDraw } from "./primitives.ts";
+import type { AnyDraw } from "../views/transforms.ts";
 import { declaredKey, keyedInner } from "../views/nodes.ts";
 
 // One step per NEXT child (add-keyed-dom-reconciliation §1): splice the

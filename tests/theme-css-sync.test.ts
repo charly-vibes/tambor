@@ -9,7 +9,7 @@
 //   --tambor-<token> equals tokenValue(token, scheme) rendered as
 //   rgb(r, g, b) (0..1 channel x 255, rounded); assert the complete
 //   token set (ui/theme.ts TOKENS) and nothing else appears in each
-//   block; assert spa/main.ts writes no --tambor-* inline property (an
+//   block; assert gallery/main.ts writes no --tambor-* inline property (an
 //   inline value outranks the media query and would freeze the shell in
 //   the boot scheme).
 // Rationale: openspec/changes/add-demo-visual-polish design.md D6 makes
@@ -150,11 +150,11 @@ describe("theme CSS sync — the pages' palette against ui/theme.ts", () => {
     });
   });
 
-  it("spa/main.ts writes no --tambor-* inline property", () => {
+  it("gallery/main.ts writes no --tambor-* inline property", () => {
     // The install once published the palette on documentElement; an
     // inline custom property beats the media query, so the shell would
     // keep the boot scheme for the session's whole life.
-    const main = readFileSync(resolve("src/spa/main.ts"), "utf8");
+    const main = readFileSync(resolve("apps/gallery/main.ts"), "utf8");
     expect(main).not.toMatch(/setProperty\(\s*[`"']--tambor-/);
   });
 });

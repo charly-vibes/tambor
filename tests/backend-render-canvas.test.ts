@@ -21,7 +21,7 @@ import { CanvasBackend } from "../src/render/canvas.ts";
 import type { Font } from "../src/render/backend.ts";
 import { computedStyle, createCanvas } from "../src/render/domsim.ts";
 import { CONTAINER_SIZE_KEY, type ViewFn } from "../src/effects/dispatch.ts";
-import { mobileTodoView, todoState } from "../src/ui/fixture_todo.ts";
+import { mobileTodoView, todoState } from "./fixtures/fixture_todo.ts";
 import {
   label as labelNode,
   path,
@@ -37,7 +37,7 @@ import {
   scale,
   scissor,
   type AnyDraw,
-} from "../src/render/primitives.ts";
+} from "../src/views/transforms.ts";
 
 afterAll(() => {
   vi.restoreAllMocks();

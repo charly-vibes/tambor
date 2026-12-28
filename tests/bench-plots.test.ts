@@ -50,8 +50,8 @@ import {
   zoomW,
   type Band,
   type PlotState,
-} from "../src/examples/bench/plot-points.ts";
-import { plotsView } from "../src/examples/bench/plots.ts";
+} from "../apps/bench/scenes/plot-points.ts";
+import { plotsView } from "../apps/bench/scenes/plots.ts";
 import { scanOf } from "./helpers/scan.ts";
 
 // Independent per-band min/max recomputation (not the app's helper).

@@ -30,7 +30,7 @@ ESM-only, zero runtime dependencies. Subpath exports: `@charly-vibes/tambor` (ev
 The library is plain data in, plain values out — no classes, no `this`:
 
 ```ts
-import { todoApp, todoState } from "./src/examples/todo/todo.ts";
+import { todoApp, todoState } from "./apps/examples/todo/todo.ts";
 import { makeApp } from "./src/effects/dispatch.ts";
 import { dispatch } from "./src/events/dispatch.ts";
 
@@ -89,7 +89,8 @@ as the base for a port.
 
     openspec/specs/    the spec corpus (<!-- stamp:spec-count -->32<!-- /stamp:spec-count --> corpus specs — edit here, gates enforce the rest)
     src/               strict-TypeScript implementation (core is DOM-free)
-    src/spa/           browser entry + mount (only DOM-touching files)
+    src/spa/           public browser mount and its seams
+    apps/              gallery, docs site, examples and bench scenes (not published)
     tests/             vitest suite
     tools/             stamp/gen/scaffold-debt scripts
     TRACEABILITY.md    membrane test/example → spec property mapping

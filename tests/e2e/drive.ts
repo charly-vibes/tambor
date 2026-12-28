@@ -20,7 +20,7 @@
 //   harness abstraction (the tambor-54j.4 reuse note).
 
 import type { Page, Locator } from "@playwright/test";
-import { DEMOS } from "../../src/spa/gallery.ts";
+import { DEMOS } from "../../apps/gallery/gallery.ts";
 import type { Elem } from "../../src/views/model.ts";
 import { scanOf, type Found } from "../helpers/scan.ts";
 import { centreOf } from "../helpers/appview.ts";

@@ -33,17 +33,17 @@ import { join } from "node:path";
 // @ts-expect-error node builtin
 import { Worker } from "node:worker_threads";
 
-import { runAll, type Cell } from "../src/examples/notebook/notebook-core.ts";
+import { runAll, type Cell } from "../apps/examples/notebook/notebook-core.ts";
 import {
   runNotebook,
   type NotebookRunRequest,
   type NotebookRunResponse,
-} from "../src/examples/notebook/worker-main.ts";
+} from "../apps/examples/notebook/worker-main.ts";
 import {
   KILLED_MESSAGE,
   makeNotebookRunner,
   makeWorkerRunner,
-} from "../src/examples/notebook/worker-client.ts";
+} from "../apps/examples/notebook/worker-client.ts";
 
 // The node worker harness bundle (built in beforeAll — a child process:
 // esbuild's node code cannot load inside the vitest environment).

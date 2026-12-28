@@ -13,8 +13,7 @@
 //   never improvise semantics beyond its constraint rows. Effects are
 //   plain data applied by the dispatcher (effect.dispatch); the dec and
 //   inc registrations here are the numeric component's own effect
-//   appliers, mirroring how effect.dispatch pre-registers
-//   counter-increment. The limit argument is carried on the effect only
+//   appliers; effect.dispatch registers none. The limit argument is carried on the effect only
 //   when a limit is declared — "with the path and the limit".
 
 import { defeffect, type DispatchFn } from "../../effects/dispatch.ts";

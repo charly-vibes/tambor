@@ -27,7 +27,7 @@ import {
   STEPS_PATH,
   CURSOR_PATH,
   type TimeTravelState,
-} from "../src/examples/bench/time-travel-10k.ts";
+} from "../apps/bench/scenes/time-travel-10k.ts";
 import { scanOf } from "./helpers/scan.ts";
 
 // The drawn step labels of a view: the labels whose text names a step

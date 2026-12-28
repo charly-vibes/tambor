@@ -8,13 +8,13 @@
 //   TextEncoder invariant — tests/spa-bundle.test.ts precedent).
 // Rationale: workers exist in node >= 12 (worker_threads), so the
 //   killability contract is verified against a real Worker, not a mock;
-//   the bundle mirrors src/examples/logo/worker.ts (self.onmessage) one
+//   the bundle mirrors apps/examples/logo/worker.ts (self.onmessage) one
 //   platform over (parentPort.on), keeping the envelope contract shared.
 
 // @ts-expect-error test-only node access (tsconfig types exclude node)
 import { parentPort } from "node:worker_threads";
 
-import { runProgram, type RunRequest } from "../../src/examples/logo/worker-main.ts";
+import { runProgram, type RunRequest } from "../../apps/examples/logo/worker-main.ts";
 
 parentPort?.on("message", (m: unknown) => {
   parentPort?.postMessage(runProgram(m as RunRequest));

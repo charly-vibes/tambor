@@ -87,3 +87,11 @@ fn p_raw() {
 fn p_touch() {
     todo_predicate!("hit area is at least 44 by 44");
 }
+
+// id: p_counter_effects
+// generator: num 10 and nums 0, 1, 2
+// predicate: num becomes 11 and nums becomes 0, 1, 2, 0
+#[test]
+fn p_counter_effects() {
+    todo_predicate!("num becomes 11 and nums becomes 0, 1, 2, 0");
+}

@@ -13,7 +13,7 @@
 //   tambor-272 complexity budgets.
 
 import { CanvasBackend, type CanvasBackendOptions } from "../../src/render/canvas.ts";
-import type { AnyDraw } from "../../src/render/primitives.ts";
+import type { AnyDraw } from "../../src/views/transforms.ts";
 import type { Vec2 } from "../../src/views/model.ts";
 
 // A clipboard stub recording writes.

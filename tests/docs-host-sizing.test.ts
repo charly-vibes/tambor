@@ -13,7 +13,7 @@
 //   way is backend.render.resize_redraws (DomBackend.resize relayouts
 //   and redraws); the docs entry adds the live size source the SPA
 //   mount otherwise pins as a constant. The observer is a host seam
-//   (src/docs/host.ts, task 4.2) reached through mountDocs: the corpus
+//   (apps/docs/host.ts, task 4.2) reached through mountDocs: the corpus
 //   tree cannot observe the DOM container. Fresh checkouts have no
 //   generated content until the generator runs, so the test
 //   regenerates it before the first dynamic import (docs-shell and
@@ -25,7 +25,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { spawnSync } from "node:child_process";
 // @ts-expect-error node:path has no type declarations here
 import { resolve } from "node:path";
-import type { DocsHandle } from "../src/docs/main.ts";
+import type { DocsHandle } from "../apps/docs/main.ts";
 import type { HostDoc, HostElement } from "../src/interop/domhost.ts";
 import {
   lastObserver,
@@ -36,7 +36,7 @@ import {
 
 const TOOL = resolve("tools/gen_docs_content.py");
 const CORPUS = resolve("openspec/specs");
-const GENERATED = resolve("src/docs/content/generated");
+const GENERATED = resolve("apps/docs/content/generated");
 
 // Install the shared RO double before the dynamic import: mounting
 // constructs the observer through the global, and jsdom defines none.
@@ -46,7 +46,7 @@ const GENERATED = resolve("src/docs/content/generated");
 spawnSync("python3", [TOOL, "--corpus", CORPUS, "--out", GENERATED], {
   encoding: "utf8",
 });
-const { mountDocs } = await import("../src/docs/main.ts");
+const { mountDocs } = await import("../apps/docs/main.ts");
 
 // Mount the docs shell into a fresh container and return the observer
 // the host constructed — a mount without one fails loud here, since

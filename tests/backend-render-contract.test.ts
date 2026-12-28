@@ -17,7 +17,7 @@ import { expect, it } from "vitest";
 import { CanvasBackend } from "../src/render/canvas.ts";
 import { DomBackend } from "../src/render/dom.ts";
 import { TextBackend } from "../src/render/text.ts";
-import type { AnyDraw } from "../src/render/primitives.ts";
+import type { AnyDraw } from "../src/views/transforms.ts";
 import { createCanvas } from "../src/render/domsim.ts";
 import {
   defaultHandler,
@@ -49,7 +49,7 @@ import {
   scissor,
   textCursor,
   textSelection,
-} from "../src/render/primitives.ts";
+} from "../src/views/transforms.ts";
 import { clipStub, inkOf } from "./helpers/backend-render.ts";
 
 // ---------------------------------------------------------------- helpers

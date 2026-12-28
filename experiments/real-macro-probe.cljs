@@ -1,7 +1,7 @@
 (ns real-macro-probe
   (:require-macros [real-macro-defs :refer [defui]])
   (:require ["../dist/interop/paths.js" :as p]
-            ["../dist/examples/todo/todo.js" :as todo]))
+            ["../apps/examples/todo/todo.ts" :as todo]))
 
 ;; Probe: the untested macro path (EVALUATION tier 3) against the REAL
 ;; library. The defui macro desugars a component to the explicit tier-2

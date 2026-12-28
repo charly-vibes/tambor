@@ -26,7 +26,7 @@ import type { HostDoc, HostElement } from "../src/interop/domhost.ts";
 
 const TOOL = resolve("tools/gen_docs_content.py");
 const CORPUS = resolve("openspec/specs");
-const GENERATED = resolve("src/docs/content/generated");
+const GENERATED = resolve("apps/docs/content/generated");
 
 // The page the keyboard journey navigates to (a reference page, not the
 // initially selected one) and the statement its pane draws.
@@ -59,7 +59,7 @@ function raw(element: HostElement): RawElement {
 spawnSync("python3", [TOOL, "--corpus", CORPUS, "--out", GENERATED], {
   encoding: "utf8",
 });
-const { mountDocs } = await import("../src/docs/main.ts");
+const { mountDocs } = await import("../apps/docs/main.ts");
 import { lastObserver, MockResizeObserver } from "./helpers/mock-ro.ts";
 
 // The sidebar fixtures deliver width through the RO double (jsdom

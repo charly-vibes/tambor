@@ -34,7 +34,7 @@ import {
   todoApp,
   todoState,
   toggle,
-} from "../src/examples/todo/todo.ts";
+} from "../apps/examples/todo/todo.ts";
 import { findNode, scanOf } from "./helpers/scan.ts";
 import {
   arbTodoItem,

@@ -38,7 +38,7 @@ import {
 import { onPairs, type EventElem } from "../../events/bubble.ts";
 import type { Options } from "./types.ts";
 import { dropdownList } from "./list.ts";
-import { ambientColor } from "../../ui/ambient-theme.ts";
+import { ambientColor } from "../../render/ambient-theme.ts";
 
 export const NO_SELECTION = "no selection";
 

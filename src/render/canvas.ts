@@ -38,12 +38,13 @@ import {
   type RuntimeOptions,
   Subscriptions,
 } from "./backend.ts";
-import { ImageBuffer, IDENTITY, Painter, matScale } from "./image.ts";
+import { IDENTITY, Painter, matScale } from "./image.ts";
+import { ImageBuffer } from "../views/image-buffer.ts";
 import { type SimCanvas, type SimEvent } from "./domsim.ts";
 import { globalMove, normalizeDOMEvent } from "./input.ts";
 import { phaseTimers } from "../events/phase-timers.ts";
 import { accessibilityTree, type A11yNode } from "./a11y.ts";
-import type { AnyDraw } from "./primitives.ts";
+import type { AnyDraw } from "../views/transforms.ts";
 import { PAINTERS, type CanvasNode } from "./canvas-painters.ts";
 
 // The device pixel ratio default: the host's, or 1 headless.

@@ -25,7 +25,7 @@ import {
 import {
   counter as counterView,
   counterCounter as counterCounterView,
-} from "../src/effects/counter.ts";
+} from "./fixtures/counter/effects.ts";
 import { rootRef, type Ref } from "../src/effects/ref.ts";
 import { makeApp } from "../src/effects/dispatch.ts";
 import { dispatch } from "../src/events/dispatch.ts";

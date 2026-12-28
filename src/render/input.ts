@@ -29,7 +29,7 @@ import { hasMouseMoveGlobal } from "../events/dispatch.ts";
 import type { Mods, PointerType, TamborEvent } from "../events/event.ts";
 import type { Vec2 } from "../views/model.ts";
 import type { SimEvent } from "./domsim.ts";
-import type { AnyDraw } from "./primitives.ts";
+import type { AnyDraw } from "../views/transforms.ts";
 
 // The modifier keys: pressed alone they produce nothing
 // (key_normalisation). Exported so the SPA's key guard can exclude

@@ -14,7 +14,7 @@ import { describe, expect, it } from "vitest";
 
 import { reconcile } from "../src/render/dom-painters.ts";
 import { keyed, label } from "../src/views/nodes.ts";
-import type { AnyDraw } from "../src/render/primitives.ts";
+import type { AnyDraw } from "../src/views/transforms.ts";
 import {
   bounds,
   children,

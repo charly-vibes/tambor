@@ -16,7 +16,7 @@
 //   frame's render hint (ChangeSet, overlay, lane, scheme) so the
 //   backend's draw() short-circuits on an identity-equal view. (The original todo wiring — createTodoApp/mountSpa —
 //   moved to todo-spa.ts with add-spa-delivery: a static example
-//   import here pulled src/examples/todo into every initial chunk.)
+//   import here pulled apps/examples/todo into every initial chunk.)
 //   Wheel input has no backend
 //   listener, so the surface registers its own (tambor-gov): a raw
 //   wheel becomes the corpus scroll event with the deltas on its delta
@@ -70,7 +70,7 @@ import { VIEWPORT } from "./viewport.ts";
 import { wireSurfaceInput } from "./surface-input.ts";
 import { wireExtentSizing } from "./extent.ts";
 import { domMeasure } from "./font.ts";
-import { ambientScheme } from "../ui/ambient-theme.ts";
+import { ambientScheme } from "../render/ambient-theme.ts";
 // The wire machinery (coalescer, view cache, lane draws, event wire,
 // input surface) and the debug/counters seams live in sibling modules
 // (mechanical splits); this file re-exports the public surface.

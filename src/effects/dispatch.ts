@@ -21,8 +21,8 @@
 //   subscribe threading from commits.ts.
 // Rationale: openspec/specs/effect-dispatch/spec.md and
 //   openspec/specs/interaction-lane/spec.md are the design authorities.
-//   counter-increment (update with inc) and add-counter (update with
-//   conj of 0) are pre-registered effects. A registered effect receives
+//   The dispatcher registers no effects of its own; components and
+//   examples register theirs. A registered effect receives
 //   dispatch first; effects it dispatches are applied before it
 //   returns, without re-triggering the repaint (one repaint per
 //   top-level dispatch). Publication is downstream of dispatch (one-way
@@ -83,17 +83,6 @@ export function defeffect(type: string, fn: EffectFn): EffectFn {
 export function lookupEffect(type: string): EffectFn | undefined {
   return registry.get(type);
 }
-
-// The counter example's effects, registered like any other effect:
-// counter-increment updates a path with inc, add-counter with conj of 0.
-defeffect("counter-increment", (dispatch, ...raw: unknown[]) => {
-  const path = raw[0] as Path;
-  dispatch(["update", path, (n: unknown) => (n as number) + 1]);
-});
-defeffect("add-counter", (dispatch, ...raw: unknown[]) => {
-  const path = raw[0] as Path;
-  dispatch(["update", path, (nums: unknown) => [...(nums as unknown[]), 0]]);
-});
 
 // tap> — an unknown type is reported, never thrown.
 function tap(value: unknown): void {

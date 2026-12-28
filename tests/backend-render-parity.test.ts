@@ -15,17 +15,16 @@ import { CanvasBackend } from "../src/render/canvas.ts";
 import { DomBackend } from "../src/render/dom.ts";
 import type { ElementLike } from "../src/render/domsim.ts";
 import {
-  ImageBuffer,
   IDENTITY,
   matApply,
   matRotate,
   matScale,
   matTranslate,
   type Mat,
-  type Rect,
 } from "../src/render/image.ts";
+import { ImageBuffer, type Rect } from "../src/views/image-buffer.ts";
 import { intersect } from "../src/render/pixel-sink.ts";
-import { image, rotate, scale, scissor, type AnyDraw } from "../src/render/primitives.ts";
+import { image, rotate, scale, scissor, type AnyDraw } from "../src/views/transforms.ts";
 import {
   checkbox,
   keyed,

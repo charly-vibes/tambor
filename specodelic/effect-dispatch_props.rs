@@ -128,14 +128,6 @@ fn p_container() {
     todo_predicate!("context holds that size at the next render");
 }
 
-// id: p_counter_effects
-// generator: num 10 and nums 0, 1, 2
-// predicate: num becomes 11 and nums becomes 0, 1, 2, 0
-#[test]
-fn p_counter_effects() {
-    todo_predicate!("num becomes 11 and nums becomes 0, 1, 2, 0");
-}
-
 // id: p_clipboard_effects
 // generator: copy hello
 // predicate: the backend clipboard receives hello

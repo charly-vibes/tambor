@@ -69,14 +69,14 @@ const result = await build({
   // explicit out labels: the two worker entries share the basename
   // worker.ts — [name] would collide them onto demo-dist/worker.js
   entryPoints: [
-    { in: "src/spa/main.ts", out: "spa" },
+    { in: "apps/gallery/main.ts", out: "spa" },
     { in: "src/spa/sw.ts", out: "sw" },
-    { in: "src/examples/logo/worker.ts", out: "worker" },
-    { in: "src/examples/notebook/worker.ts", out: "notebook-worker" },
+    { in: "apps/examples/logo/worker.ts", out: "worker" },
+    { in: "apps/examples/notebook/worker.ts", out: "notebook-worker" },
     // docs site (add-docs-site D6): second output tree under demo-dist/docs/.
     // The explicit out label is required — a bare path would collide into
     // demo-dist/main.js or clash with the spa entry under [name].
-    { in: "src/docs/main.ts", out: "docs/main" },
+    { in: "apps/docs/main.ts", out: "docs/main" },
   ],
   outdir: OUTDIR,
   bundle: true,
@@ -192,7 +192,7 @@ import {
 } from "../tests/helpers/docs-delivery-budget.ts";
 
 const docsEntry = Object.keys(outputs).find(
-  (path) => outputs[path]?.entryPoint === "src/docs/main.ts",
+  (path) => outputs[path]?.entryPoint === "apps/docs/main.ts",
 );
 if (!docsEntry) throw new Error("docs entry missing from esbuild output");
 const docsShellGzip = measuredDocsShellGzip(docsEntry, outputs);

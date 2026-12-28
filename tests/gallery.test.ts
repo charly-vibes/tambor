@@ -16,7 +16,7 @@
 import { describe, expect, it } from "vitest";
 
 import { mountDemo, type SpaHandle } from "../src/spa/mount.ts";
-import { DEMOS } from "../src/spa/gallery.ts";
+import { DEMOS } from "../apps/gallery/gallery.ts";
 import { counter } from "../src/components/numeric/counter.ts";
 import { dropdown } from "../src/components/select/dropdown.ts";
 import { render, call } from "../src/model/component.ts";

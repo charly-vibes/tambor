@@ -10,12 +10,12 @@
 // Rationale: openspec/specs/interop-model/spec.md is the design
 //   authority for the per-app seam the demo mounts through; the gallery
 //   changes no semantics — the demo is mounting plumbing over
-//   example.logo (src/examples/logo/logo.ts).
+//   example.logo (apps/examples/logo/logo.ts).
 
 import { describe, expect, it } from "vitest";
 
 import { mountDemo, type SpaHandle } from "../src/spa/mount.ts";
-import { DEMOS } from "../src/spa/gallery.ts";
+import { DEMOS } from "../apps/gallery/gallery.ts";
 import { scanOf } from "./helpers/scan.ts";
 import { centreOf } from "./helpers/appview.ts";
 import type { ButtonNode } from "../src/views/model.ts";

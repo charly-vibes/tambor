@@ -33,16 +33,16 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 // @ts-expect-error node:path has no type declarations here
 import { join, resolve } from "node:path";
-import type { GuidePage } from "../src/docs/content/guides.ts";
+import type { GuidePage } from "../apps/docs/content/guides.ts";
 import {
   checkGroups,
   type LinkInventoryEntry,
-} from "../src/docs/content/check.ts";
+} from "../apps/docs/content/check.ts";
 
 const TOOL = resolve("tools/check_docs_content.mjs");
 const TOOL_PY = resolve("tools/gen_docs_content.py");
 const CORPUS = resolve("openspec/specs");
-const GENERATED = resolve("src/docs/content/generated");
+const GENERATED = resolve("apps/docs/content/generated");
 const INVENTORY = resolve("build/docs-link-inventory.json");
 
 // Generate the build-time content (atomic publication — the generator
@@ -57,12 +57,12 @@ const gen = spawnSync(
 if (gen.status !== 0) throw new Error(`content generator failed: ${gen.stderr}`);
 
 const { checkGuideLinks: runCheck } = await import(
-  "../src/docs/content/check.ts"
+  "../apps/docs/content/check.ts"
 );
 const { generatedPages } = await import(
-  "../src/docs/content/generated/registry.ts"
+  "../apps/docs/content/generated/registry.ts"
 );
-const { guides } = await import("../src/docs/content/guides.ts");
+const { guides } = await import("../apps/docs/content/guides.ts");
 
 const generatedIds = generatedPages.map((p) => p.id);
 

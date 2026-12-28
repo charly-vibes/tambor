@@ -17,6 +17,7 @@ import { makeHeadlessApp } from "../src/app/app.ts";
 import { mouseDown } from "../src/events/event.ts";
 import type { Path } from "../src/effects/paths.ts";
 import { cljsOps, kw, not, pmap, toJs } from "./helpers/interop-standins.ts";
+import "./fixtures/counter/effects.ts";
 
 // ---------------------------------------------------------------------------
 // p_free_functions — derives_from: interop.model.free_functions

@@ -46,8 +46,8 @@ import {
   whiteboardState,
   type Shape,
   type WBState,
-} from "../src/examples/bench/whiteboard-scene.ts";
-import { whiteboardView } from "../src/examples/bench/whiteboard.ts";
+} from "../apps/bench/scenes/whiteboard-scene.ts";
+import { whiteboardView } from "../apps/bench/scenes/whiteboard.ts";
 import { scanOf } from "./helpers/scan.ts";
 
 // Independent containment predicate (not the app's helper).

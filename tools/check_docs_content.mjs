@@ -31,13 +31,13 @@ import {
   checkGroups,
   checkGuideLinks,
   checkGuideSubstance,
-} from "../src/docs/content/check.ts";
-import { generatedPages } from "../src/docs/content/generated/registry.ts";
-import { guides } from "../src/docs/content/guides.ts";
+} from "../apps/docs/content/check.ts";
+import { generatedPages } from "../apps/docs/content/generated/registry.ts";
+import { guides } from "../apps/docs/content/guides.ts";
 
 // The one generated module everything assumes exists — fail loud with
 // the fix when the content generator has not run yet.
-if (!existsSync(resolve("src/docs/content/generated/registry.ts"))) {
+if (!existsSync(resolve("apps/docs/content/generated/registry.ts"))) {
   throw new Error(
     "docs content check: generated registry missing — run tools/gen_docs_content.py first",
   );
@@ -86,7 +86,7 @@ const inventory = checkGuideLinks(
 // derived here from the samples dir listing (the suite derives them
 // the same way), never inside the check itself which stays fs-free:
 // missing dir means no samples, and any declared snippet then fails.
-const samplesDir = resolve("src/docs/samples");
+const samplesDir = resolve("apps/docs/samples");
 const sampleIds = existsSync(samplesDir)
   ? readdirSync(samplesDir)
       .filter((f) => f.endsWith(".ts"))

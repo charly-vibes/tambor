@@ -28,15 +28,15 @@ import {
   selectEffect,
   selectLogo,
   type Selection,
-} from "../src/examples/logo/select.ts";
+} from "../apps/examples/logo/select.ts";
 import {
   createLogoApp,
   logoRegistry,
   logoState,
   runLogo,
   type LogoState,
-} from "../src/examples/logo/logo.ts";
-import { EXAMPLES, derive, type World } from "../src/examples/logo/interpreter.ts";
+} from "../apps/examples/logo/logo.ts";
+import { EXAMPLES, derive, type World } from "../apps/examples/logo/interpreter.ts";
 
 // A world with one known figure run: the square's four segments.
 function squareWorld(): World {

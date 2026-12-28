@@ -23,7 +23,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 
-import { mountSpa } from "../src/spa/todo-spa.ts";
+import { mountSpa } from "../apps/gallery/todo-spa.ts";
 import { mountDemo } from "../src/spa/mount.ts";
 import { makeApp, defeffect } from "../src/effects/dispatch.ts";
 import { mouseMove } from "../src/events/event.ts";
@@ -33,7 +33,7 @@ import {
   todoApp,
   todoState,
   type TodoState,
-} from "../src/examples/todo/todo.ts";
+} from "../apps/examples/todo/todo.ts";
 import { centreOf, toggleOptionOf } from "./helpers/appview.ts";
 import type { SpaHandle } from "../src/spa/mount.ts";
 import type { HostDoc } from "../src/interop/domhost.ts";

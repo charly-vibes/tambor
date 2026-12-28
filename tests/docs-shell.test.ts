@@ -33,7 +33,7 @@ import { lastObserver, MockResizeObserver } from "./helpers/mock-ro.ts";
 
 const TOOL = resolve("tools/gen_docs_content.py");
 const CORPUS = resolve("openspec/specs");
-const GENERATED = resolve("src/docs/content/generated");
+const GENERATED = resolve("apps/docs/content/generated");
 
 // Journey groups in D7 reader order — the nav renders the headers in
 // exactly this sequence regardless of the registry's flat order.
@@ -49,10 +49,10 @@ const CURRENT = "▸ ";
 spawnSync("python3", [TOOL, "--corpus", CORPUS, "--out", GENERATED], {
   encoding: "utf8",
 });
-const { mountDocs } = await import("../src/docs/main.ts");
-const { checkGroups } = await import("../src/docs/content/check.ts");
+const { mountDocs } = await import("../apps/docs/main.ts");
+const { checkGroups } = await import("../apps/docs/content/check.ts");
 const { generatedPages } = await import(
-  "../src/docs/content/generated/registry.ts"
+  "../apps/docs/content/generated/registry.ts"
 );
 
 // The sidebar fixtures deliver width through the RO double (jsdom

@@ -16,7 +16,7 @@
 import { describe, expect, it } from "vitest";
 import { DomBackend } from "../src/render/dom.ts";
 import { label, button, rectangle, withColor, withStrokeWidth, path } from "../src/views/model.ts";
-import { arc } from "../src/render/primitives.ts";
+import { arc } from "../src/views/transforms.ts";
 
 describe("dom backend layout parity (tambor-0rp)", () => {
   it("anchors the drawn root: position relative on the root element", () => {

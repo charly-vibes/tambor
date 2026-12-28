@@ -31,6 +31,10 @@ pub mod spec_gen {
     pub fn translate() -> impl Strategy<Value = String> {
         Just("translate".into())
     }
+
+    pub fn children() -> impl Strategy<Value = String> {
+        Just("children".into())
+    }
 }
 
 proptest! {
@@ -152,4 +156,24 @@ fn p_pointer() {
 #[test]
 fn p_tap() {
     todo_predicate!("classification matches the slop and time thresholds");
+}
+
+proptest! {
+    // id: p_pointer_index_equiv
+    // generator: groups of 80 generated interactive children (handlers, buttons, plain leaves, nested translates) probed by pointer events at generated positions
+    // predicate: the indexed delivery equals the naive child loop — first non-empty intent list scanning from the end — on every probe
+    #[test]
+    fn p_pointer_index_equiv(v0 in spec_gen::children()) {
+        todo_predicate!("the indexed delivery equals the naive child loop — first non-empty intent list scanning from the end — on every probe");
+    }
+}
+
+// id: p_pointer_index_bubble
+// generator: a large group carrying a bubble and a wrap whose synthesized intents require no bounds containment
+// predicate: the synthesized intents are still delivered and the topmost hit child still wins
+#[test]
+fn p_pointer_index_bubble() {
+    todo_predicate!(
+        "the synthesized intents are still delivered and the topmost hit child still wins"
+    );
 }

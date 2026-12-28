@@ -29,12 +29,12 @@
 //   selected-row accent never painted).
 
 import type { ElementLike } from "./domsim.ts";
-import type { ImageBuffer } from "./image.ts";
-import type { AnyDraw } from "./primitives.ts";
+import type { ImageBuffer } from "../views/image-buffer.ts";
+import type { AnyDraw } from "../views/transforms.ts";
 import type { Color } from "../views/model.ts";
 import { buttonBounds } from "../views/geometry.ts";
 import { currentLabelMeasure, keyedInner } from "../views/nodes.ts";
-import { cssVarColor } from "../ui/ambient-theme.ts";
+import { cssVarColor } from "./ambient-theme.ts";
 import { buildChildWithReuse, withKeyedSegment, type ReuseCtx } from "./dom-reuse.ts";
 // Public surface kept: the reuse machinery lives in dom-reuse.ts, the
 // pure reconcile plan in reconcile.ts (mechanical split).

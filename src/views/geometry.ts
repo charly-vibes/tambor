@@ -36,7 +36,7 @@ import {
   type Style,
   type Vec2,
 } from "./nodes.ts";
-import type { AnyDraw, ScissorNode } from "../render/primitives.ts";
+import type { AnyDraw, ScissorNode } from "./transforms.ts";
 
 type Handler1 = (n: AnyNode) => Vec2;
 

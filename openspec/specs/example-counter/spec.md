@@ -23,6 +23,7 @@ Acceptance spec from `src/membrane/example/counter.cljc` and the README. `counte
 | label_shows_number | invariant | the label text is the decimal string of num | [[example.counter]] |
 | raw_mode_supported | invariant | a handler that mutates external state and returns nil is allowed in raw mode and triggers a repaint | [[example.counter]] |
 | counter_touch_target | invariant | the more button has a hit area of at least 44 by 44 on touch devices | [[example.counter]] |
+| counter_effects | invariant | the example module registers its own effects, where counter-increment updates a path with inc and add-counter updates a path with conj of 0 | [[example.counter]] |
 
 ## Model
 
@@ -52,6 +53,7 @@ Acceptance spec from `src/membrane/example/counter.cljc` and the README. `counte
 | p_label | unit | [[example.counter.label_shows_number]] | num 10 | label text is 10 |
 | p_raw | unit | [[example.counter.raw_mode_supported]] | atom counter and a mutating handler | the atom is 1 after one click and one repaint occurred |
 | p_touch | unit | [[example.counter.counter_touch_target]] | touch device | hit area is at least 44 by 44 |
+| p_counter_effects | unit | [[example.counter.counter_effects]] | num 10 and nums 0, 1, 2 | num becomes 11 and nums becomes 0, 1, 2, 0 |
 
 ## Requirements
 
@@ -113,4 +115,10 @@ Every property row SHALL be verified by exactly one dedicated scenario;
 - **WHEN** touch device
 - **THEN** hit area is at least 44 by 44
 - **VERIFIES** [[example.counter.p_touch]]
+
+#### Scenario: p_counter_effects
+
+- **WHEN** num 10 and nums 0, 1, 2
+- **THEN** num becomes 11 and nums becomes 0, 1, 2, 0
+- **VERIFIES** [[example.counter.p_counter_effects]]
 

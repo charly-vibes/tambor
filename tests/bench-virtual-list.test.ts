@@ -25,8 +25,8 @@ import {
   scrollRows,
   virtualListView,
   virtualListState,
-} from "../src/examples/bench/virtual-list.ts";
-import type { VirtualListState } from "../src/examples/bench/virtual-list.ts";
+} from "../apps/bench/scenes/virtual-list.ts";
+import type { VirtualListState } from "../apps/bench/scenes/virtual-list.ts";
 import { drawnRows } from "./helpers/virtual_list.ts";
 import { walk, type EventNode } from "./helpers/scrollview.ts";
 import type { EventElem } from "../src/events/bubble.ts";

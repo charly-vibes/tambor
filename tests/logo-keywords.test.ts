@@ -1,7 +1,7 @@
 // Purpose: the runtime keyword-table contracts (tambor-y9d.5) — the
 //   EN/ES dialect tables seeded from power-turtle's Spanish CSV, with
 //   the CSV's confirmed gaps fixed and the dialect words verified
-//   against references (see src/examples/logo/keywords.ts provenance).
+//   against references (see apps/examples/logo/keywords.ts provenance).
 // Responsibilities: pin (1) lookup resolving a dialect word to its
 //   canonical keyword; (2) lookup reporting an unknown keyword as a
 //   typed failure, never a throw; (3) token translation leaving
@@ -22,18 +22,18 @@ import {
   TABLES,
   translateTokens,
   type LookupResult,
-} from "../src/examples/logo/keywords.ts";
+} from "../apps/examples/logo/keywords.ts";
 import {
   derive,
   EXAMPLES,
   EXAMPLES_ES,
-} from "../src/examples/logo/interpreter.ts";
+} from "../apps/examples/logo/interpreter.ts";
 import {
   logoState,
   logoView,
   runLogo,
   type LogoState,
-} from "../src/examples/logo/logo.ts";
+} from "../apps/examples/logo/logo.ts";
 import { scanOf } from "./helpers/scan.ts";
 import type { ButtonNode } from "../src/views/model.ts";
 

@@ -44,12 +44,12 @@ import {
   statusLine,
   sumOf,
   type Sheet,
-} from "../src/examples/bench/spreadsheet-sheet.ts";
+} from "../apps/bench/scenes/spreadsheet-sheet.ts";
 import {
   SHEET_PATH,
   createSpreadsheetApp,
   spreadsheetState,
-} from "../src/examples/bench/spreadsheet.ts";
+} from "../apps/bench/scenes/spreadsheet.ts";
 
 // A cycle of k timed edits through one strategy, from a fresh seed.
 function cycle(k: number, op: (s: Sheet) => Sheet): Sheet {

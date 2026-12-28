@@ -25,7 +25,7 @@
 
 import { always, now } from "@antithesishq/bombadil";
 import { extract } from "@antithesishq/bombadil/browser";
-import { BAND_COUNT } from "../src/examples/bench/plot-points.ts";
+import { BAND_COUNT } from "../apps/bench/scenes/plot-points.ts";
 import { handle } from "./lib/model.ts";
 import { STAGE_SELECTOR } from "./lib/stage.ts";
 

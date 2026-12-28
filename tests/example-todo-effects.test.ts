@@ -29,7 +29,7 @@ import {
   TODOS_PATH,
   type TodoItem,
   type TodoState,
-} from "../src/examples/todo/todo.ts";
+} from "../apps/examples/todo/todo.ts";
 import { findNode } from "./helpers/scan.ts";
 import { $todo0, $todo1, arbTodoItem, rowDescriptionsOf, todoPathOf } from "./helpers/todo.ts";
 

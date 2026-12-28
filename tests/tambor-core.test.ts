@@ -39,16 +39,16 @@ import {
 import {
   counter as counterView,
   counterCounter as counterCounterView,
-} from "../src/effects/counter.ts";
+} from "./fixtures/counter/effects.ts";
 import { rootRef, type Ref } from "../src/effects/ref.ts";
 import { hitTargetSize, interactiveNodes } from "../src/app/touch.ts";
 
 // Ensure the generated docs modules exist before p_typescript's
 // project-wide tsc walk (same materialise-before-resolve family as
 // typing-strict.test.ts): the registry must never be ABSENT when tsc
-// resolves src/docs/main.ts's import on a fresh tree.
+// resolves apps/docs/main.ts's import on a fresh tree.
 beforeAll(() => {
-  if (!existsSync("src/docs/content/generated/registry.ts")) {
+  if (!existsSync("apps/docs/content/generated/registry.ts")) {
     execSync("python3 tools/gen_docs_content.py", { stdio: "pipe" });
   }
 }, 60_000);

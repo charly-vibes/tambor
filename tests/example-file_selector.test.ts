@@ -14,7 +14,7 @@ import {
   itemSelector,
   SELECTED_PATH,
   STR_FILTER_PATH,
-} from "../src/examples/file_selector/fileSelector.ts";
+} from "../apps/examples/file_selector/fileSelector.ts";
 import { type Node } from "../src/views/model.ts";
 import { dispatch } from "../src/events/dispatch.ts";
 import { mouseDown } from "../src/events/event.ts";

@@ -27,7 +27,7 @@ import {
   serialise,
   statusLine,
   type SaveRestoreState,
-} from "../src/examples/bench/save-restore-5k.ts";
+} from "../apps/bench/scenes/save-restore-5k.ts";
 
 describe("save-restore-5k bench app", () => {
   it("builds 5k distinct plain-data items", () => {

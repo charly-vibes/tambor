@@ -31,10 +31,10 @@
 //   painters, so the cached pixels are exactly the pixels the wrapped
 //   subtree paints.
 
-import type { ImageNode } from "../../render/primitives.ts";
-import type { ImageBuffer } from "../../render/image.ts";
+import type { ImageNode } from "../../views/transforms.ts";
+import type { ImageBuffer } from "../../views/image-buffer.ts";
 import type { Elem } from "../../views/model.ts";
-import { image } from "../../render/primitives.ts";
+import { image } from "../../views/transforms.ts";
 import { rasterize } from "./raster.ts";
 
 // The draw function: the wrapped subtree, derived from the data.

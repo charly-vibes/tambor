@@ -32,7 +32,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { scanOf } from "./helpers/scan.ts";
 import { acquireHeavyLock, type HeavyRelease } from "./helpers/heavy-lock.ts";
 import { centreOf } from "./helpers/appview.ts";
-import { createLogoApp } from "../src/examples/logo/logo.ts";
+import { createLogoApp } from "../apps/examples/logo/logo.ts";
 import type { ButtonNode } from "../src/views/model.ts";
 import type { HostDoc } from "../src/interop/domhost.ts";
 

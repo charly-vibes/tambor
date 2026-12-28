@@ -41,7 +41,7 @@ import {
   appendRows,
   type KeyedRow,
   type KeyedTableState,
-} from "../src/examples/bench/keyed-table.ts";
+} from "../apps/bench/scenes/keyed-table.ts";
 import { memo } from "../src/components/memo/memo.ts";
 import { label as labelNode, spacer, type Elem } from "../src/views/model.ts";
 import { verticalLayout } from "../src/views/layout.ts";

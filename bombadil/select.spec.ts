@@ -59,7 +59,7 @@ const selectVisual = extract<VisualFacts>((state) =>
   readVisualFacts(state, []),
 );
 
-// The dropdown's options, in draw order (src/spa/gallery.ts OPTIONS).
+// The dropdown's options, in draw order (apps/gallery/gallery.ts OPTIONS).
 const OPTION_LABELS = ["Uno", "Dos", "Tres"] as const;
 
 type ClickTarget = {

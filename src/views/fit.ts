@@ -21,7 +21,9 @@ import {
   label,
   type Elem,
 } from "./nodes.ts";
-import { VIEWPORT } from "../spa/viewport.ts";
+
+/** The corpus viewport width: the wrap width of a caller that names none. */
+const CORPUS_WIDTH = 300;
 
 // Greedy word wrap against the live label measure. Every returned line but
 // the last carries its joining trailing space, and the width test reserves
@@ -29,7 +31,7 @@ import { VIEWPORT } from "../spa/viewport.ts";
 // with their separators and no line can paint past maxWidth.
 export function wrapText(
   text: string,
-  maxWidth: number = VIEWPORT[0],
+  maxWidth: number = CORPUS_WIDTH,
 ): string[] {
   const measure = currentLabelMeasure();
   if (measure(text)[0] <= maxWidth) return [text];
@@ -52,7 +54,7 @@ export function wrapText(
 // One label per wrapped line, measured by the same renderer measure.
 export function fittedLabels(
   text: string,
-  maxWidth: number = VIEWPORT[0],
+  maxWidth: number = CORPUS_WIDTH,
 ): Elem[] {
   return wrapText(text, maxWidth).map((line) => label(line));
 }
@@ -63,7 +65,7 @@ export function fittedLabels(
 export function packRows<T>(
   items: readonly T[],
   widthOf: (item: T) => number,
-  maxWidth: number = VIEWPORT[0],
+  maxWidth: number = CORPUS_WIDTH,
 ): T[][] {
   const rows: T[][] = [];
   let row: T[] = [];

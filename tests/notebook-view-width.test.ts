@@ -16,8 +16,8 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { configureLabelMeasure, type MeasureFn } from "../src/views/nodes.ts";
 import type { Node } from "../src/views/model.ts";
-import { notebookView } from "../src/examples/notebook/notebook-view.ts";
-import { notebookState } from "../src/examples/notebook/notebook-state.ts";
+import { notebookView } from "../apps/examples/notebook/notebook-view.ts";
+import { notebookState } from "../apps/examples/notebook/notebook-state.ts";
 import { scanOf } from "./helpers/scan.ts";
 
 // Column width: the drawn root pins to VIEWPORT[0] (spa/mount.ts) — the

@@ -45,8 +45,8 @@ import {
   totalTick,
   type LogLine,
   type LogStreamState,
-} from "../src/examples/bench/log-stream.ts";
-import { createLogStreamApp } from "../src/examples/bench/log-stream-view.ts";
+} from "../apps/bench/scenes/log-stream.ts";
+import { createLogStreamApp } from "../apps/bench/scenes/log-stream-view.ts";
 import { newestSeries } from "../src/components/ring_buffer/ring_buffer.ts";
 
 // Independent recomputation of a corpus's match count (not the app's

@@ -26,12 +26,12 @@ import { resolve } from "node:path";
 import { call, render } from "../src/model/component.ts";
 import { clearRenderCache } from "../src/model/component-cache.ts";
 import { dropdownList, SELECTED_FILL } from "../src/components/select/list.ts";
-import { deleteX, toggle } from "../src/examples/todo/items.ts";
+import { deleteX, toggle } from "../apps/examples/todo/items.ts";
 import { dropdown } from "../src/components/select/dropdown.ts";
 import { BORDER_COLOR, textarea } from "../src/components/textarea/textarea.ts";
 import { harnessState, propsOf } from "./helpers/textarea.ts";
 import { scanOf } from "./helpers/scan.ts";
-import { resolveAmbientTheme, type ThemeRole } from "../src/ui/ambient-theme.ts";
+import { resolveAmbientTheme, type ThemeRole } from "../src/render/ambient-theme.ts";
 import { tokenValue } from "../src/ui/theme.ts";
 import type { Path } from "../src/effects/paths.ts";
 import type { Color, Elem, WithColorNode } from "../src/views/model.ts";
@@ -113,7 +113,7 @@ const ROLE_VIEWS: readonly (readonly [ThemeRole, () => Elem])[] = [
 // accessible gray).
 const CONSUMERS: readonly string[] = [
   "src/components/select/list.ts",
-  "src/examples/todo/items.ts",
+  "apps/examples/todo/items.ts",
   "src/components/textarea/textarea.ts",
 ];
 const FORBIDDEN_LITERALS: readonly { readonly name: string; readonly shape: RegExp }[] = [
@@ -127,7 +127,7 @@ const FORBIDDEN_LITERALS: readonly { readonly name: string; readonly shape: RegE
 // [0.8, 0.8, 0.8] (toggle_render); the muted role replaced it. The
 // fixture's delete X keeps the ui-mobile geometry's own pinned red, so
 // the fixture scan covers only the removed inactive gray.
-const FIXTURE = "src/ui/fixture_todo.ts";
+const FIXTURE = "tests/fixtures/fixture_todo.ts";
 const LEGACY_INACTIVE_GRAY = /\[\s*0\.8\s*,\s*0\.8\s*,\s*0\.8\s*\]/;
 
 describe("theme consumption (add-demo-visual-polish task 6)", () => {

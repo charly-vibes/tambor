@@ -25,7 +25,7 @@
 import { defineComponent, type Props } from "../../model/component.ts";
 import type { Path } from "../../effects/paths.ts";
 import { MIN_TARGET } from "../../app/touch.ts";
-import { ambientColor } from "../../ui/ambient-theme.ts";
+import { ambientColor } from "../../render/ambient-theme.ts";
 import { tokenValue } from "../../ui/theme.ts";
 import {
   label as labelNode,

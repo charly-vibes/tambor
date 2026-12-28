@@ -6,7 +6,7 @@
 //   defui) plus the membrane-side modules as namespaces (views, layout,
 //   dispatch, paths, events) so no name collides with the interop barrel.
 // Rationale: src/interop/index.ts already aggregates the squint/ClojureScript
-//   surface and src/examples/todo/todo.ts shows the consumer-facing shape;
+//   surface and apps/examples/todo/todo.ts shows the consumer-facing shape;
 //   namespaced modules keep both worlds importable from one entry without
 //   renaming. DOM/SPA parts stay behind the ./spa and ./dom subpaths.
 

@@ -12,7 +12,7 @@
 //   from model.ts so the model stays a thin hub (tambor-272). No
 //   behavior beyond the corpus.
 
-import type { AnyDraw } from "../render/primitives.ts";
+import type { AnyDraw } from "./transforms.ts";
 
 export type Vec2 = readonly [number, number];
 export type Color = readonly number[];

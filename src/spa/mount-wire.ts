@@ -26,7 +26,7 @@ import { type DomBackend } from "../render/dom.ts";
 import { dispatch } from "../events/dispatch.ts";
 import { phaseTimers } from "../events/phase-timers.ts";
 import { type TamborEvent } from "../events/event.ts";
-import { ambientScheme } from "../ui/ambient-theme.ts";
+import { ambientScheme } from "../render/ambient-theme.ts";
 import type { Scheme } from "../ui/theme.ts";
 import { VIEWPORT } from "./viewport.ts";
 

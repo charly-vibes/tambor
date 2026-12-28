@@ -12,7 +12,7 @@
 //   everything else contributes no node of its own but is traversed.
 //   No behavior beyond the corpus.
 
-import type { AnyDraw } from "./primitives.ts";
+import type { AnyDraw } from "../views/transforms.ts";
 
 export interface A11yNode {
   readonly role: "button" | "checkbox";

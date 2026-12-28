@@ -1,0 +1,49 @@
+source = "interaction.lane"
+
+[[constraints]]
+id = "lane_outside_state"
+kind = "invariant"
+expr = "applying a lane effect leaves the app state identity unchanged — the same object make-app's view cache keys on"
+traces_to = "[[interaction.lane]]"
+
+[[constraints]]
+id = "lane_update_semantics"
+kind = "invariant"
+expr = 'the effect ["lane", key, updateFn] sets lane[key] to updateFn applied to the previous lane[key] value'
+traces_to = "[[interaction.lane]]"
+
+[[constraints]]
+id = "lane_ctx_reachable"
+kind = "invariant"
+expr = 'the lane store is reachable from every effect application through the effect context under the "lane" key, per app — two apps on one page hold two distinct lane stores'
+traces_to = "[[interaction.lane]]"
+
+[[constraints]]
+id = "lane_batch_no_repaint"
+kind = "invariant"
+expr = "a batch whose effects are all lane-typed schedules no repaint, and any batch containing a state effect repaints exactly once as usual"
+traces_to = "[[interaction.lane]]"
+
+[[constraints]]
+id = "lane_draw_no_derive"
+kind = "invariant"
+expr = "a routed batch whose effects are all lane-typed re-draws the already-derived cached tree with no view re-derivation, and any batch containing a state effect re-derives exactly once as usual"
+traces_to = "[[interaction.lane]]"
+
+[[constraints]]
+id = "lane_transform_drawn"
+kind = "invariant"
+expr = "every wire draw — cached or freshly derived, routed or async re-render — applies the lane's pan/scroll offset as a translate over the drawn tree, and an app whose lane holds no offset draws the tree unwrapped"
+traces_to = "[[interaction.lane]]"
+
+[[constraints]]
+id = "lane_replay_history"
+kind = "invariant"
+expr = "replaying a drag's routed intent log with the lane-typed effects removed reproduces the committed state exactly, and the replay runs with an empty lane — the lane contributes nothing to the persistent history or the committed drawn output"
+traces_to = "[[interaction.lane]]"
+
+[[constraints]]
+id = "lane_overlay_drawn"
+kind = "invariant"
+expr = "while a lane entry carries an overlay renderer `(entry) => Elem`, every wire draw — lane-only, state re-derive or async re-render — renders the renderer's Elem called with its lane entry on top of the lane-transformed tree, and a lane whose entries carry no renderer draws the tree alone"
+traces_to = "[[interaction.lane]]"

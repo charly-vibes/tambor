@@ -29,7 +29,7 @@ import {
   createStreamDashboardApp,
   frameBurst,
   naivePump,
-} from "../src/examples/bench/stream-dashboard.ts";
+} from "../apps/bench/scenes/stream-dashboard.ts";
 import {
   BURST,
   HISTORY_LEN,
@@ -49,7 +49,7 @@ import {
   tickerLine,
   type StreamState,
   type Ticker,
-} from "../src/examples/bench/stream-tickers.ts";
+} from "../apps/bench/scenes/stream-tickers.ts";
 
 // Built state through the pure op (what Build 500 applies).
 function built(): StreamState {

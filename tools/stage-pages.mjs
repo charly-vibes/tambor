@@ -34,7 +34,7 @@ import { join } from "node:path";
 
 const OUT = process.env.OUT ?? "_pages";
 const DIST = "demo-dist";
-const DOCS_ENTRY_POINT = "src/docs/main.ts";
+const DOCS_ENTRY_POINT = "apps/docs/main.ts";
 // "../chunks/X" and "./chunks/X" spellings (import AND URL contexts),
 // one capture group around the chunk name.
 const CHUNK_REF = /"(?:\.\.+|[.])\/chunks\/([^"]+)"/g;

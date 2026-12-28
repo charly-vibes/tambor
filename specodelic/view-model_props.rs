@@ -82,10 +82,10 @@ fn p_measure() {
 
 // id: p_button_bounds
 // generator: random label text
-// predicate: bounds equal label bounds plus [12, 12]
+// predicate: bounds equal max(label bounds plus [12, 12], [44, 44]) componentwise
 #[test]
 fn p_button_bounds() {
-    todo_predicate!("bounds equal label bounds plus [12, 12]");
+    todo_predicate!("bounds equal max(label bounds plus [12, 12], [44, 44]) componentwise");
 }
 
 // id: p_set_size

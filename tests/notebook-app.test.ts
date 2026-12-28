@@ -19,16 +19,16 @@ import { describe, expect, it } from "vitest";
 import {
   createNotebookApp,
   applyRunReply,
-} from "../src/examples/notebook/notebook.ts";
+} from "../apps/examples/notebook/notebook.ts";
 import {
   cellSrcPath,
   notebookState,
   sliderNumPath,
   type NotebookState,
-} from "../src/examples/notebook/notebook-state.ts";
-import { runAll } from "../src/examples/notebook/notebook-core.ts";
-import type { NotebookRunner } from "../src/examples/notebook/worker-client.ts";
-import type { NotebookRunResponse } from "../src/examples/notebook/worker-main.ts";
+} from "../apps/examples/notebook/notebook-state.ts";
+import { runAll } from "../apps/examples/notebook/notebook-core.ts";
+import type { NotebookRunner } from "../apps/examples/notebook/worker-client.ts";
+import type { NotebookRunResponse } from "../apps/examples/notebook/worker-main.ts";
 
 // A runner that never answers: the pending run stays pending, so the
 // sync post-dispatch assertions see the launch without a reply — and

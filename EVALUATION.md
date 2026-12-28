@@ -109,7 +109,7 @@ results. Open follow-up: first-class host-vector path support in the seam
 
 ## Browser artifact build (tambor-y9d.7, 2026-10-16)
 
-The Logo world (`src/examples/logo/{expr,interpreter,logo}.ts` — the pure-fold
+The Logo world (`apps/examples/logo/{expr,interpreter,logo}.ts` — the pure-fold
 interpreter over the COMMANDS dispatch table) was ported 1:1 to a single
 ClojureScript source and compiled by BOTH squint and cherry into static
 browser artifacts. Everything lives in the self-contained npm project

@@ -1,5 +1,5 @@
 ;; Purpose: the Logo interpreter of the Logo world, ported 1:1 from
-;;   src/examples/logo/interpreter.ts into squint/cherry-compatible
+;;   apps/examples/logo/interpreter.ts into squint/cherry-compatible
 ;;   ClojureScript for the y9d.7 browser-artifact assessment. The world
 ;;   is never stored: it is derived as a pure fold over the source
 ;;   entries, `world = fold(entries[0..cursor])`.
@@ -9,7 +9,7 @@
 ;;   defined-procedure invocation with depth guarding;
 ;;   derive(entries, late) — all definitions applied first when late is
 ;;   on, then every command re-run.
-;; Rationale: src/examples/logo/interpreter.ts is the design authority;
+;; Rationale: apps/examples/logo/interpreter.ts is the design authority;
 ;;   the port changes presentation only. The world builder is a #js
 ;;   record (mutable during the fold, projected readonly by derive), and
 ;;   trace segments are CLJS vectors — materialized to plain arrays only

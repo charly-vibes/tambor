@@ -41,7 +41,7 @@ import { configureLabelMeasure } from "../src/views/nodes.ts";
 
 const TOOL = resolve("tools/gen_docs_content.py");
 const CORPUS = resolve("openspec/specs");
-const GENERATED = resolve("src/docs/content/generated");
+const GENERATED = resolve("apps/docs/content/generated");
 
 // Real-ish metrics so prose spans a measurable scroll: 8px per
 // character, a 16px line box (the corpus unit default of 1px/char makes
@@ -100,8 +100,8 @@ function proseLeaf(leaves: readonly Positioned[]): Positioned {
 // the mounted app, so driving it here is the real input path, not a
 // test seam.
 async function deriveSample(width: number, oy: number): Promise<Sample> {
-  const { docsView } = await import("../src/docs/main.ts");
-  const { embedMarker } = await import("../src/docs/embeds.ts");
+  const { docsView } = await import("../apps/docs/main.ts");
+  const { embedMarker } = await import("../apps/docs/embeds.ts");
   const state: StateShape = {
     page: PAGE,
     body: null,

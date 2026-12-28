@@ -3,7 +3,7 @@
 //   9.3/9.4) — every guide page declares its Diátaxis kind and the
 //   evidence that kind requires (D7): a tutorial is a quickstart under
 //   the 15-minute bar whose snippets name compiled sample modules under
-//   src/docs/samples/, a how-to declares one named task and a
+//   apps/docs/samples/, a how-to declares one named task and a
 //   verifiable outcome, an explanation states prerequisites up front.
 //   The suite is GREEN on the settled state: task 9.4 authored six
 //   registry pages covering the quadrants and checkGuideSubstance is
@@ -33,13 +33,13 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
 // @ts-expect-error node:path has no type declarations here
 import { join, resolve } from "node:path";
-import type { GuideKind } from "../src/docs/content/guides.ts";
-import type { GuideSubstance } from "../src/docs/content/check.ts";
+import type { GuideKind } from "../apps/docs/content/guides.ts";
+import type { GuideSubstance } from "../apps/docs/content/check.ts";
 
 const TOOL_PY = resolve("tools/gen_docs_content.py");
 const CORPUS = resolve("openspec/specs");
-const GENERATED = resolve("src/docs/content/generated");
-const SAMPLES_DIR = resolve("src/docs/samples");
+const GENERATED = resolve("apps/docs/content/generated");
+const SAMPLES_DIR = resolve("apps/docs/samples");
 
 // Generate the build-time content (the docs-guide-links precedent),
 // then import the module under test. Static imports would hoist past
@@ -54,9 +54,9 @@ const gen = spawnSync(
 if (gen.status !== 0) throw new Error(`content generator failed: ${gen.stderr}`);
 
 const { checkGuideSubstance: runCheck } = await import(
-  "../src/docs/content/check.ts"
+  "../apps/docs/content/check.ts"
 );
-const { guides } = await import("../src/docs/content/guides.ts");
+const { guides } = await import("../apps/docs/content/guides.ts");
 
 // The sample ids the build tool derives from the samples dir listing
 // (a missing dir — task 9.4 authors the modules — yields []).

@@ -37,24 +37,24 @@ import {
   EXAMPLES_ES,
   derive,
   type Dialect,
-} from "../src/examples/logo/interpreter.ts";
-import { logoState, logoView } from "../src/examples/logo/logo.ts";
+} from "../apps/examples/logo/interpreter.ts";
+import { logoState, logoView } from "../apps/examples/logo/logo.ts";
 import {
   runProgram,
   WORKER_BUDGET,
   type RunRequest,
   type RunResponse,
-} from "../src/examples/logo/worker-main.ts";
+} from "../apps/examples/logo/worker-main.ts";
 import {
   makeRunner,
   makeWorkerRunner,
-} from "../src/examples/logo/worker-client.ts";
+} from "../apps/examples/logo/worker-client.ts";
 import {
   applyRun,
   startRun,
   stopLogo,
   type RunOutcome,
-} from "../src/examples/logo/run.ts";
+} from "../apps/examples/logo/run.ts";
 import { scanOf } from "./helpers/scan.ts";
 
 // The node worker harness bundle (built in beforeAll — a child process:

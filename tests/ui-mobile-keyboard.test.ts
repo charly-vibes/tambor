@@ -29,7 +29,7 @@ import { avoidScroll } from "../src/ui/avoid.ts";
 import {
   mobileTodoView,
   todoState,
-} from "../src/ui/fixture_todo.ts";
+} from "./fixtures/fixture_todo.ts";
 
 // ---------------------------------------------------------------------------
 // p_keyboard_bridge — soft_keyboard_bridge

@@ -39,7 +39,7 @@ traces_to = "[[components.numeric]]"
 [[constraints]]
 id = "slider_gesture"
 kind = "invariant"
-expr = "pointer down sets mdown? true and updates, pointer move updates only while mdown? is true, and pointer up sets mdown? false and updates"
+expr = "pointer down sets mdown? true and updates, pointer move updates only while mdown? is true, and pointer up sets mdown? false and updates; a move reporting the button released (the pointer went up outside the track) sets mdown? false without updating"
 traces_to = "[[components.numeric]]"
 
 [[constraints]]

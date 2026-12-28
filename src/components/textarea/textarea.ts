@@ -56,7 +56,7 @@
 import { onPairs, type Intent } from "../../events/bubble.ts";
 import { bounds, label, rectangle, translate, withColor, withStyle, type Color, type Elem, type Vec2 } from "../../views/model.ts";
 import type { Path } from "../../effects/paths.ts";
-import { ambientColor } from "../../ui/ambient-theme.ts";
+import { ambientColor } from "../../render/ambient-theme.ts";
 import { tokenValue } from "../../ui/theme.ts";
 import { fixedMetrics, type Metrics } from "./buffer.ts";
 import { DEFAULT_TEXTAREA_PROFILE, type TextareaExtra, type TextareaProfile } from "./edit.ts";

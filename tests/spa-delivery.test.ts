@@ -7,7 +7,7 @@
 //   strategy (cache-first assets, network-first navigation).
 // Responsibilities: run scripts/build-spa.mjs once, then assert over
 //   (1) demo-dist file contents (minification, gzip floor),
-//   (2) the esbuild metafile chunk graph (no src/examples input
+//   (2) the esbuild metafile chunk graph (no apps/examples input
 //   transitively reachable from the initial chunk),
 //   (3) the PWA shell files (valid manifest JSON, SW artifact, asset
 //   manifest) and their absence from npm pack,
@@ -121,7 +121,7 @@ describe("spa delivery — p_minify_flag_lands", () => {
 });
 
 describe("spa delivery — p_examples_split_out_of_initial_chunk", () => {
-  it("no src/examples module is transitively imported by the initial chunk", () => {
+  it("no apps/examples module is transitively imported by the initial chunk", () => {
     const outputs = metafile();
     // only static import edges count — the demo chunks hang off
     // dynamic-import edges (that IS the lazy boundary); the shared
@@ -133,7 +133,7 @@ describe("spa delivery — p_examples_split_out_of_initial_chunk", () => {
       const inputs = Object.keys(outputs[path]?.inputs ?? {});
       for (const input of inputs) {
         expect(
-          input.includes("src/examples/"),
+          /apps\/(examples|bench)\//.test(input),
           `example module ${input} reachable from the initial chunk (via ${path})`,
         ).toBe(false);
       }

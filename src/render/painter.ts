@@ -22,8 +22,9 @@ import {
   IDENTITY,
   type Mat,
 } from "./matrix.ts";
-import type { Color, Rect } from "./image.ts";
-import { ImageBuffer } from "./image.ts";
+import type { Color } from "./image.ts";
+import type { Rect } from "../views/image-buffer.ts";
+import { ImageBuffer } from "../views/image-buffer.ts";
 import { PixelSink, intersect } from "./pixel-sink.ts";
 
 type StyleMode = "fill" | "stroke" | "stroke-and-fill";

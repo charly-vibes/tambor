@@ -6,8 +6,10 @@
 // rects fill half-open, and every write passes the clip test exactly
 // as before (backend-render spec: draw_deterministic).
 
-import { ImageBuffer, toRGBA } from "./image.ts";
-import type { Color, Rect } from "./image.ts";
+import { toRGBA } from "./image.ts";
+import { ImageBuffer } from "../views/image-buffer.ts";
+import type { Color } from "./image.ts";
+import type { Rect } from "../views/image-buffer.ts";
 
 export class PixelSink {
   clip: Rect | null = null;

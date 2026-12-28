@@ -20,7 +20,7 @@ import {
   PROGRAM_20K,
   PROGRAM_PATH,
   type TurtleState,
-} from "../src/examples/bench/turtle-20k.ts";
+} from "../apps/bench/scenes/turtle-20k.ts";
 import { scanOf } from "./helpers/scan.ts";
 
 describe("turtle-20k bench app", () => {

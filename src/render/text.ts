@@ -37,7 +37,7 @@ import {
   IDENTITY,
   type Mat,
 } from "./image.ts";
-import type { AnyDraw } from "./primitives.ts";
+import type { AnyDraw } from "../views/transforms.ts";
 import { phaseTimers } from "../events/phase-timers.ts";
 
 export interface TextBackendOptions extends RuntimeOptions {

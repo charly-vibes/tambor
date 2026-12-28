@@ -1,6 +1,6 @@
 ;; Purpose: the in-browser self-checks of the y9d.7 browser artifact —
 ;;   golden comparison of the squint/cherry Logo world against the TS
-;;   interpreter (src/examples/logo/interpreter.ts, run under Node 26
+;;   interpreter (apps/examples/logo/interpreter.ts, run under Node 26
 ;;   type stripping), a late-binding re-run check, and the in-practice
 ;;   verification of the two recorded cherry seam findings: path
 ;;   materialisation at the boundary and vector dissoc owned by DataOps.
@@ -20,7 +20,7 @@
 (defn- entry [text] #js {:text text})
 
 ;; GOLDEN values computed from the TS interpreter
-;; (`node --input-type=module` over src/examples/logo/interpreter.ts,
+;; (`node --input-type=module` over apps/examples/logo/interpreter.ts,
 ;; Node 26 native type stripping): segment count, final pose, first and
 ;; last trace segment, defined procs. Coordinates rounded to 1e-9.
 (def GOLDEN

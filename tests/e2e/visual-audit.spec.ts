@@ -20,7 +20,7 @@
 // @ts-expect-error node builtin (tsconfig types exclude node)
 import { mkdirSync, writeFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { DEMOS } from "../../src/spa/gallery.ts";
+import { DEMOS } from "../../apps/gallery/gallery.ts";
 import { auditDrawnDom, type AuditReport } from "./audit.ts";
 import { navTo, openSite } from "./drive.ts";
 

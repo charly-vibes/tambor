@@ -20,7 +20,7 @@ import {
   todoState,
   type TodoItem,
   type TodoState,
-} from "../../src/examples/todo/todo.ts";
+} from "../../apps/examples/todo/todo.ts";
 import { scanOf } from "./scan.ts";
 
 // The example's todo item shape.

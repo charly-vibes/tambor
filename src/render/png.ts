@@ -8,7 +8,7 @@
 //   exact and is synchronous; stored blocks keep the encoder small — the
 //   URL never leaves memory, so compression would only cost time.
 
-import type { ImageBuffer } from "./image.ts";
+import type { ImageBuffer } from "../views/image-buffer.ts";
 
 const SIGNATURE = Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10);
 const BLOCK = 0xffff;

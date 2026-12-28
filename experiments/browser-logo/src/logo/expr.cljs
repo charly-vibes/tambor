@@ -1,5 +1,5 @@
 ;; Purpose: the Logo tokenizer and expression reader of the Logo world,
-;;   ported 1:1 from src/examples/logo/expr.ts into squint/cherry-compatible
+;;   ported 1:1 from apps/examples/logo/expr.ts into squint/cherry-compatible
 ;;   ClojureScript for the y9d.7 browser-artifact assessment.
 ;; Responsibilities: tokenize (comment stripping, bracket splitting,
 ;;   lowercasing); strip-defs (skip `to … end` bodies — registration
@@ -7,7 +7,7 @@
 ;;   into a JS procs record); read-block! (balanced-bracket block reader);
 ;;   num (truthy boolean → number coercion); the expression grammar
 ;;   expr/sum/term/fac with :variable lookup.
-;; Rationale: src/examples/logo is the design authority; the port changes
+;; Rationale: apps/examples/logo is the design authority; the port changes
 ;;   presentation only. Token streams are plain JS arrays and the reader
 ;;   is a #js {:t :i} record — both mutable the same way squint and cherry
 ;;   emit — so the two builds share one source with no fork.

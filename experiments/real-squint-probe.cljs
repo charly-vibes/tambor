@@ -1,7 +1,7 @@
 (ns real-squint-probe
   (:require ["../dist/effects/dispatch.js" :as d]
             ["../dist/interop/paths.js" :as p]
-            ["../dist/examples/todo/todo.js" :as todo]))
+            ["../apps/examples/todo/todo.ts" :as todo]))
 
 ;; Probe: squint data against the REAL built tambor (dist/, emitted by
 ;; tsconfig.build.json). squint maps/vectors/keywords/fns compile to plain

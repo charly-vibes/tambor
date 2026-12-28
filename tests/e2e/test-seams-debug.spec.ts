@@ -149,7 +149,7 @@ test.describe("opt-in debug snapshot — ?debug=1", () => {
     });
     const gate = { requested: false };
     await page.route(
-      `**/chunks/${demoChunk("src/examples/todo/todo.ts")}`,
+      `**/chunks/${demoChunk("apps/examples/todo/todo.ts")}`,
       async (route) => {
         gate.requested = true;
         await held;

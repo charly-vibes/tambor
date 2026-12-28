@@ -11,7 +11,7 @@
 //   global themselves (one statement, before the dynamic main.ts
 //   import) and clear the registry in beforeEach — keeping this module
 //   to the known-green statement surface (pretender lazy_cluster).
-// Rationale: the docs host (src/docs/host.ts, task 4.2) constructs the
+// Rationale: the docs host (apps/docs/host.ts, task 4.2) constructs the
 //   observer through the global because the core keeps no lib.dom
 //   types; the double is the host seam's test surface (docs-host-sizing
 //   pattern, shared from one module so the four consumers cannot fork).

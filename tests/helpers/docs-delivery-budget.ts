@@ -25,7 +25,7 @@ import { staticClosure, type MetaOutputs } from "./metafile.ts";
 // measured 30132 B (the demo shell's 38.6 KB gzip was the "until
 // measured" placeholder per design D6); re-recorded 2026-11-09 to
 // 30267 B after the review-fix wave moved the embed host onto the
-// drawn slot (src/docs/embeds.ts slotBox disambiguation); re-recorded
+// drawn slot (apps/docs/embeds.ts slotBox disambiguation); re-recorded
 // 2026-11-16 to 31495 B after tambor-v3s made the docs entry await the
 // shell font before view construction (whenHostFontsReady), the button
 // text now inherits the measured font, and the docs shell gained the

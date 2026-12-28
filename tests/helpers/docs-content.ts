@@ -21,7 +21,7 @@ import { resolve } from "node:path";
 
 const TOOL = resolve("tools/gen_docs_content.py");
 const CORPUS = resolve("openspec/specs");
-const GENERATED = resolve("src/docs/content/generated");
+const GENERATED = resolve("apps/docs/content/generated");
 
 // Generate the build-time content (atomic publication — the generator
 // owns its out dir) and fail loud on any non-zero exit; the strict

@@ -11,7 +11,7 @@ import { expect, it, vi } from "vitest";
 import { inspectView, type ViewReport } from "../src/views/inspect.ts";
 import { button, keyed, label, on, translate, type Elem } from "../src/views/model.ts";
 import { onBubble, wrapOn } from "../src/events/bubble.ts";
-import { todoApp, todoState, type TodoState } from "../src/examples/todo/todo.ts";
+import { todoApp, todoState, type TodoState } from "../apps/examples/todo/todo.ts";
 
 /**
  * The todo view is wrap > body group > ..., with the translated list

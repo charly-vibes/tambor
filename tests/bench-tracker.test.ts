@@ -44,14 +44,14 @@ import {
   windowBoard,
   windowSlice,
   type TrackerState,
-} from "../src/examples/bench/tracker-board.ts";
+} from "../apps/bench/scenes/tracker-board.ts";
 import { children } from "../src/views/model.ts";
 import {
   TRACKER_PATH,
   createTrackerApp,
   trackerDemoState,
   trackerView,
-} from "../src/examples/bench/tracker.ts";
+} from "../apps/bench/scenes/tracker.ts";
 
 // A cycle of k timed ops through one strategy, from a fresh seed.
 function cycle(k: number, op: (s: TrackerState) => TrackerState): TrackerState {

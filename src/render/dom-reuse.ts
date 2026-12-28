@@ -21,7 +21,7 @@
 //   never commits.
 
 import type { ElementLike } from "./domsim.ts";
-import type { AnyDraw } from "./primitives.ts";
+import type { AnyDraw } from "../views/transforms.ts";
 import { keyedInner } from "../views/nodes.ts";
 import type { ChangeSet } from "../effects/dispatch.ts";
 import { reconcile } from "./reconcile.ts";

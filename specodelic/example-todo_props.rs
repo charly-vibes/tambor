@@ -74,10 +74,12 @@ fn p_spacing() {
 
 // id: p_toggle_render
 // generator: options all, active, complete with selected active
-// predicate: active is plain and the other two are gray and clickable
+// predicate: active is plain and the other two are gray, clickable, and readable (contrast ≥ 4.5:1)
 #[test]
 fn p_toggle_render() {
-    todo_predicate!("active is plain and the other two are gray and clickable");
+    todo_predicate!(
+        "active is plain and the other two are gray, clickable, and readable (contrast ≥ 4.5:1)"
+    );
 }
 
 // id: p_toggle

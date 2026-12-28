@@ -21,9 +21,9 @@ import {
   type WithStrokeWidthNode,
 } from "../src/views/model.ts";
 import { hitTargetSize } from "../src/app/touch.ts";
-import { saveImage } from "../src/examples/todo/image.ts";
-import { canvasBackend, domBackend, textBackend } from "../src/examples/todo/backends.ts";
-import { todoApp, todoState, type TodoState } from "../src/examples/todo/todo.ts";
+import { saveImage } from "../apps/examples/todo/image.ts";
+import { canvasBackend, domBackend, textBackend } from "../apps/examples/todo/backends.ts";
+import { todoApp, todoState, type TodoState } from "../apps/examples/todo/todo.ts";
 import type { Path } from "../src/effects/paths.ts";
 import { scanOf } from "./helpers/scan.ts";
 import { arbTodoItem } from "./helpers/todo.ts";

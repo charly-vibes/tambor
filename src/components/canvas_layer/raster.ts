@@ -16,10 +16,11 @@
 //   ImageBuffer — headless_render is the canvas backend's native mode,
 //   so no window, no DOM, no lib.dom is involved.
 
-import type { AnyDraw } from "../../render/primitives.ts";
+import type { AnyDraw } from "../../views/transforms.ts";
 import type { CanvasNode } from "../../render/canvas-painters.ts";
 import { PAINTERS } from "../../render/canvas-painters.ts";
-import { ImageBuffer, Painter } from "../../render/image.ts";
+import { Painter } from "../../render/image.ts";
+import { ImageBuffer } from "../../views/image-buffer.ts";
 
 // One drawn subtree rasterized into a fresh width×height buffer: the
 // same primitive_set traversal the canvas backend's paintTree performs

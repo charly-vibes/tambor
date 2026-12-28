@@ -15,7 +15,7 @@
 //   "dropdown").
 
 import { describe, expect, it } from "vitest";
-import { bootSelection } from "../src/spa/boot-selection.ts";
+import { bootSelection } from "../apps/gallery/boot-selection.ts";
 
 const demos = [
   { id: "todo" },

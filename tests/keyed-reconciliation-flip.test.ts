@@ -23,8 +23,8 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { hostDoc } from "./helpers/runtime-invalidation-rig.ts";
-import { mountSpa } from "../src/spa/todo-spa.ts";
-import { FILTER_PATH, TODOS_PATH } from "../src/examples/todo/todo.ts";
+import { mountSpa } from "../apps/gallery/todo-spa.ts";
+import { FILTER_PATH, TODOS_PATH } from "../apps/examples/todo/todo.ts";
 
 function stubFrames(): (() => void)[] {
   const frames: (() => void)[] = [];

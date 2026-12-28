@@ -1,5 +1,5 @@
 // eslint.config.js — flat config (tambor-ip9)
-// Scope mirrors tsconfig include (src/**, tests/**, vitest.config.ts);
+// Scope mirrors tsconfig include (src/**, apps/**, tests/**, vitest.config.ts);
 // dist/, demo-dist/, and scripts are ignored (no tsconfig coverage).
 // The three rules from the chat-773745b6 audit: no-floating-promises,
 // switch-exhaustiveness-check, no-unnecessary-condition. The Node/Elem
@@ -46,7 +46,7 @@ export default tseslint.config(
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ["src/**/*.ts", "tests/**/*.ts"],
+    files: ["src/**/*.ts", "apps/**/*.ts", "tests/**/*.ts"],
     languageOptions: {
       parserOptions: {
         projectService: true,
@@ -75,7 +75,6 @@ export default tseslint.config(
     // (add-architecture-guards §4). Known sites are listed in
     // tools/module-state-baseline.json and only warn.
     files: ["src/**/*.ts"],
-    ignores: ["src/examples/**", "src/docs/**", "src/spa/gallery*"],
     processor: moduleStateProcessor,
     rules: {
       "no-restricted-syntax": ["error", ...moduleStateSelectors],

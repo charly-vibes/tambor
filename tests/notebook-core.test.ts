@@ -17,7 +17,7 @@ import {
   runAll,
   type Cell,
   type OutEntry,
-} from "../src/examples/notebook/notebook-core.ts";
+} from "../apps/examples/notebook/notebook-core.ts";
 
 // The chat-repo demo notebook: two sliders, two plots, derived arrays.
 const CELLS: readonly Cell[] = [

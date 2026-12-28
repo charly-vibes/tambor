@@ -20,7 +20,7 @@ import fc from "fast-check";
 import type { A11yNode } from "../src/render/a11y.ts";
 import { CanvasBackend } from "../src/render/canvas.ts";
 import type { Insets } from "../src/render/backend.ts";
-import type { AnyDraw } from "../src/render/primitives.ts";
+import type { AnyDraw } from "../src/views/transforms.ts";
 import {
   button,
   checkbox,

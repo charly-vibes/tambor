@@ -22,7 +22,7 @@ import { makeApp, type App, type Effect } from "../src/effects/dispatch.ts";
 import {
   wireGalleryInspector,
   type InspectorHandle,
-} from "../src/spa/inspector.ts";
+} from "../apps/gallery/inspector.ts";
 import { label } from "../src/views/model.ts";
 import type { HostDoc, HostElement } from "../src/interop/domhost.ts";
 import type { Path } from "../src/effects/paths.ts";

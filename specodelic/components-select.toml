@@ -9,7 +9,7 @@ traces_to = "[[components.select]]"
 [[constraints]]
 id = "header_label"
 kind = "invariant"
-expr = "the header shows the label of the first option whose value equals selected, and a gray no selection text when none matches or selected is nil"
+expr = "the header shows the label of the first option whose value equals selected, and a gray no selection text when none matches or selected is nil; the gray meets the 4.5:1 contrast floor against the light-shell background"
 traces_to = "[[components.select]]"
 
 [[constraints]]
@@ -39,7 +39,7 @@ traces_to = "[[components.select]]"
 [[constraints]]
 id = "row_visuals"
 kind = "invariant"
-expr = "the selected row has a blue fill [0, 0.48, 1] with a white label and a hovered row has a light gray fill [0.976, 0.976, 0.976]"
+expr = "each row draws the fill and label tokens its look (src/components/select/row.look) gives for its selected and hovered state: the selected row the accent fill with an on-accent label, hovered or not, and a hovered unselected row the hover fill — [0, 0.42, 1], white and [0.976, 0.976, 0.976] in the light scheme — and every label meets the WCAG AA 4.5:1 text floor against its row fill in both color schemes (tambor-bc2, tambor-mbji)"
 traces_to = "[[components.select]]"
 
 [[constraints]]

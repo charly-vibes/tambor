@@ -107,7 +107,7 @@ test.describe("failed-chunk fallback", () => {
     // abort ONLY the selected demo's chunk: todo is registry entry 0,
     // so the first different demo is counter (registry order)
     await page.route(
-      `**/chunks/${demoChunk("src/examples/todo/todo.ts")}`,
+      `**/chunks/${demoChunk("apps/examples/todo/todo.ts")}`,
       async (route) => {
         await route.abort();
       },

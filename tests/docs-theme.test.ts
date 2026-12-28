@@ -1,7 +1,7 @@
 // Purpose: docs theme fidelity audit (add-docs-site task 5.1) — the docs
 //   chrome paints only ui/theme.ts token values, and every body-text pair
 //   the docs theme maps meets WCAG AA contrast in both schemes.
-// Responsibilities: pin src/docs/theme.ts's surface (the four docs roles,
+// Responsibilities: pin apps/docs/theme.ts's surface (the four docs roles,
 //   their token mapping, the colorSchemePref-resolved resolver), compute
 //   WCAG 2.x contrast from the token VALUES themselves (so a palette
 //   change that breaks readability breaks this test, design D4), and
@@ -27,11 +27,11 @@ import {
   ROLE_TOKEN,
   docsBackground,
   docsColors,
-} from "../src/docs/theme.ts";
+} from "../apps/docs/theme.ts";
 import { SCHEMES, TOKENS, tokenValue, type MediaQueryFn } from "../src/ui/theme.ts";
 import type { Color } from "../src/views/model.ts";
 
-const DOCS_DIR = resolve("src/docs");
+const DOCS_DIR = resolve("apps/docs");
 const THEME_FILE = "theme.ts";
 const AA_BODY_TEXT = 4.5;
 
@@ -55,7 +55,7 @@ const HEX_LITERAL = /#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3}(?:[0-9a-fA-F]{2})?)?\b/;
 const CSS_COLOR_FN = /\b(?:rgba?|hsla?)\s*\(/;
 // Docs modules reach tokens only through ./theme.ts — a direct
 // ../ui/theme.ts import outside theme.ts bypasses the role mapping.
-const UI_THEME_IMPORT = /from\s+"\.\.\/ui\/theme\.ts"/;
+const UI_THEME_IMPORT = /from\s+"(?:\.\.\/)+(?:src\/)?ui\/theme\.ts"/;
 const THEME_CONSUMPTION = /from\s+"\.\/theme\.ts"/;
 
 // The docs root modules under audit (content/ is generated corpus text).

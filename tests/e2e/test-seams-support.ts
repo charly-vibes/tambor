@@ -96,7 +96,7 @@ export async function rejectChunklessLoaders(
   page: Page,
   ids: readonly string[],
 ): Promise<string[]> {
-  const url = `/${chunkCarrying("src/spa/gallery.ts")}`;
+  const url = `/${chunkCarrying("apps/gallery/gallery.ts")}`;
   return await page.evaluate(
     async (arg: { readonly url: string; readonly ids: readonly string[] }) => {
       type Loader = { readonly id: string; load: () => Promise<unknown> };

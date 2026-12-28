@@ -16,8 +16,8 @@
 
 import { describe, expect, it } from "vitest";
 
-import { derive, EXAMPLES } from "../src/examples/logo/interpreter.ts";
-import { tokenize } from "../src/examples/logo/expr.ts";
+import { derive, EXAMPLES } from "../apps/examples/logo/interpreter.ts";
+import { tokenize } from "../apps/examples/logo/expr.ts";
 
 describe("logo-interpreter — the world is a fold over entries", () => {
   it("draws the example programs with the pinned trace counts", () => {

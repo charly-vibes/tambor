@@ -10,7 +10,7 @@
 //   under the request, never throwing across the boundary.
 // Rationale: openspec/specs/components-worker_effect/spec.md is the
 //   design authority. The envelope follows the notebook precedent
-//   (src/examples/notebook/worker-main.ts, tambor-54j.9) one
+//   (apps/examples/notebook/worker-main.ts, tambor-54j.9) one
 //   generalization over: the notebook envelope is notebook-shaped (a
 //   full cells/sliders/prev/dirty evaluation), while a kit effect needs
 //   the smallest shape that still keeps every failure typed — a

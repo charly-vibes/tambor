@@ -16,7 +16,7 @@
 //   "Responsive re-derivation" and design.md D3 are the design
 //   authorities: breakpoints are pure functions of the container width
 //   the view already receives. The dropdown idiom is the gallery's
-//   (src/spa/gallery.ts createSelectDemo): options are [name, title]
+//   (apps/gallery/gallery.ts createSelectDemo): options are [name, title]
 //   pairs, selection writes the page path through the dispatcher
 //   builtins, the scratch tree lives at ::extra. Demo embeds stacking
 //   above prose (the third D3 assertion) lands with task 7's embed
@@ -27,7 +27,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { spawnSync } from "node:child_process";
 // @ts-expect-error node:path has no type declarations here
 import { resolve } from "node:path";
-import type { DocsHandle } from "../src/docs/main.ts";
+import type { DocsHandle } from "../apps/docs/main.ts";
 import type { HostDoc, HostElement } from "../src/interop/domhost.ts";
 import { CONTAINER_SIZE_KEY } from "../src/effects/dispatch.ts";
 import { bounds } from "../src/views/model.ts";
@@ -39,7 +39,7 @@ import {
 
 const TOOL = resolve("tools/gen_docs_content.py");
 const CORPUS = resolve("openspec/specs");
-const GENERATED = resolve("src/docs/content/generated");
+const GENERATED = resolve("apps/docs/content/generated");
 
 // Install the shared RO double before the dynamic import: mounting
 // constructs the observer through the global, and jsdom defines none.
@@ -49,7 +49,7 @@ const GENERATED = resolve("src/docs/content/generated");
 spawnSync("python3", [TOOL, "--corpus", CORPUS, "--out", GENERATED], {
   encoding: "utf8",
 });
-const { mountDocs, docsView } = await import("../src/docs/main.ts");
+const { mountDocs, docsView } = await import("../apps/docs/main.ts");
 
 function mount(): {
   docs: DocsHandle;

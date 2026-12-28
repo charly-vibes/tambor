@@ -24,7 +24,7 @@ import {
   NEXT_TEXT_PATH,
   todoApp,
   todoState,
-} from "../src/examples/todo/todo.ts";
+} from "../apps/examples/todo/todo.ts";
 import { findNode } from "./helpers/scan.ts";
 import { viewBody } from "./helpers/todo.ts";
 

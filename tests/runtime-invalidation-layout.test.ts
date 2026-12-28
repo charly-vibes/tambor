@@ -34,13 +34,13 @@ import { fittedLabels } from "../src/views/fit.ts";
 import {
   build1000History,
   createStreamDashboardApp,
-} from "../src/examples/bench/stream-dashboard.ts";
+} from "../apps/bench/scenes/stream-dashboard.ts";
 import {
   STATE_PATH,
   TICKER_COUNT,
   tickerLine,
   type StreamState,
-} from "../src/examples/bench/stream-tickers.ts";
+} from "../apps/bench/scenes/stream-tickers.ts";
 
 describe("runtime-invalidation — composed row offsets (stream-dashboard pin)", () => {
   // Translate wrappers are the only offset-carrying Elems; anything

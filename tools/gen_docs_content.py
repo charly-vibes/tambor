@@ -8,7 +8,7 @@
 Responsibilities: parse corpus frontmatter (id + EARS statement) and derive
   the one-line description from the first Purpose sentence and a humanized
   title from the id — mechanically, never fabricated; emit
-  src/docs/content/generated/<name>.ts + registry.ts (registry rows as a
+  apps/docs/content/generated/<name>.ts + registry.ts (registry rows as a
   JSON array gated by `satisfies`, so tests and tooling can re-parse it);
   wipe and regenerate the out dir every run; fail loudly naming the path
   when the corpus or a required section is missing.
@@ -178,7 +178,7 @@ def emit(corpus: Path, out: Path) -> int:
 def main() -> None:
     p = argparse.ArgumentParser(description="emit docs-site content modules from the spec corpus")
     p.add_argument("--corpus", type=Path, default=ROOT / "openspec" / "specs", help="corpus dir")
-    p.add_argument("--out", type=Path, default=ROOT / "src" / "docs" / "content" / "generated", help="out dir")
+    p.add_argument("--out", type=Path, default=ROOT / "apps" / "docs" / "content" / "generated", help="out dir")
     a = p.parse_args()
     print(f"gen-docs-content: {emit(a.corpus, a.out)} page modules + registry.ts under {a.out}")
 

@@ -10,8 +10,9 @@
 
 import type { Vec2 } from "../views/model.ts";
 import type { Color } from "./image.ts";
-import { ImageBuffer, toRGBA } from "./image.ts";
-import type { AnyDraw } from "./primitives.ts";
+import { toRGBA } from "./image.ts";
+import { ImageBuffer } from "../views/image-buffer.ts";
+import type { AnyDraw } from "../views/transforms.ts";
 import type { Painter } from "./image.ts";
 
 // A drawable node, as the draw tree actually carries it.

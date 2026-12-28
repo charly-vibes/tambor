@@ -89,3 +89,9 @@ id = "tap_vs_drag"
 kind = "invariant"
 expr = "a pointer-up within 10 px and 300 ms of its pointer-down is a tap, which emits mouse-down then mouse-up, and anything else is a drag"
 traces_to = "[[event.model]]"
+
+[[constraints]]
+id = "pointer_group_index"
+kind = "invariant"
+expr = "for a group with at least 64 children a pointer delivery consults a bounds index over the children — cached on the group's identity — and tries the containing candidates in original-position order until one responds, byte-identically to the reverse linear walk; groups below the threshold and groups whose subtree contains a bubble or wrap node keep the reverse linear walk"
+traces_to = "[[event.model]]"

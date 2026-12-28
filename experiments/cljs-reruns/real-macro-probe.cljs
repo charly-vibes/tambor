@@ -1,7 +1,7 @@
 (ns real-macro-probe
   (:require-macros [real-macro-defs :refer [defui]])
   (:require ["../../dist/interop/paths.js" :as p]
-            ["../../dist/examples/todo/todo.js" :as todo]))
+            ["../../apps/examples/todo/todo.ts" :as todo]))
 
 ;; Re-run of the R3 probe (experiments/real-macro-probe.cljs, y9d.3) at the
 ;; pinned squint version — the untested macro path (EVALUATION tier 3)

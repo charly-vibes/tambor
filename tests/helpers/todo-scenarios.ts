@@ -29,7 +29,7 @@ import {
   todoApp,
   todoState,
   type TodoState,
-} from "../../src/examples/todo/todo.ts";
+} from "../../apps/examples/todo/todo.ts";
 import { scanOf, type Found } from "./scan.ts";
 import { centreOf, toggleOptionOf } from "./appview.ts";
 import { rowDescriptionsOf } from "./todo.ts";

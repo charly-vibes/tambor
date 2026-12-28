@@ -1,8 +1,10 @@
 // Purpose: the import-layer rule of the add-architecture-guards change (I6) —
-//   dependencies between src/ modules point downward only.
+//   dependencies between src/ modules point downward only, and apps/ sits
+//   above all of src/.
 // Responsibilities: classify every src/ directory (and root module) into a
 //   layer, forbid edges into a higher layer, forbid same-layer edges between
-//   directories not listed in SIBLING_EDGES, and forbid unclassified modules.
+//   directories not listed in SIBLING_EDGES, forbid unclassified modules,
+//   and forbid any src/ import of apps/.
 // Rationale: openspec/changes/add-architecture-guards is the design authority.
 //   Today's violations live in tools/layers-baseline.json and only shrink;
 //   tools/layers-check.sh is the gate, not the depcruise exit code.
@@ -12,7 +14,7 @@ const LAYERS = [
   ["label.ts"],
   ["views", "effects", "events", "model", "core.ts"],
   ["render", "components", "ui", "app", "scrollytelling", "typing"],
-  ["spa", "docs", "examples", "interop", "dom.ts", "index.ts"],
+  ["spa", "interop", "dom.ts", "index.ts"],
 ];
 
 /** The same-layer edges that existed when the gate landed. */
@@ -25,9 +27,7 @@ const SIBLING_EDGES = {
   components: ["app", "render", "ui"],
   ui: ["app", "components"],
   scrollytelling: ["components"],
-  spa: ["examples", "interop"],
-  docs: ["examples", "interop", "spa"],
-  examples: ["interop", "spa"],
+  spa: ["interop"],
   "dom.ts": ["interop"],
   "index.ts": ["interop"],
 };
@@ -55,6 +55,13 @@ module.exports = {
   forbidden: [
     ...downwardOnly,
     {
+      /** apps/ is the top layer: it imports the library, never the reverse. */
+      name: "library-never-imports-apps",
+      severity: "error",
+      from: { path: "^src/" },
+      to: { path: "^apps/" },
+    },
+    {
       name: "unclassified-importer",
       severity: "error",
       from: { path: "^src/", pathNot: classified },
@@ -71,7 +78,5 @@ module.exports = {
     /** Type-only imports are layer edges too: they survive into the emitted .d.ts. */
     tsPreCompilationDeps: true,
     doNotFollow: { path: "node_modules" },
-    /** Gitignored build-time data: absent in a fresh checkout. */
-    exclude: { path: "^src/docs/content/generated/" },
   },
 };

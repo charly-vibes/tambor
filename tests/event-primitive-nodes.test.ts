@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 
 import { dispatch } from "../src/events/dispatch.ts";
 import { mouseDown } from "../src/events/event.ts";
-import { image, scissor } from "../src/render/primitives.ts";
+import { image, scissor } from "../src/views/transforms.ts";
 import { bounds, on, rectangle, type Elem } from "../src/views/model.ts";
 
 // The backend-side primitives sit outside the Elem union.

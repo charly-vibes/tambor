@@ -22,7 +22,7 @@ import {
   mobileTodoView,
   todoState,
   type TodoState,
-} from "../src/ui/fixture_todo.ts";
+} from "./fixtures/fixture_todo.ts";
 
 // ---------------------------------------------------------------------------
 // p_rotate — orientation_supported

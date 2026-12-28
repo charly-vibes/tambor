@@ -1,7 +1,7 @@
 // Purpose: verifies the README quickstart snippet verbatim (tambor-cie.3
 //   Meter: the documented copy-paste path must reach a first render).
 import { describe, it, expect } from "vitest";
-import { todoApp, todoState } from "../src/examples/todo/todo";
+import { todoApp, todoState } from "../apps/examples/todo/todo";
 import { makeApp } from "../src/effects/dispatch";
 import { dispatch } from "../src/events/dispatch";
 

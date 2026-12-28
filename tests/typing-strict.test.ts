@@ -21,14 +21,14 @@ import { beforeAll } from "vitest";
 import { fixture, runTsc, STRICT_FLAGS } from "./helpers/tsc.ts";
 
 // Materialise the generated docs modules before any project-wide tsc
-// walk: on a fresh checkout src/docs/main.ts imports
+// walk: on a fresh checkout apps/docs/main.ts imports
 // content/generated/registry.ts, and the generator (spawned at import
 // time by the docs tests or a spa build) needs a second or two to
 // publish. Atomic publication makes partially-built trees never
 // INCONSISTENT, but ensure-before-read makes them never ABSENT at
 // resolution time — the p_strict/p_typescript flake family.
 beforeAll(() => {
-  if (!existsSync("src/docs/content/generated/registry.ts")) {
+  if (!existsSync("apps/docs/content/generated/registry.ts")) {
     execSync("python3 tools/gen_docs_content.py", { stdio: "pipe" });
   }
 }, 60_000);
@@ -155,12 +155,12 @@ it("p_esm: importing one component into a bundler tree-shakes the unused ones", 
     "-p tsconfig.json --noEmit false --declaration --emitDeclarationOnly " +
       "--outDir target/typing-dts",
   );
-  // import one component into a bundler: counter from views/counter
+  // import one component into a bundler: counter from the fixture views
   // (the same module also exports counterCounter, which must be
   // dropped)
   const entry = fixture(
     "esm-entry",
-    `import { counter } from "../../src/views/counter.ts";
+    `import { counter } from "../../tests/fixtures/counter/views.ts";
 export const app = counter(1);`,
   );
   execSync(

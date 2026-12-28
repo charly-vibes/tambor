@@ -27,7 +27,7 @@ import {
 } from "../src/components/canvas_layer/index.ts";
 import { label as labelNode, path, rectangle } from "../src/views/model.ts";
 import type { Elem } from "../src/views/model.ts";
-import { ImageBuffer } from "../src/render/image.ts";
+import { ImageBuffer } from "../src/views/image-buffer.ts";
 import { render, call, defineComponent } from "../src/model/component.ts";
 import type { Props } from "../src/model/component.ts";
 import { clearRenderCache } from "../src/model/component-cache.ts";

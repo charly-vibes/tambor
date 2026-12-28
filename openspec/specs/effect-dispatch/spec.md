@@ -28,7 +28,6 @@ Port of `defeffect`, `dispatch!`, `default-handler` and `make-app`. Effects are 
 | handler_overridable | extension_point | an app may supply its own dispatch function for tests, undo history or an external store | [[effect.dispatch]] |
 | make_app_state_forms | invariant | make-app accepts either a plain initial state or an atom-like cell, and uses the cell as given when it is one | [[effect.dispatch]] |
 | container_size_injected | invariant | when the backend gives a container size it is placed in the context under the stretch container-size key before render | [[effect.dispatch]] |
-| counter_effects | invariant | counter-increment updates a path with inc, and add-counter updates a path with conj of 0 | [[effect.dispatch]] |
 | clipboard_effects | invariant | clipboard-copy and clipboard-cut write the string to the system clipboard through the backend | [[effect.dispatch]] |
 
 ## Model
@@ -65,7 +64,6 @@ Port of `defeffect`, `dispatch!`, `default-handler` and `make-app`. Effects are 
 | p_override | unit | [[effect.dispatch.handler_overridable]] | custom dispatch | the custom function receives every effect |
 | p_state_forms | unit | [[effect.dispatch.make_app_state_forms]] | plain state and cell | both run and the cell is shared not copied |
 | p_container | unit | [[effect.dispatch.container_size_injected]] | resize to 320 by 640 | context holds that size at the next render |
-| p_counter_effects | unit | [[effect.dispatch.counter_effects]] | num 10 and nums 0, 1, 2 | num becomes 11 and nums becomes 0, 1, 2, 0 |
 | p_clipboard_effects | unit | [[effect.dispatch.clipboard_effects]] | copy hello | the backend clipboard receives hello |
 
 ## Requirements
@@ -158,12 +156,6 @@ Every property row SHALL be verified by exactly one dedicated scenario;
 - **WHEN** resize to 320 by 640
 - **THEN** context holds that size at the next render
 - **VERIFIES** [[effect.dispatch.p_container]]
-
-#### Scenario: p_counter_effects
-
-- **WHEN** num 10 and nums 0, 1, 2
-- **THEN** num becomes 11 and nums becomes 0, 1, 2, 0
-- **VERIFIES** [[effect.dispatch.p_counter_effects]]
 
 #### Scenario: p_clipboard_effects
 

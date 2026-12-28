@@ -8,7 +8,7 @@
 //   esbuild-bundle the docs entry in memory (write:false — the
 //   delivery build itself is task 10's), then walk the metafile's
 //   static-import closure of the entry output asserting no
-//   src/examples input is reachable, and assert at least one lazy
+//   apps/examples input is reachable, and assert at least one lazy
 //   chunk carries example inputs — the positive proof the boundary
 //   exists rather than the demos being absent.
 // Rationale: openspec/changes/add-docs-site/specs/docs-site/spec.md
@@ -29,7 +29,7 @@ import { build } from "esbuild";
 import { staticClosure, type MetaOutputs } from "./helpers/metafile.ts";
 const TOOL = resolve("tools/gen_docs_content.py");
 const CORPUS = resolve("openspec/specs");
-const GENERATED = resolve("src/docs/content/generated");
+const GENERATED = resolve("apps/docs/content/generated");
 
 // Generate the build-time content (atomic publication — the generator
 // owns its out dir), then bundle. The docs entry imports the registry,
@@ -40,9 +40,9 @@ const gen = spawnSync("python3", [TOOL, "--corpus", CORPUS, "--out", GENERATED],
 if (gen.status !== 0) throw new Error(`content generator failed: ${gen.stderr}`);
 
 describe("docs embeds — p_docs_embeds_example_modules_split_out_of_initial_docs_chunk", () => {
-  it("p_docs_embeds_split: no src/examples input rides the docs entry's static-import closure; examples ride lazy chunks", async () => {
+  it("p_docs_embeds_split: no apps/examples input rides the docs entry's static-import closure; examples ride lazy chunks", async () => {
     const result = await build({
-      entryPoints: ["src/docs/main.ts"],
+      entryPoints: ["apps/docs/main.ts"],
       bundle: true,
       splitting: true,
       format: "esm",
@@ -54,7 +54,7 @@ describe("docs embeds — p_docs_embeds_example_modules_split_out_of_initial_doc
     });
     const outputs = (result.metafile as { outputs: MetaOutputs }).outputs;
     const entry = Object.keys(outputs).find(
-      (p) => outputs[p]!.entryPoint === "src/docs/main.ts",
+      (p) => outputs[p]!.entryPoint === "apps/docs/main.ts",
     );
     expect(entry, "docs entry output in metafile").toBeTruthy();
 
@@ -66,7 +66,7 @@ describe("docs embeds — p_docs_embeds_example_modules_split_out_of_initial_doc
     for (const path of seen) {
       for (const input of Object.keys(outputs[path]?.inputs ?? {})) {
         expect(
-          input.includes("src/examples/"),
+          /apps\/(examples|bench)\//.test(input),
           `example module ${input} reachable from the initial docs chunk (via ${path})`,
         ).toBe(false);
       }
@@ -77,7 +77,7 @@ describe("docs embeds — p_docs_embeds_example_modules_split_out_of_initial_doc
     const lazyExampleChunks = Object.entries(outputs).filter(
       ([path, out]) =>
         !seen.has(path) &&
-        Object.keys(out.inputs ?? {}).some((i) => i.includes("src/examples/")),
+        Object.keys(out.inputs ?? {}).some((i) => i.includes("apps/examples/")),
     );
     expect(
       lazyExampleChunks.length,

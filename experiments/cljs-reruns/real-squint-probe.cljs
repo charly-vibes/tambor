@@ -1,7 +1,7 @@
 (ns real-squint-probe
   (:require ["../../dist/effects/dispatch.js" :as d]
             ["../../dist/interop/paths.js" :as p]
-            ["../../dist/examples/todo/todo.js" :as todo]))
+            ["../../apps/examples/todo/todo.ts" :as todo]))
 
 ;; Re-run of the R1 probe (experiments/real-squint-probe.cljs, y9d.3) at the
 ;; pinned squint version — squint data against the REAL built tambor

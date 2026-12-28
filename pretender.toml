@@ -37,7 +37,7 @@ cognitive_max = 6
 paths = ["pkg/**", "lib/**"]
 
 [roles.script]
-paths = ["scripts/**", "examples/**"]
+paths = ["scripts/**", "examples/**", "**/apps/bench/**"]
 
 [roles.generated]
 paths = ["**/*.pb.go", "**/*_generated.*"]

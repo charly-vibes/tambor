@@ -17,6 +17,7 @@ import {
   type AppOptions,
   type Effect,
 } from "../src/effects/dispatch.ts";
+import "./fixtures/counter/effects.ts";
 
 const noopView: AppOptions["view"] = () => null;
 
@@ -285,16 +286,6 @@ it("p_container: context holds that size at the next render", () => {
   backend.containerSize = [320, 640];
   app.view();
   expect(seen).toEqual([320, 640]);
-});
-
-// p_counter_effects — derives_from: effect.dispatch.counter_effects
-// generator: num 10 and nums 0, 1, 2 — predicate: num becomes 11 and
-// nums becomes 0, 1, 2, 0
-it("p_counter_effects: num becomes 11 and nums becomes 0, 1, 2, 0", () => {
-  const app = makeApp({ view: noopView, state: { num: 10, nums: [0, 1, 2] } });
-  app.dispatch(["counter-increment", [["keypath", "num"]]]);
-  app.dispatch(["add-counter", [["keypath", "nums"]]]);
-  expect(app.getState()).toEqual({ num: 11, nums: [0, 1, 2, 0] });
 });
 
 // p_clipboard_effects — derives_from: effect.dispatch.clipboard_effects

@@ -23,7 +23,7 @@
 import { beforeEach, afterEach, describe, expect, it } from "vitest";
 
 import { mountDemo, type DebugSnapshot } from "../src/spa/mount.ts";
-import { mountSpa } from "../src/spa/todo-spa.ts";
+import { mountSpa } from "../apps/gallery/todo-spa.ts";
 import { spaFocusView } from "../src/spa/focus.ts";
 import { makeApp, lookupEffect } from "../src/effects/dispatch.ts";
 import { select, type Path } from "../src/effects/paths.ts";
@@ -32,7 +32,7 @@ import { label, rectangle, type Elem } from "../src/views/model.ts";
 import { verticalLayout } from "../src/views/layout.ts";
 import { scrollview } from "../src/components/scrollview/scrollview.ts";
 import { call, render } from "../src/model/component.ts";
-import { todoApp, todoState, NEXT_TEXT_PATH } from "../src/examples/todo/todo.ts";
+import { todoApp, todoState, NEXT_TEXT_PATH } from "../apps/examples/todo/todo.ts";
 import { toggleOptionOf, centreOf } from "./helpers/appview.ts";
 import type { HostDoc } from "../src/interop/domhost.ts";
 

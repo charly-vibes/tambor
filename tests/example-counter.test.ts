@@ -19,14 +19,14 @@ import {
   type TranslateNode,
   type Vec2,
 } from "../src/views/model.ts";
-import { counter, counterCounter } from "../src/views/counter.ts";
+import { counter, counterCounter } from "./fixtures/counter/views.ts";
 import { mouseDown } from "../src/events/event.ts";
 import { dispatch } from "../src/events/dispatch.ts";
 import type { EventElem } from "../src/events/bubble.ts";
 import {
   counter as counterView,
   counterCounter as counterCounterView,
-} from "../src/effects/counter.ts";
+} from "./fixtures/counter/effects.ts";
 import { rootRef, type Ref } from "../src/effects/ref.ts";
 import { makeApp, cell, type Effect } from "../src/effects/dispatch.ts";
 import { makeHeadlessApp } from "../src/app/app.ts";
@@ -208,6 +208,16 @@ it("p_add: nums becomes 0, 1, 2, 0 and a fifth row appears", () => {
   // …and a fifth row appears on the next render
   const after = counterCounterView([0, 1, 2, 0], rootRef(app.getState()).get("nums") as Ref<readonly number[]>) as readonly Elem[];
   expect(after).toHaveLength(5);
+});
+
+// p_counter_effects — derives_from: example.counter.counter_effects
+// generator: num 10 and nums 0, 1, 2 — predicate: num becomes 11 and
+// nums becomes 0, 1, 2, 0
+it("p_counter_effects: num becomes 11 and nums becomes 0, 1, 2, 0", () => {
+  const app = makeApp({ view: noopView, state: { num: 10, nums: [0, 1, 2] } });
+  app.dispatch(["counter-increment", [["keypath", "num"]]]);
+  app.dispatch(["add-counter", [["keypath", "nums"]]]);
+  expect(app.getState()).toEqual({ num: 11, nums: [0, 1, 2, 0] });
 });
 
 // ---------------------------------------------------------------------------

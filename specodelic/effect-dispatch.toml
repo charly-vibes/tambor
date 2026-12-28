@@ -85,12 +85,6 @@ expr = "when the backend gives a container size it is placed in the context unde
 traces_to = "[[effect.dispatch]]"
 
 [[constraints]]
-id = "counter_effects"
-kind = "invariant"
-expr = "counter-increment updates a path with inc, and add-counter updates a path with conj of 0"
-traces_to = "[[effect.dispatch]]"
-
-[[constraints]]
 id = "clipboard_effects"
 kind = "invariant"
 expr = "clipboard-copy and clipboard-cut write the string to the system clipboard through the backend"

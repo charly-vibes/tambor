@@ -32,7 +32,7 @@ import {
   todoState,
   toggle,
   type TodoState,
-} from "../src/examples/todo/todo.ts";
+} from "../apps/examples/todo/todo.ts";
 import { makeOpsApp } from "../src/interop/app.ts";
 import {
   PMap,

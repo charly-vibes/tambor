@@ -1,6 +1,6 @@
 // Purpose: demo-embed contract tests (add-docs-site tasks 7.1/7.2) —
 //   a docs page declaring a demo resolves it through the gallery demo
-//   registry (src/spa/gallery.ts DEMOS) read-only behind the
+//   registry (apps/gallery/gallery.ts DEMOS) read-only behind the
 //   dynamic-import boundary, and the drawn demo appears in the page
 //   stacked above its prose (design D3's third assertion, deferred
 //   from task 6). The chunk-graph half of the spec scenario lives in
@@ -25,7 +25,7 @@
 import { describe, expect, it } from "vitest";
 import { CONTAINER_SIZE_KEY } from "../src/effects/dispatch.ts";
 import { regenerateDocsContent } from "./helpers/docs-content.ts";
-import type { DocsHandle } from "../src/docs/main.ts";
+import type { DocsHandle } from "../apps/docs/main.ts";
 import type { HostDoc, HostElement } from "../src/interop/domhost.ts";
 import { scanOf } from "./helpers/scan.ts";
 import { waitFor } from "./helpers/wait.ts";
@@ -83,7 +83,7 @@ regenerateDocsContent();
 
 describe("docs embeds — p_docs_embeds_resolve_through_gallery_registry", () => {
   it("p_docs_embeds_resolve: a page declaring a demo resolves to the registry entry and load() yields an app", async () => {
-    const { resolveDemo } = await import("../src/docs/embeds.ts");
+    const { resolveDemo } = await import("../apps/docs/embeds.ts");
     const page = {
       title: "Counter",
       statement: "The - / label / + row counts.",
@@ -98,7 +98,7 @@ describe("docs embeds — p_docs_embeds_resolve_through_gallery_registry", () =>
   });
 
   it("p_docs_embeds_resolve: a page declaring no demo resolves to null", async () => {
-    const { resolveDemo } = await import("../src/docs/embeds.ts");
+    const { resolveDemo } = await import("../apps/docs/embeds.ts");
     expect(
       resolveDemo({
         title: "Plain",
@@ -109,7 +109,7 @@ describe("docs embeds — p_docs_embeds_resolve_through_gallery_registry", () =>
   });
 
   it("p_docs_embeds_resolve: an unknown demo id fails loud naming the id", async () => {
-    const { resolveDemo } = await import("../src/docs/embeds.ts");
+    const { resolveDemo } = await import("../apps/docs/embeds.ts");
     expect(() =>
       resolveDemo({
         title: "Broken",
@@ -123,8 +123,8 @@ describe("docs embeds — p_docs_embeds_resolve_through_gallery_registry", () =>
 
 describe("docs embeds — p_docs_embeds_stack_above_prose (D3 third assertion, owed from task 6)", () => {
   it("p_docs_embeds_stack: at 320 px the declared demo's band renders above the page's prose", async () => {
-    const { docsView } = await import("../src/docs/main.ts");
-    const { embedMarker } = await import("../src/docs/embeds.ts");
+    const { docsView } = await import("../apps/docs/main.ts");
+    const { embedMarker } = await import("../apps/docs/embeds.ts");
     const view = docsView(
       {
         page: "example-counter",
@@ -157,9 +157,9 @@ describe("docs embeds — p_docs_embeds_stack_above_prose (D3 third assertion, o
   });
 
   it("p_docs_embeds_stack: the mounted page's demo draws inside the container (spec: the drawn demo appears in the page)", async () => {
-    const { mountDocs } = await import("../src/docs/main.ts");
+    const { mountDocs } = await import("../apps/docs/main.ts");
     const { embedMarker, EMBED_SLOT_HEIGHT } = await import(
-      "../src/docs/embeds.ts"
+      "../apps/docs/embeds.ts"
     );
     const doc = (globalThis as { document?: unknown }).document;
     if (doc === undefined) throw new Error("no document in this environment");

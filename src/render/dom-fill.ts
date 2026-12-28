@@ -25,7 +25,7 @@
 //   queued.
 
 import type { ElementLike } from "./domsim.ts";
-import type { AnyDraw } from "./primitives.ts";
+import type { AnyDraw } from "../views/transforms.ts";
 import {
   height as elemHeight,
   isElem,

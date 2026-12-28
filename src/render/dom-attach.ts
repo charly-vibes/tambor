@@ -12,7 +12,7 @@ import type { Vec2 } from "../views/model.ts";
 import type { TamborEvent } from "../events/event.ts";
 import type { ElementLike, SimEvent } from "./domsim.ts";
 import { globalMove, normalizeDOMEvent } from "./input.ts";
-import type { AnyDraw } from "./primitives.ts";
+import type { AnyDraw } from "../views/transforms.ts";
 
 // What the wiring needs from its backend.
 export interface SurfaceSink {

@@ -51,7 +51,7 @@ traces_to = "[[view.model]]"
 [[constraints]]
 id = "button_bounds"
 kind = "invariant"
-expr = "button bounds equal label bounds plus 12 on each axis"
+expr = "button bounds equal the componentwise maximum of (label bounds plus [12, 12]) and [44, 44] — the corpus touch floor applied to the drawn mirror"
 traces_to = "[[view.model]]"
 
 [[constraints]]

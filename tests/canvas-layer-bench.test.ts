@@ -40,10 +40,10 @@ import {
   panOp,
   layerState,
   type LayerState,
-} from "../src/examples/bench/canvas-layer.ts";
+} from "../apps/bench/scenes/canvas-layer.ts";
 import { rasterize, bufferEquals } from "../src/components/canvas_layer/index.ts";
 import { CanvasBackend } from "../src/render/canvas.ts";
-import type { ImageBuffer } from "../src/render/image.ts";
+import type { ImageBuffer } from "../src/views/image-buffer.ts";
 import { walk, type EventNode } from "./helpers/scrollview.ts";
 import type { Elem } from "../src/views/model.ts";
 import type { EventElem } from "../src/events/bubble.ts";

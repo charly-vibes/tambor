@@ -39,7 +39,7 @@ import {
   type FaultKind,
   type ReviewFaultsState,
   type ReviewState,
-} from "../src/examples/bench/review-faults.ts";
+} from "../apps/bench/scenes/review-faults.ts";
 
 const FAULT_KINDS: readonly FaultKind[] = [
   "duplicate-ack",

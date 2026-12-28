@@ -31,7 +31,7 @@ import {
 import { dispatch } from "../src/events/dispatch.ts";
 import { mouseDown } from "../src/events/event.ts";
 import type { Path } from "../src/effects/paths.ts";
-import { deleteX, todoItem, todoList, type TodoItem } from "../src/examples/todo/todo.ts";
+import { deleteX, todoItem, todoList, type TodoItem } from "../apps/examples/todo/todo.ts";
 import { findNode, scanOf } from "./helpers/scan.ts";
 import { $todo0, $todo1, arbTodoItem, todoPathOf } from "./helpers/todo.ts";
 

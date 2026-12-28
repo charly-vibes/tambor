@@ -2,7 +2,7 @@
 //   2026-11-10): demo-dist/docs/index.html loads main.js as
 //   <script type="module"> and nothing calls mountDocs — importing the
 //   entry must mount the shell into #app by itself (the gallery
-//   spa/main.ts precedent), and a non-browser import (no document)
+//   gallery/main.ts precedent), and a non-browser import (no document)
 //   must stay side-effect-free.
 // Responsibilities: one jsdom test that pre-installs the container and
 //   the mock resize observer, then imports the entry fresh and asserts
@@ -32,7 +32,7 @@ describe("docs boot — p_docs_entry_self_mounts", () => {
     doc.body.appendChild(container);
     // The entry runs its boot block at module evaluation — no explicit
     // mountDocs call anywhere in this test.
-    const mod = await import("../src/docs/main.ts");
+    const mod = await import("../apps/docs/main.ts");
     expect(
       typeof mod.mountDocs,
       "entry still exports the explicit mount seam",

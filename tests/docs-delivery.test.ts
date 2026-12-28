@@ -3,7 +3,7 @@
 //   task 10.1 RED) — running the real scripts/build-spa.mjs must land
 //   demo-dist/docs/ with the docs index using relative chunk paths,
 //   keep every generated page body behind a dynamic import (nothing
-//   under src/docs/content/generated rides the initial chunk's static
+//   under apps/docs/content/generated rides the initial chunk's static
 //   closure), hold the initial docs shell within the declared gzip
 //   ceiling, and serve the index at /docs/ from the demo-dist tree.
 // Responsibilities: run build-spa once under the heavy lock (demo-dist
@@ -68,7 +68,7 @@ function metafileOutputs(): MetaOutputs {
 
 function docsEntryOutput(outputs: MetaOutputs): string | undefined {
   return Object.keys(outputs).find(
-    (path) => outputs[path]?.entryPoint === "src/docs/main.ts",
+    (path) => outputs[path]?.entryPoint === "apps/docs/main.ts",
   );
 }
 
@@ -76,8 +76,8 @@ function docsEntryOutput(outputs: MetaOutputs): string | undefined {
 // rides the shell, the page modules do not (docs-embeds-chunk split).
 function isPageBody(input: string): boolean {
   return (
-    input.includes("src/docs/content/generated/") &&
-    !input.endsWith("src/docs/content/generated/registry.ts")
+    input.includes("apps/docs/content/generated/") &&
+    !input.endsWith("apps/docs/content/generated/registry.ts")
   );
 }
 

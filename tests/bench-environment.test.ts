@@ -46,12 +46,12 @@ import {
   statusLine,
   targetOf,
   type EnvState,
-} from "../src/examples/bench/environment-model.ts";
+} from "../apps/bench/scenes/environment-model.ts";
 import {
   ENV_PATH,
   createEnvironmentApp,
   environmentState,
-} from "../src/examples/bench/environment.ts";
+} from "../apps/bench/scenes/environment.ts";
 
 // A cycle of k timed ops through one strategy, from a fresh seed.
 function cycle(k: number, op: (s: EnvState) => EnvState): EnvState {

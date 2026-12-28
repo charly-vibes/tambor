@@ -13,7 +13,7 @@
 
 import { expect, it } from "vitest";
 
-import { DEMOS, } from "../src/spa/gallery.ts";
+import { DEMOS, } from "../apps/gallery/gallery.ts";
 import { registerSpaFocus } from "../src/spa/focus.ts";
 import { dispatch } from "../src/events/dispatch.ts";
 import { keyPress, mouseDown } from "../src/events/event.ts";
@@ -21,7 +21,7 @@ import { keyPress, mouseDown } from "../src/events/event.ts";
 // The demo module is loaded through the gallery's dynamic import
 // boundary; the test imports the factory directly (the same function
 // the registry's load() resolves).
-const { createEditorApp } = await import("../src/examples/editor.ts");
+const { createEditorApp } = await import("../apps/examples/editor.ts");
 
 it("the gallery registers the editor demo", () => {
   const demo = DEMOS.find((d) => d.id === "editor");

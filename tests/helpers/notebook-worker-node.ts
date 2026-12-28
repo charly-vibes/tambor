@@ -9,14 +9,14 @@
 //   precedent).
 // Rationale: workers exist in node >= 12 (worker_threads), so the
 //   killability contract is verified against a real Worker, not a mock;
-//   the bundle mirrors src/examples/notebook/worker.ts (self.onmessage)
+//   the bundle mirrors apps/examples/notebook/worker.ts (self.onmessage)
 //   one platform over (parentPort.on), keeping the envelope contract
 //   shared — the logo harness precedent (logo-worker-node.ts).
 
 // @ts-expect-error test-only node access (tsconfig types exclude node)
 import { parentPort } from "node:worker_threads";
 
-import { runNotebook, type NotebookRunRequest } from "../../src/examples/notebook/worker-main.ts";
+import { runNotebook, type NotebookRunRequest } from "../../apps/examples/notebook/worker-main.ts";
 
 parentPort?.on("message", (m: unknown) => {
   parentPort?.postMessage(runNotebook(m as NotebookRunRequest));

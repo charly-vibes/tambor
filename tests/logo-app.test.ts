@@ -26,8 +26,8 @@ import {
   runLogo,
   clearLogo,
   type LogoState,
-} from "../src/examples/logo/logo.ts";
-import { EXAMPLES } from "../src/examples/logo/interpreter.ts";
+} from "../apps/examples/logo/logo.ts";
+import { EXAMPLES } from "../apps/examples/logo/interpreter.ts";
 import { scanOf } from "./helpers/scan.ts";
 import type { Node } from "../src/views/model.ts";
 

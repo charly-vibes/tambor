@@ -29,7 +29,7 @@ import {
 
 // Derived from the gallery registry (the bench apps extended it; a
 // literal here went stale and failed every mounts-test — tambor-ibh).
-import { DEMOS } from "../../src/spa/gallery.ts";
+import { DEMOS } from "../../apps/gallery/gallery.ts";
 const DEMO_IDS = DEMOS.map((d) => d.id);
 // id -> drawn nav title (the select demo's id differs from its title).
 const NAV_TITLES: Readonly<Record<string, string>> = {

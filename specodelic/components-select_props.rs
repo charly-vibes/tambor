@@ -26,10 +26,12 @@ fn p_header_toggle() {
 
 // id: p_header_label
 // generator: options this, that, the-other and selected that
-// predicate: label is That, and with nil it is no selection
+// predicate: label is That, and with nil it is no selection meeting the 4.5:1 contrast floor
 #[test]
 fn p_header_label() {
-    todo_predicate!("label is That, and with nil it is no selection");
+    todo_predicate!(
+        "label is That, and with nil it is no selection meeting the 4.5:1 contrast floor"
+    );
 }
 
 // id: p_list_open

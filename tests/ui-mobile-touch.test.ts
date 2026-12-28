@@ -35,7 +35,7 @@ import { render, type ComponentCall } from "../src/model/component.ts";
 import { makeHeadlessApp, type HeadlessApp } from "../src/app/app.ts";
 import { select, type Path } from "../src/effects/paths.ts";
 import { button as hoverButton } from "../src/components/hover/hover.ts";
-import { counter } from "../src/views/counter.ts";
+import { counter } from "./fixtures/counter/views.ts";
 
 // The ui-mobile layer under test (src/ui/).
 import {
@@ -45,7 +45,7 @@ import {
 } from "../src/ui/touch.ts";
 import { slopDispatch, touchTargets } from "../src/ui/slop.ts";
 import { findAll } from "./helpers/scan.ts";
-import { todoItem } from "../src/ui/fixture_todo.ts";
+import { todoItem } from "./fixtures/fixture_todo.ts";
 
 const ROOT_EXTRA: Path = [["keypath", "::extra"]];
 

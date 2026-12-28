@@ -14,7 +14,7 @@
 //   measured the naive per-line ingest climbing ~+70 ms per extra 1000
 //   lines — every append copying the whole ever-growing corpus — while
 //   a bounded window held flat (83 ms); the inline pattern
-//   (src/examples/bench/log-stream.ts ringAppendOp) proved the
+//   (apps/bench/scenes/log-stream.ts ringAppendOp) proved the
 //   bound inside the bench app by slicing the newest capacity items
 //   per append, which is allocation-bounded but still O(capacity) per
 //   append. This component keeps the slice discipline's state shape
