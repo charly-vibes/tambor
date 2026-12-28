@@ -26,7 +26,30 @@ export type SpecialSymbol =
 
 export type Navigator = readonly [name: string, ...args: unknown[]];
 export type Step = Navigator | SpecialSymbol;
-export type Path = readonly Step[];
+/**
+ * A lens from the state type S to the focused type T: at runtime the
+ * navigator steps and nothing else. The phantom members never exist on a
+ * value (types_erased); a bare `Path` leaves both ends open. __state is a
+ * method so the root compares bivariantly: an open path fits any app, a
+ * path rooted in an unrelated state fits none.
+ */
+export type Path<S = unknown, T = unknown> = readonly Step[] & {
+  __state?(state: S): void;
+  readonly __focus?: T;
+  /** a plain path is never a collect path */
+  readonly __collect?: never;
+};
+
+/**
+ * A path prefixed by a collect-one step: the value at the collected path C
+ * is prepended to the update function parameters; F is the final focus.
+ */
+export type CollectPath<S, C, F = C> = readonly Step[] & {
+  __state?(state: S): void;
+  readonly __collected?: C;
+  readonly __focus?: F;
+  readonly __collect: true;
+};
 export type Pred = (x: unknown) => boolean;
 
 /** Carve-out (constant lookup table): read-only, filled once at load and

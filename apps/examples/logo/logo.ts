@@ -164,11 +164,9 @@ export function createLogoApp(): App {
   // wire; only a public dispatch re-draws.
   const app: App = {
     view: () => logoView(opsApp.getState() as LogoState, {}),
-    dispatch: (batch, ...rest) => {
-      void rest;
-      opsApp.dispatch(batch);
-    },
+    dispatch: (batch) => void opsApp.dispatch(batch),
     getState: () => opsApp.getState(),
+    profile: "strict",
     // the demo's own lane store (ops-app is the interop seam, not an
     // effects.makeApp, so it carries no lane of its own)
     getLane: (): LaneStore => lane,

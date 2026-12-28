@@ -1,0 +1,11 @@
+archetype = "PF"
+authored_with = "0.13.0"
+derived_from = "p_scissor_clip@4387f88847e7"
+description = "pointer events outside the half-open rect yield nothing and the others are delivered"
+falsifiability_class = "safety"
+id = "p-scissor-clip"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=p_scissor_clip"

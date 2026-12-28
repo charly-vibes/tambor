@@ -42,11 +42,12 @@ reconciliation).
 
 ### Requirement: Scissor clips pointer events to the rect
 
-A `scissor` wrapper SHALL drop position-bearing events whose position
-falls outside its rectangle after local-frame mapping, and SHALL pass
-events without a position (keyboard, global) through unchanged —
-scissor is a draw clip with a matching input clip, never an input
-gate for non-positional events.
+A `scissor` wrapper SHALL drop pointer events (mouse-down, mouse-up,
+mouse-move, scroll, drop) whose position falls outside its rectangle
+after local-frame mapping, and SHALL pass keyboard, clipboard and
+global events through unchanged — scissor is a draw clip with a
+matching input clip, never an input gate for the events delivered to
+every descendant.
 
 #### Scenario: press outside the clip is inert
 

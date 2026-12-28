@@ -11,11 +11,12 @@
 import { afterEach, expect, it, vi } from "vitest";
 
 import { makeApp, type DispatchCommit, type EffectContext } from "../src/effects/dispatch.ts";
+import type { Path } from "../src/effects/paths.ts";
 import { mountDemo } from "../src/spa/mount.ts";
 import { label, on, type Elem } from "../src/views/model.ts";
 import type { HostDoc } from "../src/interop/domhost.ts";
 
-const N: readonly unknown[] = [["keypath", "n"]];
+const N: Path = [["keypath", "n"]];
 const bump = ["update", N, (n: number) => n + 1] as const;
 
 /** Queues animation frames; `pump` runs what is queued. */

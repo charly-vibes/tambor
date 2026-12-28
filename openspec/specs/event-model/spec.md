@@ -16,7 +16,10 @@ Port of the default protocol implementations in `membrane.ui` (the `Object` exte
 |----|------|------|-----------|
 | hit_half_open | invariant | a node accepts a pointer position only when 0 <= x - originX < width and 0 <= y - originY < height, so the right and bottom edges are exclusive | [[event.model]] |
 | local_pos_passed | invariant | a pointer handler receives the position relative to its own node origin | [[event.model]] |
-| coords_translated | invariant | descending through Translate(x, y) subtracts x and y from the event position | [[event.model]] |
+| coords_translated | invariant | descending through a transform wrapper maps the event position into the child frame: Translate(x, y) subtracts x and y, Scale(sx, sy) divides by the factors and Rotate(theta) rotates back by theta about the wrapper origin | [[event.model]] |
+| keyed_transparent | invariant | a keyed wrapper delivers every event as its inner node does and the key carries no event semantics | [[event.model]] |
+| scissor_clips_pointer | invariant | a scissor wrapper yields nothing for a mouse-down, mouse-up, mouse-move, scroll or drop outside its half-open rect and forwards key, clipboard and global events unchanged | [[event.model]] |
+| router_exhaustive | invariant | the wire table and the leaf set type-check against the closed node union, and a tag outside the union throws under strict naming the tag and is logged and skipped under membrane | [[event.model]] |
 | pointer_first_match | invariant | for mouse-event, mouse-move, scroll and drop the children are tried in reverse order and the first non-empty intent list wins, and later children are not consulted | [[event.model]] |
 | down_handler_terminal | invariant | an on-mouse-down node calls its handler on a mouse-down inside bounds and does not descend into its children for that event | [[event.model]] |
 | up_handler_descends | invariant | an on-mouse-down node forwards a mouse-up to its children in reverse order, and symmetrically an on-mouse-up node forwards a mouse-down | [[event.model]] |
@@ -29,7 +32,7 @@ Port of the default protocol implementations in `membrane.ui` (the `Object` exte
 | event_pure | invariant | dispatching an event never mutates the view tree or state | [[event.model]] |
 | pointer_unified | invariant | mouse, touch and pen input normalise to one pointer shape with position, button, down flag, modifiers and pointerType | [[event.model]] |
 | tap_vs_drag | invariant | a pointer-up within 10 px and 300 ms of its pointer-down is a tap, which emits mouse-down then mouse-up, and anything else is a drag | [[event.model]] |
-| pointer_group_index | invariant | for a group with at least 64 children a pointer delivery consults a bounds index over the children — cached on the group's identity — and tries the containing candidates in original-position order until one responds, byte-identically to the reverse linear walk; groups below the threshold and groups whose subtree contains a bubble or wrap node keep the reverse linear walk | [[event.model]] |
+| pointer_group_index | invariant | for a group with at least 64 children a pointer delivery consults a bounds index over the children — cached on the group's identity — and tries the containing candidates in original-position order until one responds, byte-identically to the reverse linear walk; groups below the threshold and groups whose subtree contains a bubble, wrap, scale or rotate node or a tag outside the node union keep the reverse linear walk | [[event.model]] |
 
 ## Model
 
@@ -69,6 +72,10 @@ Port of the default protocol implementations in `membrane.ui` (the `Object` exte
 | p_tap | unit | [[event.model.tap_vs_drag]] | random down-up pairs | classification matches the slop and time thresholds |
 | p_pointer_index_equiv | unit | [[event.model.pointer_group_index]] | groups of 80 generated interactive children (handlers, buttons, plain leaves, nested translates) probed by pointer events at generated positions | the indexed delivery equals the naive child loop — first non-empty intent list scanning from the end — on every probe |
 | p_pointer_index_bubble | unit | [[event.model.pointer_group_index]] | a large group carrying a bubble and a wrap whose synthesized intents require no bounds containment | the synthesized intents are still delivered and the topmost hit child still wins |
+| p_keyed_transparent | unit | [[event.model.keyed_transparent]] | buttons bare and under one or nested keyed wrappers, hit and missed | each wrapped delivery returns the intent list of the bare node |
+| p_inverse_map | unit | [[event.model.coords_translated]] | handlers under scale and under a 90 degree rotate, alone and in a group of 70, probed inside and outside the transformed frame | a handler sees the position in its own frame, does not fire outside it, and the group delivers as the wrapper alone does |
+| p_scissor_clip | unit | [[event.model.scissor_clips_pointer]] | pointer, key and global events probed inside, on the edge of and outside a scissor rect | pointer events outside the half-open rect yield nothing and the others are delivered |
+| p_router_unknown | unit | [[event.model.router_exhaustive]] | a tag outside the union under each profile, bare, gated and among siblings | strict throws naming the tag and membrane logs it, skips it and delivers the siblings |
 
 ## Requirements
 
@@ -179,3 +186,107 @@ Every property row SHALL be verified by exactly one dedicated scenario;
 - **THEN** classification matches the slop and time thresholds
 - **VERIFIES** [[event.model.p_tap]]
 
+#### Scenario: p_keyed_transparent
+
+- **WHEN** buttons bare and under one or nested keyed wrappers, hit and missed
+- **THEN** each wrapped delivery returns the intent list of the bare node
+- **VERIFIES** [[event.model.p_keyed_transparent]]
+
+#### Scenario: p_inverse_map
+
+- **WHEN** handlers under scale and under a 90 degree rotate, alone and in a group of 70, probed inside and outside the transformed frame
+- **THEN** a handler sees the position in its own frame, does not fire outside it, and the group delivers as the wrapper alone does
+- **VERIFIES** [[event.model.p_inverse_map]]
+
+#### Scenario: p_scissor_clip
+
+- **WHEN** pointer, key and global events probed inside, on the edge of and outside a scissor rect
+- **THEN** pointer events outside the half-open rect yield nothing and the others are delivered
+- **VERIFIES** [[event.model.p_scissor_clip]]
+
+#### Scenario: p_router_unknown
+
+- **WHEN** a tag outside the union under each profile, bare, gated and among siblings
+- **THEN** strict throws naming the tag and membrane logs it, skips it and delivers the siblings
+- **VERIFIES** [[event.model.p_router_unknown]]
+
+### Requirement: coords_translated
+
+Position-bearing events SHALL be routed in the local frame of every
+transform wrapper they descend through: `translate` subtracts its
+origin (unchanged), `scale` inverse-maps the position through its
+factors, and `rotate` inverse-rotates the position about the wrapper
+origin — so a node's handlers receive positions in the node's own
+coordinate frame regardless of the transform stack above it.
+
+#### Scenario: scaled frame receives local position
+
+- **WHEN** a pointer event lands inside a button placed under
+  `scale(2, 2, button)`
+- **THEN** the button's handler fires with the position inverse-mapped
+  into the button's own frame, and a press outside the scaled frame
+  does not fire it
+
+#### Scenario: rotated frame receives local position
+
+- **WHEN** a pointer event lands inside a node under `rotate(90°, n)`
+- **THEN** the handler fires with the position inverse-rotated into
+  the node's frame
+
+### Requirement: Keyed wrappers are transparent to events
+
+The event router SHALL route through a `keyed` wrapper exactly as
+through its inner node — a handler under `keyed(k, n)` SHALL fire with
+the same intents as the same handler on `n` unkeyed — and the key
+SHALL carry no event semantics (keys exist for the renderer's
+reconciliation).
+
+#### Scenario: handler under keyed fires
+
+- **WHEN** a pointer event hits a button wrapped in `keyed(1, b)` at
+  the same position that fires `b` bare
+- **THEN** the wrapped button returns the same intent list as the bare
+  one
+
+### Requirement: Scissor clips pointer events to the rect
+
+A `scissor` wrapper SHALL drop pointer events (mouse-down, mouse-up,
+mouse-move, scroll, drop) whose position falls outside its rectangle
+after local-frame mapping, and SHALL pass keyboard, clipboard and
+global events through unchanged — scissor is a draw clip with a
+matching input clip, never an input gate for the events delivered to
+every descendant.
+
+#### Scenario: press outside the clip is inert
+
+- **WHEN** a pointer event lands outside the scissor rectangle over a
+  button inside the clip
+- **THEN** the button returns no intents
+
+#### Scenario: keyboard passes the clip
+
+- **WHEN** a key event descends through a scissor wrapper
+- **THEN** the wrapper forwards it unchanged to its children
+
+### Requirement: The router table is exhaustive
+
+The event router SHALL type-check its wire table against the closed
+Node union (`satisfies Record<WrapperTag, Wire>`) and its leaf set
+against the union's leaf tags, so a new node type without a wire or a
+leaf declaration fails to compile; a tag that reaches the router
+outside the union SHALL throw under the strict profile (naming the
+tag) and be logged-and-skipped under the membrane profile.
+
+#### Scenario: missing wire fails to compile
+
+- **WHEN** a wrapper node type is added to the union without adding a
+  wire
+- **THEN** the router module fails to compile on the `satisfies`
+  check
+
+#### Scenario: unknown host tag throws under strict
+
+- **WHEN** a view object with an unrecognized `type` reaches the
+  router under the strict profile
+- **THEN** the router throws naming the tag (membrane profile: logged
+  and skipped)

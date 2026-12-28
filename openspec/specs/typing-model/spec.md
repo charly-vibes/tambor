@@ -26,7 +26,7 @@ The port target is TypeScript (strict), not vanilla JS. Types give the port thin
 | dollar_keys_derived | invariant | the props type of a component maps each key k to k and to a dollar-k of type Path<Root, P[k]> using key remapping, so a missing or mistyped dollar prop fails to compile | [[typing.model]] |
 | defaults_typed | invariant | a declared default makes the prop optional at the call site and non-optional inside the component body | [[typing.model]] |
 | context_augmentable | invariant | the context type is an interface that applications extend by declaration merging, with focus as a built-in member | [[typing.model]] |
-| effect_union | invariant | Effect is a discriminated tuple union whose built-ins update, set, get and delete carry typed paths, and applications register custom effects by extending an EffectMap interface | [[typing.model]] |
+| effect_union | invariant | Effect is a discriminated tuple union whose built-ins update, set, get and delete carry typed paths, and applications register custom effects in the EffectMap they give makeApp, whose argument types join that app's union | [[typing.model]] |
 | dispatch_checked | invariant | dispatch accepts only members of the Effect union and rejects an unregistered effect type or wrong argument types at compile time | [[typing.model]] |
 | handler_signatures | invariant | each event handler type has a fixed signature, for example a mouse-down handler takes a Vec2 and returns readonly Effect[], and a wrap-on handler receives the typed default handler first | [[typing.model]] |
 | intercept_typed | invariant | on(type, fn) infers the parameters of fn from the registered effect type so the argument types are checked | [[typing.model]] |
@@ -79,6 +79,33 @@ The port target is TypeScript (strict), not vanilla JS. Types give the port thin
 | p_serialisable | unit | [[typing.model.serialisable_effects]] | add-todo and update with a function | add-todo round-trips through JSON and the update effect is marked function-bearing |
 
 ## Requirements
+
+### Requirement: Typed surface is the core API
+
+The typed application API — `makeApp<S, E extends EffectMap>` with the
+`S`-typed view and handlers, the app's discriminated effect union, and
+the typed path builders — SHALL be provided by the core dispatcher and
+path modules themselves, not by a side module; a separate typed
+facade module SHALL NOT exist. The corpus type rows
+(`dispatch_checked`, `effect_union`, `intercept_typed`,
+`navigator_types`) SHALL be verified against the core API.
+
+The union closes when the effect keys are known: an app given a map with
+literal keys (`{}` included) dispatches the builtins and those keys; an
+app with no `effects`, or a map typed `EffectMap`, stays open.
+
+#### Scenario: type rows verify against the core
+
+- **WHEN** the typing-model type tests run
+- **THEN** they import only the core barrels (no side facade module
+  exists) and pass, including the negative @ts-expect-error pins for
+  an unknown effect type and a wrong effect payload
+
+#### Scenario: the facade is gone
+
+- **WHEN** the repository is searched for the former side typing
+  module
+- **THEN** no such module exists and no import references it
 
 ### Requirement: Property coverage mirror
 

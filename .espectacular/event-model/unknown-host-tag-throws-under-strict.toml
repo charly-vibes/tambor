@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "the router throws naming the tag"
+falsifiability_class = "safety"
+id = "unknown-host-tag-throws-under-strict"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=an.unknown.host.tag.throws.under.strict"

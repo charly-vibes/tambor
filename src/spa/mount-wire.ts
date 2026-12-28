@@ -323,7 +323,7 @@ function wireRoute(
     const view = viewFor();
     phaseTimers.endSpan();
     phaseTimers.startSpan("handler");
-    const intents = dispatch(view, ev);
+    const intents = dispatch(view, ev, app.profile);
     rerender.setRouted(true);
     try {
       if (intents.length > 0) app.dispatch(intents);

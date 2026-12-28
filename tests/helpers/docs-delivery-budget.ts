@@ -101,13 +101,14 @@ import { staticClosure, type MetaOutputs } from "./metafile.ts";
 // checkbox with their PNG encoder, the sibling-container redraw fix,
 // global pointer moves, the checked select-row looks); again to
 // 40835 B for the closed node union, context-owned measure and app
-// disposal; again to 41564 B for transactional effects. Re-record
+// disposal; again to 41564 B for transactional effects,
+// then 41952 B for the exhaustive router and typed core API. Re-record
 // ritual: when the docs entry or content ships a bigger
 // measured shell — run the build, read the measured gzip the test
 // reports, update THIS ONE constant, and run tools/stamp-docs.sh if
 // the demo-dist total changed too (it stamps README/EVALUATION from
 // the same metafile).
-export const DOCS_SHELL_GZIP_CEILING_BYTES = 41564;
+export const DOCS_SHELL_GZIP_CEILING_BYTES = 41952;
 
 // The measured shell gzip for a docs entry output: the gzip of every
 // file in its static-import closure (shared chunks ride the initial

@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "the wrapped button returns the bare intent list"
+falsifiability_class = "safety"
+id = "handler-under-keyed-fires"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=a.handler.under.keyed.fires"

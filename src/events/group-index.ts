@@ -10,16 +10,18 @@
 //   responds. Children whose bounds do not contain the position are
 //   skipped, which is invisible: every bounds-gated node (handler,
 //   button, mismatched pointer forward) would fail its own gate
-//   anyway. The carve-out: a subtree containing a bubble or wrap node
-//   keeps the linear walk — those apply a function to the child
-//   results and may synthesize intents from empty ones
-//   (on_bubble_raw, wrap_on_middleware), which no bounds containment
-//   justifies. The index is cached on the group's identity — the
+//   anyway. The carve-outs keeping the linear walk: a subtree with a
+//   bubble or wrap node applies a function to the child results and may
+//   synthesize intents from empty ones (on_bubble_raw,
+//   wrap_on_middleware), which no bounds containment justifies; a scale
+//   or rotate node moves its content outside the box its origin and
+//   bounds describe; a tag outside the union is the router's to reject
+//   and has no children() to inspect. The index is cached on the group's identity — the
 //   route-time view cache (tambor-8xm) keeps group identity stable
 //   across a no-change event stream, the same trust the cache itself
 //   holds.
 
-import { bounds, children, isGroup, origin, type Elem } from "../views/model.ts";
+import { bounds, children, isElem, isGroup, origin, type Elem } from "../views/model.ts";
 import { buildHitIndex, hitCandidates, type HitIndex } from "../model/spatial-index.ts";
 import type { IntentList } from "./bubble.ts";
 import type { TamborEvent } from "./event.ts";
@@ -49,14 +51,14 @@ interface GroupIndex {
  * group. */
 const GROUP_INDEXES = new WeakMap<object, GroupIndex>();
 
-// A bubble or wrap anywhere in the subtree disqualifies the index:
-// both apply a function to the child results and may return intents
-// even when the children produce none.
-function subtreeSynthesizes(elem: Elem): boolean {
+/** True when the box of origin and bounds cannot stand for the subtree. */
+function subtreeUnindexable(elem: Elem): boolean {
   if (elem == null) return false;
-  if (isGroup(elem)) return elem.some(subtreeSynthesizes);
-  if (elem.type === "bubble" || elem.type === "wrap") return true;
-  return children(elem).some(subtreeSynthesizes);
+  if (isGroup(elem)) return elem.some(subtreeUnindexable);
+  if (!isElem(elem)) return true;
+  const { type } = elem;
+  if (type === "bubble" || type === "wrap" || type === "scale" || type === "rotate") return true;
+  return children(elem).some(subtreeUnindexable);
 }
 
 // The lowest coordinates at which a pointer can still reach a handler
@@ -83,12 +85,12 @@ function reach(elem: Elem): readonly [number, number] {
 function groupChildIndex(elems: readonly Elem[]): GroupIndex {
   const cached = GROUP_INDEXES.get(elems);
   if (cached !== undefined) return cached;
-  let synthesized = false;
+  let linear = false;
   const items: IndexItem[] = [];
   for (let i = 0; i < elems.length; i++) {
     const elem = elems[i]!;
-    if (subtreeSynthesizes(elem)) {
-      synthesized = true;
+    if (subtreeUnindexable(elem)) {
+      linear = true;
       break;
     }
     const [ox, oy] = origin(elem);
@@ -98,14 +100,14 @@ function groupChildIndex(elems: readonly Elem[]): GroupIndex {
     const y = Math.min(oy, ry);
     items.push({ x, y, w: ox + w - x, h: oy + h - y, elem });
   }
-  const built: GroupIndex = { index: synthesized ? null : buildHitIndex(items, GROUP_INDEX_CELL) };
+  const built: GroupIndex = { index: linear ? null : buildHitIndex(items, GROUP_INDEX_CELL) };
   GROUP_INDEXES.set(elems, built);
   return built;
 }
 
 // Pointer delivery over one group's children: the index path above
 // the threshold, the reverse linear walk below it (and for the
-// synthesis carve-out) — first non-empty intent list wins.
+// carve-outs) — first non-empty intent list wins.
 export function dispatchPointerGroup(
   elems: readonly Elem[],
   event: TamborEvent,

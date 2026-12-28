@@ -2,11 +2,12 @@
 //   and scissor nodes (tambor-df2m).
 // Responsibilities: pointer delivery through a handler wrapping an
 //   image and across sibling groups containing a scissor, on both
-//   sides of the spatial-index threshold; unlisted node types still
-//   throw.
+//   sides of the spatial-index threshold; unlisted node types are sized
+//   from their drawables.
 // Rationale: openspec/specs/event-model/spec.md routes by node bounds,
-//   so every node a view may legitimately hold needs geometry; unknown
-//   types stay loud rather than being sized as empty.
+//   so every node a view may hold needs geometry; an unknown type is
+//   sized like the draw fallback (backend-render primitive_set) and the
+//   router, not geometry, rejects it.
 
 import { describe, expect, it } from "vitest";
 
@@ -31,8 +32,9 @@ describe("routing over image and scissor nodes", () => {
     expect(dispatch(siblings, mouseDown([5, 5]))).toEqual([["hit"]]);
   });
 
-  it("still throws on an unlisted node type", () => {
-    const foreign = { type: "mystery" } as unknown as Elem;
-    expect(() => bounds(foreign)).toThrow("unreachable node type: mystery");
+  it("sizes an unlisted node type from its drawables", () => {
+    const foreign = { type: "mystery", drawables: [rectangle(10, 20)] } as unknown as Elem;
+    expect(bounds([foreign])).toEqual([10, 20]);
+    expect(bounds({ type: "mystery" } as unknown as Elem)).toEqual([0, 0]);
   });
 });

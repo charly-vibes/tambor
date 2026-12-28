@@ -30,13 +30,13 @@ import {
   nth,
   root,
   select,
-  set,
+  setPath,
   take,
-  update,
+  updatePath,
+  type AppEffect,
   type CollectPath,
   type Path,
-} from "../src/typing/path.ts";
-import type { Effect } from "../src/typing/effects.ts";
+} from "../src/core.ts";
 
 // The todos state the path rows use.
 interface Todos {
@@ -68,8 +68,8 @@ it("p_readonly: assigning to a node or effect field is a compile error", () => {
   }
   // effect tuples are readonly
   const $count = key(root<RootState>(), "num");
-  const eff: Effect = ["update", $count, (n: number) => n];
-  function mutateEffect(assigned: Effect): void {
+  const eff: AppEffect<RootState, Record<never, never>> = ["update", $count, (n: number) => n];
+  function mutateEffect(assigned: AppEffect<RootState, Record<never, never>>): void {
     // @ts-expect-error effect tuples are readonly
     assigned[0] = "set";
   }
@@ -110,7 +110,7 @@ it("p_path: composing Path<S,A> with Path<A,B> yields Path<S,B> and select retur
   expectTypeOf(select(state, $first)).toEqualTypeOf<string>();
   expect(select(state, $first)).toBe("milk");
   // set requires a T
-  const next = set(state, $first, "butter");
+  const next = setPath(state, $first, "butter");
   expect(select(next, $first)).toBe("butter");
   expect(state.todos[0]).toBe("milk");
 });
@@ -126,7 +126,7 @@ it("p_mismatch: setting a string through Path<S, number> is a compile error", ()
   const state: State = { count: 0 };
   // @ts-expect-error setting a string through a number path is a
   // compile error
-  set(state, $count, "many");
+  setPath(state, $count, "many");
 });
 
 // p_navigators — derives_from: typing.model.navigator_types
@@ -154,7 +154,7 @@ it("p_navigators: the inferred navigator types match the documented table", () =
   const $collected = compose(collectOne($todos), $first);
   expectTypeOf($collected).toEqualTypeOf<CollectPath<Todos, readonly string[], string>>();
   const state: Todos = { todos: ["a", "b"], count: 2 };
-  const next = update(state, $collected, (collected, old) => {
+  const next = updatePath(state, $collected, (collected, old) => {
     expectTypeOf(collected).toEqualTypeOf<readonly string[]>();
     expectTypeOf(old).toEqualTypeOf<string>();
     return collected.length > 0 ? `${old}!` : old;

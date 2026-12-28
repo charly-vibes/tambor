@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "the typing tests import only the core and reject wrong programs"
+falsifiability_class = "safety"
+id = "type-rows-verify-against-the-core"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=type.rows.verify.against.the.core"

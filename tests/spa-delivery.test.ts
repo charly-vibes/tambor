@@ -83,8 +83,9 @@ import {
 // (+202 B); again to 166536 B for the closed node union, context-owned
 // settings and app disposal (+1032 B); again to 170118 B for effect
 // profiles, data-out effects, transactional batches and ctx.later
-// (+3582 B).
-const BASELINE_GZIP_BYTES = 170118;
+// (+3582 B). Then 172664 B
+// for the exhaustive router, wrapper routing and the typed core API.
+const BASELINE_GZIP_BYTES = 172664;
 
 let heavyRelease: HeavyRelease | undefined;
 

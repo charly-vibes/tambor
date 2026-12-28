@@ -14,6 +14,19 @@
 export * from "./views/model.ts";
 export * from "./views/layout.ts";
 export * from "./effects/paths.ts";
+export { defui, type AppContext, type CallProps, type DefuiComponent, type DollarProps } from "./effects/component.ts";
+export {
+  typedOn,
+  type AppDispatch,
+  type AppEffect,
+  type DefaultHandler,
+  type Effects,
+  type FunctionBearing,
+  type MouseDownHandler,
+  type TypedDispatch,
+  type TypedOn,
+  type WrapOnHandler,
+} from "./effects/effect-types.ts";
 export {
   defaultHandler,
   makeApp,

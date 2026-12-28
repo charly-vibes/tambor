@@ -18,13 +18,11 @@ import {
   label as labelNode,
   type Label,
 } from "../src/views/model.ts";
-import { key, root, type Path } from "../src/typing/path.ts";
-import type { AppContext } from "../src/typing/context.ts";
-import { defui, type CallProps } from "../src/typing/component.ts";
+import { defui, key, root, type AppContext, type CallProps, type Path } from "../src/core.ts";
 
 // p_context — applications extend the context type by declaration
 // merging (context_augmentable).
-declare module "../src/typing/context.ts" {
+declare module "../src/effects/component.ts" {
   interface AppContext {
     readonly theme: string;
   }

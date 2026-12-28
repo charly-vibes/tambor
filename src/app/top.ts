@@ -102,13 +102,14 @@ export function topEventHandler(
   state: unknown,
   view: Elem,
   event: TamborEvent,
+  profile?: Profile,
 ): IntentList {
   const scrollState = select(state, SCROLL_STATE_PATH) as ScrollState | null | undefined;
   if (scrollState) {
     const wired = scrollWire(scrollState, event);
     if (wired !== undefined) return wired;
   }
-  const intents = dispatch(view, event);
+  const intents = dispatch(view, event, profile);
   if (event.type === "mouse-down") {
     return mouseDownWire(state, intents, event);
   }
@@ -231,7 +232,7 @@ export function makeTopApp(options: TopAppOptions): TopApp {
     send(event: TamborEvent): void {
       // the root routes the event to the (wrapped) view and passes the
       // top-handled result to the dispatcher, exactly once per event
-      app.dispatch(topEventHandler(app.getState(), topView(app.view()), event));
+      app.dispatch(topEventHandler(app.getState(), topView(app.view()), event, options.profile));
     },
     render: () => topView(app.view()),
     getState: () => app.getState(),

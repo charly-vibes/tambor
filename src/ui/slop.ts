@@ -4,10 +4,12 @@
 //   layout bounds, and overlapping slop regions resolve to the target
 //   whose centre is nearest the touch point.
 // Responsibilities: touchTargets(elem) scans the interactive targets of
-//   a tree with their absolute origins; slopRegion computes the padded
-//   hit region; pickTarget resolves containment and nearest centre;
-//   slopDispatch(elem, event) routes touch pointer events through the
-//   slop layer and passes everything else to the plain dispatcher.
+//   a tree with their screen origins and the wrappers above them;
+//   slopRegion computes the padded hit region; pickTarget resolves
+//   reachability, containment and nearest centre;
+//   slopDispatch(elem, event, profile) routes touch pointer events
+//   through the slop layer and passes everything else to the plain
+//   dispatcher.
 // Rationale: openspec/specs/ui-mobile/spec.md hit_slop and slop_resolves_overlap are
 //   the design authority. The 44-by-44 minimum and the unchanged drawn
 //   size are hit_slop's own words (the per-axis maximum matches the
@@ -18,19 +20,25 @@
 //   the local position first and the event object second
 //   (local_pos_passed, with the additive event argument per the K5
 //   ruling). Ties in the nearest-centre rule resolve to the first
-//   target in tree order, deterministically. No behavior beyond the
-//   corpus.
+//   target in tree order, deterministically. Transforms, clips and tags
+//   outside the node union behave as in the router, whose mapping
+//   (events/frames.ts) and rejection are used here: the region pads the
+//   target's box as it appears on screen, the handler sees its own
+//   frame, and a scissor that excludes the touch — or all of the target
+//   — makes the target unreachable. No behavior beyond the corpus.
 
 import {
   bounds,
   children,
+  isElem,
   type ButtonNode,
   type Elem,
   type HandlerNode,
   type Node,
   type Vec2,
 } from "../views/model.ts";
-import { dispatch } from "../events/dispatch.ts";
+import { dispatch, rejectTag, type RouterProfile } from "../events/dispatch.ts";
+import { insideClip, intoFrame, outOfFrame, type FrameNode } from "../events/frames.ts";
 import type { IntentList } from "../events/bubble.ts";
 import type { TamborEvent } from "../events/event.ts";
 import { MIN_TARGET } from "../app/touch.ts";
@@ -49,47 +57,68 @@ const POINTER_KINDS: readonly string[] = [
   "drop",
 ];
 
-// One interactive target: a button or handler node together with its
-// absolute origin in the tree it was scanned from.
+// One interactive target: a button or handler node, where its own
+// [0, 0] lands on screen, and the transform and clip wrappers above it,
+// outermost first.
 export interface TouchTarget {
   readonly node: ButtonNode | HandlerNode;
   readonly origin: Vec2;
+  readonly frames: readonly FrameNode[];
+}
+
+function isFrame(node: Node): node is FrameNode {
+  const { type } = node;
+  return type === "translate" || type === "scale" || type === "rotate" || type === "scissor";
+}
+
+/** A point of the frame below `frames`, on screen. */
+function toScreen(frames: readonly FrameNode[], point: Vec2): Vec2 {
+  return frames.reduceRight<Vec2>(
+    (p, frame) => (frame.type === "scissor" ? p : outOfFrame(frame, p)),
+    point,
+  );
 }
 
 /**
- * Descendants of a node: a drawables list (union or foreign host node),
- * else the model's children.
+ * A screen position in the frame below `frames`, as the router would
+ * hand it down; null when a clip excludes it or a zero scale leaves no
+ * position.
  */
-function descendantsOf(node: Node): readonly unknown[] {
-  const d = (node as { drawables?: readonly unknown[] }).drawables;
-  if (Array.isArray(d)) return d;
-  if (node.type === "translate") return [(node as { drawable: unknown }).drawable];
-  return children(node);
+function toLocal(frames: readonly FrameNode[], pos: Vec2): Vec2 | null {
+  let p = pos;
+  for (const frame of frames) {
+    if (frame.type !== "scissor") p = intoFrame(frame, p);
+    else if (!insideClip(frame, p)) return null;
+  }
+  return Number.isFinite(p[0]) && Number.isFinite(p[1]) ? p : null;
 }
 
-// Every interactive target of a tree, in tree order, with absolute
-// origins accumulated through translates.
-export function touchTargets(elem: unknown): readonly TouchTarget[] {
+// Every interactive target of a tree, in tree order. A tag outside the
+// node union is the router's: thrown under strict, skipped under
+// membrane.
+export function touchTargets(
+  elem: unknown,
+  profile: RouterProfile = "strict",
+): readonly TouchTarget[] {
   const out: TouchTarget[] = [];
-  const walk = (e: unknown, ox: number, oy: number): void => {
+  const walk = (e: unknown, frames: readonly FrameNode[]): void => {
     if (e == null) return;
     if (Array.isArray(e)) {
-      for (const child of e) walk(child, ox, oy);
+      for (const child of e) walk(child, frames);
       return;
     }
     const node = e as Node;
+    if (!isElem(node)) {
+      rejectTag(String((e as { type?: unknown }).type), profile);
+      return;
+    }
     if (node.type === "button" || node.type === "handler") {
-      out.push({ node, origin: [ox, oy] });
+      out.push({ node, origin: toScreen(frames, [0, 0]), frames });
     }
-    let dx = 0;
-    let dy = 0;
-    if (node.type === "translate") {
-      dx = node.x;
-      dy = node.y;
-    }
-    for (const child of descendantsOf(node)) walk(child, ox + dx, oy + dy);
+    const below = isFrame(node) ? [...frames, node] : frames;
+    for (const child of children(node)) walk(child, below);
   };
-  walk(elem, 0, 0);
+  walk(elem, []);
   return out;
 }
 
@@ -104,12 +133,51 @@ export interface SloRegion {
   readonly maxY: number;
 }
 
+/** The screen box of a rect given in the frame below `frames`. */
+function screenBox(
+  frames: readonly FrameNode[],
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+): SloRegion {
+  const corners = [
+    toScreen(frames, [x, y]),
+    toScreen(frames, [x + w, y]),
+    toScreen(frames, [x, y + h]),
+    toScreen(frames, [x + w, y + h]),
+  ];
+  const xs = corners.map((c) => c[0]);
+  const ys = corners.map((c) => c[1]);
+  return {
+    minX: Math.min(...xs),
+    minY: Math.min(...ys),
+    maxX: Math.max(...xs),
+    maxY: Math.max(...ys),
+  };
+}
+
+/** False when a scissor above the target leaves none of it on screen. */
+function onScreen(target: TouchTarget): boolean {
+  const [w, h] = bounds(target.node);
+  return target.frames.every((frame, i) => {
+    if (frame.type !== "scissor") return true;
+    const box = screenBox(target.frames, 0, 0, w, h);
+    const above = target.frames.slice(0, i);
+    const clip = screenBox(above, frame.x, frame.y, frame.width, frame.height);
+    return (
+      box.minX < clip.maxX && box.maxX > clip.minX && box.minY < clip.maxY && box.maxY > clip.minY
+    );
+  });
+}
+
 export function slopRegion(target: TouchTarget): SloRegion {
   const [w, h] = bounds(target.node);
-  const cx = target.origin[0] + w / 2;
-  const cy = target.origin[1] + h / 2;
-  const halfW = Math.max(w, SLOP_TARGET) / 2;
-  const halfH = Math.max(h, SLOP_TARGET) / 2;
+  const box = screenBox(target.frames, 0, 0, w, h);
+  const cx = (box.minX + box.maxX) / 2;
+  const cy = (box.minY + box.maxY) / 2;
+  const halfW = Math.max(box.maxX - box.minX, SLOP_TARGET) / 2;
+  const halfH = Math.max(box.maxY - box.minY, SLOP_TARGET) / 2;
   return {
     minX: cx - halfW,
     minY: cy - halfH,
@@ -118,9 +186,9 @@ export function slopRegion(target: TouchTarget): SloRegion {
   };
 }
 
-// The target whose slop region contains the point and whose centre is
-// nearest to it (slop_resolves_overlap); ties resolve to the first
-// target in tree order. Null when no region contains the point.
+// The reachable target whose slop region contains the point and whose
+// centre is nearest to it (slop_resolves_overlap); ties resolve to the
+// first target in tree order. Null when no region contains the point.
 export function pickTarget(
   targets: readonly TouchTarget[],
   pos: Vec2,
@@ -132,9 +200,9 @@ export function pickTarget(
     if (pos[0] < r.minX || pos[0] > r.maxX || pos[1] < r.minY || pos[1] > r.maxY) {
       continue;
     }
-    const [w, h] = bounds(target.node);
-    const dx = pos[0] - (target.origin[0] + w / 2);
-    const dy = pos[1] - (target.origin[1] + h / 2);
+    if (toLocal(target.frames, pos) === null || !onScreen(target)) continue;
+    const dx = pos[0] - (r.minX + r.maxX) / 2;
+    const dy = pos[1] - (r.minY + r.maxY) / 2;
     const d2 = dx * dx + dy * dy;
     if (d2 < bestD2) {
       best = target;
@@ -149,9 +217,9 @@ export function pickTarget(
 // with the drawn-bounds gate replaced by the slop-region gate. A
 // handler whose event type does not match forwards to its children, as
 // up_handler_descends does without the bounds gate.
-function deliver(target: TouchTarget, event: TamborEvent): IntentList {
-  const pos = event.pos ?? [0, 0];
-  const local: Vec2 = [pos[0] - target.origin[0], pos[1] - target.origin[1]];
+function deliver(target: TouchTarget, event: TamborEvent, profile: RouterProfile): IntentList {
+  // pickTarget only returns targets the position reaches
+  const local = toLocal(target.frames, event.pos ?? [0, 0])!;
   if (target.node.type === "button") {
     return target.node.onClick ? ((target.node.onClick(local) as IntentList | undefined) ?? []) : [];
   }
@@ -159,18 +227,22 @@ function deliver(target: TouchTarget, event: TamborEvent): IntentList {
     const result = (target.node.handler as (p: Vec2, e: TamborEvent) => unknown)(local, event);
     return result == null ? [] : (result as IntentList);
   }
-  return dispatch(target.node.drawables, event);
+  return dispatch(target.node.drawables, { ...event, pos: local }, profile);
 }
 
 // Route an event through the slop layer: touch pointer events resolve
 // their target by slop region and nearest centre; every other event —
 // mouse input, keys, anything without the touch pointer type — goes
 // through the plain dispatcher unchanged.
-export function slopDispatch(elem: unknown, event: TamborEvent): IntentList {
+export function slopDispatch(
+  elem: unknown,
+  event: TamborEvent,
+  profile: RouterProfile = "strict",
+): IntentList {
   if (event.pointerType === "touch" && POINTER_KINDS.includes(event.type)) {
-    const winner = pickTarget(touchTargets(elem), event.pos ?? [0, 0]);
+    const winner = pickTarget(touchTargets(elem, profile), event.pos ?? [0, 0]);
     if (winner === null) return [];
-    return deliver(winner, event);
+    return deliver(winner, event, profile);
   }
-  return dispatch(elem as Elem, event);
+  return dispatch(elem as Elem, event, profile);
 }

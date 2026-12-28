@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "the handler fires with the inverse-rotated position"
+falsifiability_class = "safety"
+id = "rotated-frame-receives-local-position"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=a.rotated.frame.receives.the.local.position"

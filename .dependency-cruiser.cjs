@@ -13,7 +13,7 @@
 const LAYERS = [
   ["label.ts"],
   ["views", "effects", "events", "model", "core.ts"],
-  ["render", "components", "ui", "app", "scrollytelling", "typing"],
+  ["render", "components", "ui", "app", "scrollytelling"],
   ["spa", "interop", "dom.ts", "index.ts"],
 ];
 

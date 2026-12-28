@@ -1,6 +1,7 @@
 // Purpose: the pure geometry queries of tambor's view-node model.
 // Responsibilities: origin, bounds (total over the node union via
-//   groupBounds), width, height, children, setWidth, setHeight and
+//   groupBounds; a tag outside it is sized from its drawables, as the
+//   backends draw it), width, height, children, setWidth, setHeight and
 //   makeNode — each dispatching per node type through a table so no
 //   function carries the whole vocabulary.
 // Rationale: openspec/specs/view-model/spec.md is the design authority; bounds are
@@ -81,8 +82,7 @@ const ORIGINS: Readonly<Record<string, Handler1>> = {
 export function origin(elem: Elem): Vec2 {
   if (elem == null || isGroup(elem)) return [0, 0];
   const f = ORIGINS[elem.type];
-  if (f === undefined) throw new Error(`unreachable node type: ${elem.type}`);
-  return f(elem);
+  return f === undefined ? [0, 0] : f(elem);
 }
 
 // Bounds of a group: max over children of origin plus size, starting
@@ -195,11 +195,14 @@ const SIZES: Readonly<Record<string, Handler1>> = {
   "keyed": (n) => bounds(keyedInner(n) as Elem),
 } satisfies Record<Node["type"], Handler1>;
 
-// Compute (no cache read): the bounds_total reduction per node type.
+/** Compute (no cache read): the bounds_total reduction per node type; a
+ * foreign node's box is that of the drawables a backend falls back to
+ * drawing (backend-render primitive_set), [0, 0] with none. */
 function computeBounds(elem: Node): Vec2 {
   const f = SIZES[elem.type];
-  if (f === undefined) throw new Error(`unreachable node type: ${elem.type}`);
-  return f(elem);
+  if (f !== undefined) return f(elem);
+  const foreign = elem as { readonly drawables?: readonly Elem[] };
+  return groupBounds(foreign.drawables ?? []);
 }
 
 // Carve-out (pure memo): WeakMap memoisation of bounds() on the node object
@@ -237,9 +240,9 @@ export function bounds(elem: Elem): Vec2 {
 }
 
 /**
- * Type guard for the Elem union (tambor#1): true exactly for the trees
- * bounds() is total over — every node type of the union, and (possibly
- * nested) arrays of them. Unknown foreign nodes are excluded.
+ * Type guard for the Elem union (tambor#1): true exactly for every node
+ * type of the union and (possibly nested) arrays of them. Unknown
+ * foreign nodes are excluded.
  */
 export function isElem(view: unknown): view is Elem {
   if (Array.isArray(view)) return view.every(isElem);

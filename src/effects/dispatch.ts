@@ -38,6 +38,7 @@ import {
   type CommitStream,
 } from "./commits.ts";
 import { installEffects, reportDisposed, runTransaction, type ApplyDeps } from "./apply.ts";
+import type { AppDispatch, Effects } from "./effect-types.ts";
 
 export type {
   ChangeSet,
@@ -52,13 +53,22 @@ export { defaultHandler };
 export type Effect = readonly unknown[];
 
 /** A registered effect: context and the effect's arguments in, follow-up
- * effects (applied in the same transaction) out. */
-export type EffectFn = (ctx: EffectContext, ...args: unknown[]) => readonly Effect[] | void;
+ * effects (applied in the same transaction) out. Declared as a method so
+ * an effect may type its own arguments and still fit an EffectMap; the
+ * app's effect union derives from those argument types. */
+export type EffectFn = {
+  run(ctx: EffectContext, ...args: unknown[]): readonly Effect[] | void;
+}["run"];
 /** Effect type to handler: the shape components export and apps install. */
 export type EffectMap = Readonly<Record<string, EffectFn>>;
-export type DispatchFn = (input: DispatchInput, ...rest: unknown[]) => undefined;
+/** The open dispatch. Declared as a method so an app with a closed effect
+ * union is still an `App`. */
+export type DispatchFn = {
+  dispatch(input: DispatchInput, ...rest: unknown[]): undefined;
+}["dispatch"];
 export type DispatchInput = string | Effect | readonly Effect[] | null | undefined;
-export type Handler = (state: unknown, effects: readonly Effect[], ctx: HandlerContext) => unknown;
+/** The state handler: the app's state and effects in, the next state out. */
+export type Handler<S = unknown> = (state: S, effects: readonly Effect[], ctx: HandlerContext) => S;
 
 /** "strict" (the default) throws on an unknown effect type, a builtin path
  * miss and a dispatch after dispose; "membrane" keeps the original quirks:
@@ -111,7 +121,7 @@ export interface ViewContext {
   focus?: unknown;
   [key: string]: unknown;
 }
-export type ViewFn = (state: unknown, context: ViewContext) => Elem;
+export type ViewFn<S = unknown> = (state: S, context: ViewContext) => Elem;
 
 export interface Cell<T> {
   value: T;
@@ -128,16 +138,18 @@ export function isCell(x: unknown): x is Cell<unknown> {
 /** The stretch container-size key in the render context. */
 export const CONTAINER_SIZE_KEY = "stretch/container-size";
 
-export interface AppOptions {
-  view: ViewFn;
+export interface AppOptions<S = unknown, E extends Effects = Effects> {
+  view: ViewFn<S>;
   /** a plain initial state */
-  state?: unknown;
+  state?: S;
   /** an atom-like cell, used as given (shared, not copied) */
-  cell?: Cell<unknown>;
+  cell?: Cell<S>;
   /** the state handler; defaults to the builtin-applying defaultHandler */
-  handler?: Handler | undefined;
-  /** this app's effects; a list composes maps and rejects a shared type */
-  effects?: EffectMap | readonly EffectMap[] | undefined;
+  handler?: Handler<S> | undefined;
+  /** this app's effects; a list composes maps and rejects a shared type.
+   * A map with literal keys closes app.dispatch to the builtins and those
+   * keys; omitted, or typed EffectMap, the dispatch stays open. */
+  effects?: E | undefined;
   /** how unknown types, path misses and late dispatches fail; "strict" by default */
   profile?: Profile | undefined;
   /** a custom dispatch for tests, undo history or an external store */
@@ -145,12 +157,14 @@ export interface AppOptions {
   backend?: Backend | undefined;
 }
 
-export interface App {
+export interface App<S = unknown, E extends Effects = EffectMap> {
   /** renders with the context: container size and label measure, plus the
    * host's own entries */
   view(context?: ViewContext): Elem;
-  dispatch: DispatchFn;
-  getState(): unknown;
+  dispatch: AppDispatch<S, E>;
+  getState(): S;
+  /** how unknown types, path misses and late dispatches fail */
+  readonly profile: Profile;
   /** the app's ephemeral interaction lane (interaction-lane) */
   getLane(): LaneStore;
   /**
@@ -210,6 +224,7 @@ function makeAppObject(
   return {
     view: (context) => appView(options, deps.box.state, context),
     dispatch,
+    profile: deps.profile,
     getState: () => deps.box.state,
     getLane: () => deps.lane,
     subscribe,
@@ -274,7 +289,11 @@ function makeOuterDispatch(deps: ApplyDeps, stream: CommitStream, apply: Dispatc
   };
 }
 
-export function makeApp(options: AppOptions): App {
+export function makeApp<S = unknown, E extends Effects = EffectMap>(
+  typed: AppOptions<S, E>,
+): App<S, E> {
+  /** S and E exist for callers only: the app runs on the open types */
+  const options = typed as unknown as AppOptions;
   // later goes through app.dispatch: a mount wraps it to redraw
   const deps = makeDeps(options, (effects) => {
     if (!queued(deps, stream, effects, [])) app.dispatch(effects);
@@ -288,7 +307,7 @@ export function makeApp(options: AppOptions): App {
   const apply = makeAppDispatch(options, deps, stream, repaint);
   const dispatch = makeOuterDispatch(deps, stream, apply);
   const app: App = makeAppObject(options, deps, dispatch, stream.subscribe);
-  return app;
+  return app as unknown as App<S, E>;
 }
 
 // The app dispatch: normalize, run the transaction, then one commit and

@@ -13,6 +13,7 @@ import {
   CONTAINER_SIZE_KEY,
   cell,
   makeApp,
+  type App,
   type AppOptions,
   type Effect,
   type EffectFn,
@@ -176,7 +177,8 @@ it("p_captured: state ends with a todo hello and next-todo-text empty", () => {
   const $next = rootRef(state).get("next-todo-text");
   // effect arguments are values captured when the handler returned
   const clicked: Effect = ["test/add-todo", $todos.path, $next.path, "hello"];
-  const app = makeApp({ effects: { "test/add-todo": addTodo }, view: noopView, state });
+  /** the batch is untyped effect data, so the app is held open */
+  const app: App = makeApp({ effects: { "test/add-todo": addTodo }, view: noopView, state });
   app.dispatch(clicked);
   expect(app.getState()).toEqual({ todos: ["hello"], "next-todo-text": "" });
 });

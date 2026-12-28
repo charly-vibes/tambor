@@ -12,6 +12,7 @@ import {
   DELETED,
   normalize,
   selectLeaf,
+  type CollectPath,
   type Ctx,
   type Leaf,
   type Path,
@@ -63,8 +64,9 @@ export function walkSeq(
   return unchanged ? value : kept;
 }
 
-export function select(state: unknown, path: Path): unknown {
-  return walk(state, normalize(path), 0, { root: state, collects: [], mode: "select" }, selectLeaf);
+/** select returns the path's focus: unknown for an untyped path. */
+export function select<S, T>(state: S, path: Path<S, T>): NoInfer<T> {
+  return walk(state, normalize(path), 0, { root: state, collects: [], mode: "select" }, selectLeaf) as T;
 }
 
 /** One write walk; `strict` and `removing` are the Ctx flags of the strict builtins. */
@@ -90,17 +92,33 @@ export function updateLeaf(
   };
 }
 
-export function setPath(state: unknown, path: Path, v: unknown): unknown {
-  return writePath(state, path, () => v);
+/** set requires the path's focus type. */
+export function setPath<S, T>(state: S, path: Path<S, T>, v: NoInfer<T>): S {
+  return writePath(state, path, () => v) as S;
 }
 
+/** update over a collect path: the collected value is prepended to the
+ * function parameters. */
+export function updatePath<S, C, F, A extends unknown[]>(
+  state: S,
+  path: CollectPath<S, C, F>,
+  f: (collected: C, old: F, ...args: A) => F,
+  ...args: A
+): S;
+/** update over a plain path: the function receives the old focus. */
+export function updatePath<S, T, A extends unknown[]>(
+  state: S,
+  path: Path<S, T>,
+  f: (old: T, ...args: A) => T,
+  ...args: A
+): S;
 export function updatePath(
   state: unknown,
-  path: Path,
-  f: (old: unknown, ...args: unknown[]) => unknown,
+  path: readonly Step[],
+  f: (...args: never[]) => unknown,
   ...args: unknown[]
 ): unknown {
-  return writePath(state, path, updateLeaf(f, args));
+  return writePath(state, path, updateLeaf(f as (old: unknown, ...a: unknown[]) => unknown, args));
 }
 
 export function deletePath(state: unknown, path: Path): unknown {

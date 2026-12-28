@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "the button returns no intents"
+falsifiability_class = "safety"
+id = "press-outside-the-clip-is-inert"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=a.press.outside.the.clip.is.inert"

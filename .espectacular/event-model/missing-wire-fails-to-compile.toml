@@ -1,0 +1,10 @@
+archetype = "PF"
+authored_with = "0.13.0"
+description = "the router fails to compile on the satisfies check"
+falsifiability_class = "safety"
+id = "missing-wire-fails-to-compile"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=a.missing.wire.fails.to.compile"

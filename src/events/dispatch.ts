@@ -1,8 +1,8 @@
 // Purpose: tambor's event router — hit-testing and delivery of input
 //   events through view trees (event.model spec).
-// Responsibilities: dispatch(view, event) — pure, returns the intents
-//   produced by the matching descendants under the delivery rule of the
-//   event type — plus the capability queries (has-key-press,
+// Responsibilities: dispatch(view, event, profile) — pure, returns the
+//   intents produced by the matching descendants under the delivery rule
+//   of the event type — plus the capability queries (has-key-press,
 //   has-key-event, has-mouse-move-global).
 // Rationale: openspec/specs/event-model/spec.md is the design authority. Pointer
 //   events (mouse-down, mouse-up, mouse-move, scroll, drop) are
@@ -13,15 +13,18 @@
 //   mouse-move-global is delivered to every descendant with the offset
 //   adjusted by each origin (global_move_all). Hit-testing is
 //   half-open: 0 <= local x < width and the same on y
-//   (hit_half_open). Descending through Translate subtracts x and y
-//   from the event position (coords_translated). An on-mouse-down node
+//   (hit_half_open). Descending through a transform wrapper maps the
+//   event position into the child frame (coords_translated), scissor
+//   clips pointer events to its rect (scissor_clips_pointer) and keyed
+//   is transparent (keyed_transparent). An on-mouse-down node
 //   calls its handler terminally on a matching down and forwards other
 //   pointer events to its children (down_handler_terminal,
 //   up_handler_descends). After the child results are collected the
 //   node applies its bubble function once, default identity
 //   (bubble_after_children). A button returns its on-click result on a
 //   mouse-down inside bounds and nothing on mouse-up
-//   (button_fires_on_down). Everything is pure (event_pure).
+//   (button_fires_on_down). The wire table and leaf set cover the closed
+//   node union (router_exhaustive). Everything is pure (event_pure).
 
 import {
   bounds,
@@ -30,10 +33,18 @@ import {
   type ButtonNode,
   type Elem,
   type HandlerNode,
+  type KeyedDraw,
+  type Node,
+  type TranslateNode,
   type Vec2,
+  type WithColorNode,
+  type WithStrokeWidthNode,
+  type WithStyleNode,
 } from "../views/model.ts";
+import type { RotateNode, ScaleNode, ScissorNode } from "../views/transforms.ts";
+import { insideClip, intoFrame, type TransformNode } from "./frames.ts";
 import { dispatchPointerGroup } from "./group-index.ts";
-import type { Intent, IntentList, WrapNode } from "./bubble.ts";
+import type { BubbleNode, Intent, IntentList, WrapNode } from "./bubble.ts";
 import type { TamborEvent } from "./event.ts";
 
 // Delivery-rule families of openspec/specs/event-model/spec.md.
@@ -64,62 +75,133 @@ function isInputKind(type: string): boolean {
   return INPUT_KINDS.includes(type);
 }
 
-// dispatch(view, event) returns the list of intents produced by the
-// matching descendants (event.model). Pure: it never mutates the tree
-// or the event (event_pure).
-export function dispatch(elem: Elem, event: TamborEvent): IntentList {
-  if (elem == null) return [];
-  if (isGroup(elem)) return dispatchGroup(elem, event);
-  const wire = WIRES[elem.type];
-  if (wire === undefined) {
-    // leaves (label, rectangle, path, spacer, ...) produce no intents
-    return [];
-  }
-  return wire((elem2, event2) => dispatch(elem2, event2), elem, event);
+/** The recursive delivery of one profile; wires receive it to descend. */
+type Walk = (elem: Elem, event: TamborEvent) => IntentList;
+type Wire = (walk: Walk, elem: Node, event: TamborEvent) => IntentList;
+
+/** effects' Profile, restated: events sits beside effects, not above it. */
+export type RouterProfile = "strict" | "membrane";
+
+/** Node types that can hold no child, so only these may be declared leaves. */
+type Childless = Exclude<
+  Node,
+  { readonly drawable: unknown } | { readonly drawables: unknown }
+>["type"];
+
+/** The nodes that produce no intents. */
+const LEAVES = {
+  "label": true,
+  "rectangle": true,
+  "rounded-rectangle": true,
+  "path": true,
+  "spacer": true,
+  "text-selection": true,
+  "text-cursor": true,
+  "image": true,
+  "arc": true,
+} satisfies Partial<Record<Childless, true>>;
+
+export type LeafTag = keyof typeof LEAVES;
+/** Every other node type needs a wire. */
+export type WrapperTag = Exclude<Node["type"], LeafTag>;
+export type WireTable = Record<WrapperTag, Wire>;
+
+/**
+ * dispatch(view, event) returns the list of intents produced by the
+ * matching descendants (event.model). Pure: it never mutates the tree
+ * or the event (event_pure). A tag outside the node union throws under
+ * "strict" and is logged and skipped under "membrane".
+ */
+export function dispatch(
+  elem: Elem,
+  event: TamborEvent,
+  profile: RouterProfile = "strict",
+): IntentList {
+  return WALKS[profile](elem, event);
 }
 
-// A wire receives the recursive dispatch so the wire table stays a
-// flat record over the node vocabulary.
-type DispatchFn2 = (elem: Elem, event: TamborEvent) => IntentList;
-type Wire = (dispatch: DispatchFn2, elem: Elem, event: TamborEvent) => IntentList;
-
-function wireTranslate(dispatch: DispatchFn2, elem: Elem, event: TamborEvent): IntentList {
-  // Descending through Translate subtracts x and y from the event
-  // position (coords_translated).
-  const node = elem as { x: number; y: number; drawable: Elem };
-  const shifted = event.pos
-    ? { ...event, pos: [event.pos[0] - node.x, event.pos[1] - node.y] as Vec2 }
-    : event;
-  return dispatch(node.drawable, shifted);
+/**
+ * What a tag outside the node union does: thrown under "strict", logged
+ * and skipped (no intents) under "membrane".
+ */
+export function rejectTag(tag: string, profile: RouterProfile): IntentList {
+  if (profile === "strict") throw new Error(`unknown node type: ${tag}`);
+  console.log(`unknown node type skipped: ${tag}`);
+  return [];
 }
 
-function wireDrawables(_dispatch: DispatchFn2, elem: Elem, event: TamborEvent): IntentList {
-  return dispatchGroup((elem as { drawables: readonly Elem[] }).drawables, event);
+function router(profile: RouterProfile): Walk {
+  const walk: Walk = (elem, event) => {
+    if (elem == null) return [];
+    if (isGroup(elem)) return dispatchGroup(walk, elem, event);
+    const tag: string = elem.type;
+    const wire = WIRES[tag];
+    if (wire !== undefined) return wire(walk, elem, event);
+    return Object.hasOwn(LEAVES, tag) ? [] : rejectTag(tag, profile);
+  };
+  return walk;
 }
 
-function wireCheckbox(_dispatch: DispatchFn2, elem: Elem, event: TamborEvent): IntentList {
-  // the checkbox draw (its only child) is traversed like any group
-  return dispatchGroup(children(elem), event);
+const WALKS = {
+  strict: router("strict"),
+  membrane: router("membrane"),
+} satisfies Record<RouterProfile, Walk>;
+
+/** The event as the children of a transform wrapper see it (coords_translated). */
+function framed(node: TransformNode, event: TamborEvent): TamborEvent {
+  return event.pos ? { ...event, pos: intoFrame(node, event.pos) } : event;
 }
 
-function wireBubble(_dispatch: DispatchFn2, elem: Elem, event: TamborEvent): IntentList {
+function wireTranslate(walk: Walk, elem: Node, event: TamborEvent): IntentList {
+  const node = elem as TranslateNode;
+  return walk(node.drawable, framed(node, event));
+}
+
+/** Scale and rotate. */
+function wireTransform(walk: Walk, elem: Node, event: TamborEvent): IntentList {
+  const node = elem as ScaleNode | RotateNode;
+  return dispatchGroup(walk, node.drawables as readonly Elem[], framed(node, event));
+}
+
+/**
+ * Scissor drops the pointer events outside its rect (half-open); key,
+ * clipboard and global events pass (scissor_clips_pointer).
+ */
+function wireScissor(walk: Walk, elem: Node, event: TamborEvent): IntentList {
+  const node = elem as ScissorNode;
+  if (isPointerKind(event.type) && !insideClip(node, event.pos ?? [0, 0])) return [];
+  return dispatchGroup(walk, node.drawables as readonly Elem[], event);
+}
+
+function wireDrawables(walk: Walk, elem: Node, event: TamborEvent): IntentList {
+  const node = elem as WithColorNode | WithStyleNode | WithStrokeWidthNode;
+  return dispatchGroup(walk, node.drawables, event);
+}
+
+function wireBubble(walk: Walk, elem: Node, event: TamborEvent): IntentList {
   // after the child results are collected the node applies its
   // bubble function once (bubble_after_children, on_bubble_raw)
-  const node = elem as { bubble: (intents: IntentList) => IntentList; drawables: readonly Elem[] };
-  return node.bubble(dispatchGroup(node.drawables, event));
+  const node = elem as BubbleNode;
+  return node.bubble(dispatchGroup(walk, node.drawables, event));
 }
 
 const WIRES: Readonly<Record<string, Wire>> = {
   "translate": wireTranslate,
+  "scale": wireTransform,
+  "rotate": wireTransform,
+  "scissor": wireScissor,
+  // the key is renderer metadata (keyed_transparent)
+  "keyed": (walk, elem, event) => walk((elem as KeyedDraw).drawables[0] as Elem, event),
   "with-color": wireDrawables,
   "with-style": wireDrawables,
   "with-stroke-width": wireDrawables,
-  "checkbox": wireCheckbox,
-  "handler": (_dispatch, elem, event) => dispatchHandler(elem as never, event),
-  "button": (_dispatch, elem, event) => dispatchButton(elem as never, event),
+  // the checkbox draw (its only child) is traversed like any group
+  "checkbox": (walk, elem, event) => dispatchGroup(walk, children(elem), event),
+  "handler": (walk, elem, event) => dispatchHandler(walk, elem as HandlerNode, event),
+  "button": (_walk, elem, event) => dispatchButton(elem as ButtonNode, event),
   "bubble": wireBubble,
-  "wrap": (_dispatch, elem, event) => dispatchWrap(elem as never, event),
-};
+  "wrap": (walk, elem, event) => dispatchWrap(walk, elem as WrapNode, event),
+} satisfies WireTable;
 
 // Group delivery under the rule of the event type: pointer kinds try
 // children last to first and stop at the first non-empty list
@@ -128,16 +210,16 @@ const WIRES: Readonly<Record<string, Wire>> = {
 // branch is served by the spatial group index above its threshold
 // (pointer_group_index, tambor-54j.3 Phase 4) — the indexed seam lives
 // in group-index.ts, byte-identical to the reverse walk.
-function dispatchGroup(elems: readonly Elem[], event: TamborEvent): IntentList {
-  if (isPointerKind(event.type)) return dispatchPointerGroup(elems, event, dispatch);
+function dispatchGroup(walk: Walk, elems: readonly Elem[], event: TamborEvent): IntentList {
+  if (isPointerKind(event.type)) return dispatchPointerGroup(elems, event, walk);
   const out: Intent[] = [];
-  for (const elem of elems) out.push(...dispatch(elem, event));
+  for (const elem of elems) out.push(...walk(elem, event));
   return out;
 }
 
 // Hit-testing is half-open: 0 <= x < width and 0 <= y < height, so the
 // right and bottom edges are exclusive (hit_half_open). The position
-// is already node-local — every Translate on the way down shifted it
+// is already node-local — every transform on the way down mapped it
 // (coords_translated, local_pos_passed).
 function insideBounds(elem: Elem, pos: Vec2): boolean {
   const [w, h] = bounds(elem);
@@ -153,7 +235,7 @@ function insideBounds(elem: Elem, pos: Vec2): boolean {
 // order, concatenate the results, and append the node's own handler on
 // a match (key_concat). mouse-move-global visits every descendant with
 // the position minus each origin (global_move_all).
-function dispatchHandler(node: HandlerNode, event: TamborEvent): IntentList {
+function dispatchHandler(walk: Walk, node: HandlerNode, event: TamborEvent): IntentList {
   const kind = node.eventType;
   if (!isInputKind(kind)) {
     // a custom type is an intent interceptor (event.bubble): the
@@ -162,7 +244,7 @@ function dispatchHandler(node: HandlerNode, event: TamborEvent): IntentList {
     // by the handler applied to the remaining elements, spliced in
     // place (intercept_by_type, intercept_args_spread,
     // intercept_may_expand, intercept_builtin_effects)
-    return intercept(dispatchGroup(node.drawables, event), kind, node.handler);
+    return intercept(dispatchGroup(walk, node.drawables, event), kind, node.handler);
   }
   if (event.type === kind) {
     if (isPointerKind(kind)) {
@@ -177,7 +259,7 @@ function dispatchHandler(node: HandlerNode, event: TamborEvent): IntentList {
     // concat and global kinds: children first, then the node's handler;
     // the global move handler also receives the event object (same
     // additive extension)
-    const res: Intent[] = [...dispatchGroup(node.drawables, event)];
+    const res: Intent[] = [...dispatchGroup(walk, node.drawables, event)];
     const args =
       kind === GLOBAL_MOVE_KIND ? [...handlerArgs(event), event] : handlerArgs(event);
     res.push(...asIntents(node.handler(...args)));
@@ -188,9 +270,8 @@ function dispatchHandler(node: HandlerNode, event: TamborEvent): IntentList {
     // node's own bounds gate (up_handler_descends)
     const pos = event.pos ?? [0, 0];
     if (!insideBounds(node, pos)) return [];
-    return dispatchGroup(node.drawables, event);
   }
-  return dispatchGroup(node.drawables, event);
+  return dispatchGroup(walk, node.drawables, event);
 }
 
 // A ui button returns its on-click result on a mouse-down inside its
@@ -229,13 +310,13 @@ function intercept(
 // event — as its first argument and may call it, change its output, or
 // skip it (wrap_on_middleware). Any other event dispatches the body
 // unchanged.
-function dispatchWrap(node: WrapNode, event: TamborEvent): IntentList {
+function dispatchWrap(walk: Walk, node: WrapNode, event: TamborEvent): IntentList {
   if (event.type === node.eventType) {
     const defaultHandler = (..._args: readonly unknown[]) =>
-      dispatchGroup(node.drawables, event);
+      dispatchGroup(walk, node.drawables, event);
     return asIntents(node.handler(defaultHandler, ...handlerArgs(event)));
   }
-  return dispatchGroup(node.drawables, event);
+  return dispatchGroup(walk, node.drawables, event);
 }
 
 // Handler argument convention: pointer handlers receive the position
@@ -271,42 +352,19 @@ function asIntents(result: unknown): IntentList {
   return result as IntentList;
 }
 
-// has-key-press, has-key-event and has-mouse-move-global are true when
-// the node or any descendant handles that event, so a backend can skip
-// delivery (capability_queries).
+/**
+ * has-key-press, has-key-event and has-mouse-move-global are true when
+ * the node or any descendant handles that event, so a backend can skip
+ * delivery (capability_queries). Only handler and wrap nodes carry an
+ * eventType, and every wrapper but translate holds `drawables`.
+ */
 function hasHandler(elem: Elem, kind: string): boolean {
   if (elem == null) return false;
   if (isGroup(elem)) return elem.some((child) => hasHandler(child, kind));
-  const search = HANDLER_SEARCH[elem.type];
-  return search !== undefined && search(elem, kind);
+  if ((elem.type === "handler" || elem.type === "wrap") && elem.eventType === kind) return true;
+  if (elem.type === "translate") return hasHandler(elem.drawable, kind);
+  return "drawables" in elem && elem.drawables.some((child) => hasHandler(child as Elem, kind));
 }
-
-// A handler or wrap node answers for its own eventType and for any
-// descendant's.
-function ownOrDescendant(elem: Elem, kind: string): boolean {
-  const node = elem as { eventType: string; drawables: readonly Elem[] };
-  return node.eventType === kind || node.drawables.some((child) => hasHandler(child, kind));
-}
-
-// Where a node kind can carry a handler of the event kind: the handler
-// and wrap nodes (matching eventType), the wrappers that pass through,
-// and the checkbox draw traversed like a group. Buttons and leaves hold
-// none.
-const HANDLER_SEARCH: Readonly<Record<string, (elem: Elem, kind: string) => boolean>> = {
-  "handler": ownOrDescendant,
-  "wrap": ownOrDescendant,
-  "translate": (elem, kind) => hasHandler((elem as { drawable: Elem }).drawable, kind),
-  "with-color": (elem, kind) =>
-    (elem as { drawables: readonly Elem[] }).drawables.some((child) => hasHandler(child, kind)),
-  "with-style": (elem, kind) =>
-    (elem as { drawables: readonly Elem[] }).drawables.some((child) => hasHandler(child, kind)),
-  "with-stroke-width": (elem, kind) =>
-    (elem as { drawables: readonly Elem[] }).drawables.some((child) => hasHandler(child, kind)),
-  "bubble": (elem, kind) =>
-    (elem as { drawables: readonly Elem[] }).drawables.some((child) => hasHandler(child, kind)),
-  "checkbox": (elem, kind) =>
-    children(elem).some((child) => hasHandler(child, kind)),
-};
 
 export function hasKeyPress(elem: Elem): boolean {
   return hasHandler(elem, "key-press");

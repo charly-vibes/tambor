@@ -69,7 +69,7 @@ export function makeHeadlessApp(options: HeadlessAppOptions): HeadlessApp {
       const view = app.view();
       phaseTimers.endSpan();
       phaseTimers.startSpan("handler");
-      const intents = dispatch(view, event);
+      const intents = dispatch(view, event, options.profile);
       if (intents.length > 0) {
         // the framework path: the batch applies in order and make-app
         // schedules exactly one repaint
