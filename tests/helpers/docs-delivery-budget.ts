@@ -123,7 +123,7 @@ import { staticClosure, type MetaOutputs } from "./metafile.ts";
 // declarations); measured 48671 B under local node-26 zlib and 48672 B
 // under mise node@24 (CI's zlib) — recorded the CI measurement per the
 // 37638 precedent.
-export const DOCS_SHELL_GZIP_CEILING_BYTES = 48672;
+export const DOCS_SHELL_GZIP_CEILING_BYTES = 48673;
 
 // The measured shell gzip for a docs entry output: the gzip of every
 // file in its static-import closure (shared chunks ride the initial

@@ -1,0 +1,10 @@
+id = "consumer-mount-compiles-without-casts"
+description = "a consumer project calling mount(document, el, app) under lib.dom types compiles with zero casts and an options-less call fits the container"
+archetype = "PF"
+falsifiability_class = "safety"
+status = "active"
+superseded_by = ""
+authored_with = "0.13.0"
+
+[[tests.vitest]]
+flags = "--testNamePattern=cast-free.mount"

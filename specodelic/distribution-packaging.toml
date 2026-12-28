@@ -21,7 +21,7 @@ traces_to = "[[distribution.packaging]]"
 [[constraints]]
 id = "core_subpath_split"
 kind = "invariant"
-expr = "the exports map separates the DOM-free core subpath exporting model, paths, effect dispatch, events and layout from the spa and dom subpaths, and the core barrel imports no DOM-dependent module transitively"
+expr = "the exports map separates the DOM-free core subpath exporting model, paths, effect dispatch, events and layout, a components subpath exporting the component set, the component model and the component effect maps, and the spa and dom subpaths, every emitted module is reachable from at least one declared entry, and the core barrel imports no DOM-dependent module transitively"
 traces_to = "[[distribution.packaging]]"
 
 [[constraints]]

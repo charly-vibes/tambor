@@ -1,0 +1,10 @@
+id = "explicit-size-stays-deterministic"
+description = "mount with an explicit [w, h] size pins the backend container size exactly, even without a ResizeObserver"
+archetype = "PF"
+falsifiability_class = "safety"
+status = "active"
+superseded_by = ""
+authored_with = "0.13.0"
+
+[[tests.vitest]]
+flags = "--testNamePattern=an.explicit..w..h..pins.the.backend.container.size"

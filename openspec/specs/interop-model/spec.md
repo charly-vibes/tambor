@@ -23,7 +23,7 @@ Constraints derived from experiments (see EVALUATION.md): squint 0.14.211 emits 
 | free_functions | invariant | the public API is free functions taking data first, with no methods, builder chains or reliance on this | [[interop.model]] |
 | functions_opaque | invariant | handlers, update functions and predicates are called but never inspected, and behaviour never depends on function length or name | [[interop.model]] |
 | data_ops_seam | extension_point | every function that reads or writes user state or reads a collection takes an optional ops object with get, assoc, toArray and tag, plus dissoc where deletion is used, defaulting to plain JS operations | [[interop.model]] |
-| ops_bound_to_app | invariant | ops are supplied once when an app is created and passed down internally, never held in module-global state, so two apps with different ops can coexist | [[interop.model]] |
+| ops_bound_to_app | invariant | ops are supplied once when an app is created — the core App returned by makeApp carries them and passes them down internally — never held in module-global state, so two apps with different ops can coexist | [[interop.model]] |
 | seam_keeps_identity | invariant | with custom ops, branches that were not on an updated path keep reference equality and the input value is not mutated | [[interop.model]] |
 | tag_namespace_kept | invariant | the tag operation turns a host keyword into ns slash name, or name when it has no namespace, so a namespaced effect keeps its namespace and means the same from squint, ClojureScript and TypeScript | [[interop.model]] |
 | no_boundary_conversion | invariant | crossing the boundary never requires converting state, paths, effects or views between host and JS forms, and a dispatch of one update on a 5000-item state completes in under 1 ms with custom ops | [[interop.model]] |
@@ -194,3 +194,16 @@ Every property row SHALL be verified by exactly one dedicated scenario;
 - **THEN** the resulting states are deep-equal
 - **VERIFIES** [[interop.model.p_same_everywhere]]
 
+### Requirement: Interop apps ride the core dispatcher
+
+A DataOps-bound app SHALL be a core App — per-app effect registry,
+transactional dispatch, one commit stream — with ops translation
+confined to the boundary; the interop layer SHALL NOT carry its own
+dispatch loop, its own repaint scheduling, or its own registry
+implementation.
+
+#### Scenario: dispatch parity
+
+- **WHEN** the same counter scenario runs as a core app and as an ops
+  app with the identical effect map
+- **THEN** both produce the same final state and the same commit count

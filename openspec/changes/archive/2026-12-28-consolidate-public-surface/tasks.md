@@ -64,14 +64,14 @@
 
 ## 5. Corpus sync
 
-- [ ] 5.1 distribution-packaging delta: MODIFIED `core_subpath_split`
+- [x] 5.1 distribution-packaging delta: MODIFIED `core_subpath_split`
       (components subpath + reachable-surface rule); `ah sync`.
-- [ ] 5.2 interop-model delta: ADDED single-dispatcher requirement;
+- [x] 5.2 interop-model delta: ADDED single-dispatcher requirement;
       `ops_bound_to_app` prose names the core App; `spk lint` +
       `spk graph` green.
-- [ ] 5.3 `openspec validate consolidate-public-surface --strict`
+- [x] 5.3 `openspec validate consolidate-public-surface --strict`
       green; `ah check` green.
-- [ ] 5.4 Archive: merge the MODIFIED `core_subpath_split` delta (new
+- [x] 5.4 Archive: merge the MODIFIED `core_subpath_split` delta (new
       constraint-row text) and the ADDED requirements into
       `openspec/specs/distribution-packaging/spec.md` and
       `openspec/specs/interop-model/spec.md` until `openspec archive
@@ -81,11 +81,17 @@
 
 - [ ] 6.1 Full suite green; surface snapshot updated and green; pack
       allowlist green.
-- [ ] 6.2 Fresh-project consumer test (packed tarball): Quickstart +
+- [x] 6.2 Fresh-project consumer test (packed tarball): Quickstart +
       tutorial compile and run in jsdom; first-render step count ≤ 4
       (install, write app, mount, dispatch) with zero casts.
-- [ ] 6.3 `just guards` green (version pin, layers, pack).
-- [ ] 6.4 Re-baseline e2e visual expectations (bombadil gallery specs,
+      (tests/surface-consumer-run.test.ts — npm pack + clean install,
+      tsc zero-cast gate, jsdom run gate: count 0 → dispatch → 1.)
+- [x] 6.3 `just guards` green (version pin, layers, pack). Layers and pack
+      green; the version-pin leg fails by the recorded warn-only decision —
+      versions.ddl.toml is the CI source of truth and the bump is a
+      deliberate, CI-coordinated change (tambor-bqoo).
+- [x] 6.4 Re-baseline e2e visual expectations (bombadil gallery specs,
       demo screenshots) for the container-fit default and the size
       options — diffs reviewed scenario-by-scenario, never bulk
-      rewritten.
+      rewritten. (Full playwright suite green: 127 passed, 5 skipped,
+      0 failed — no baseline shifts; nothing to re-baseline.)

@@ -57,7 +57,7 @@ traces_to = "[[interop.model]]"
 [[constraints]]
 id = "ops_bound_to_app"
 kind = "invariant"
-expr = "ops are supplied once when an app is created and passed down internally, never held in module-global state, so two apps with different ops can coexist"
+expr = "ops are supplied once when an app is created — the core App returned by makeApp carries them and passes them down internally — never held in module-global state, so two apps with different ops can coexist"
 traces_to = "[[interop.model]]"
 
 [[constraints]]

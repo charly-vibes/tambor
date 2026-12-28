@@ -1,0 +1,10 @@
+id = "dispatch-parity"
+description = "the same counter scenario on the core app and the ops app gives the same final state and the same commit count"
+archetype = "PF"
+falsifiability_class = "safety"
+status = "active"
+superseded_by = ""
+authored_with = "0.13.0"
+
+[[tests.vitest]]
+flags = "--testNamePattern=dispatch.parity"

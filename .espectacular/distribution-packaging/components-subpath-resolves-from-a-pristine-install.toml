@@ -1,0 +1,10 @@
+id = "components-subpath-resolves-from-a-pristine-install"
+description = "importing @charly-vibes/tambor/components in a consumer resolves the component set, the component model constructors and the component effect maps, with no top-level side effects"
+archetype = "PF"
+falsifiability_class = "safety"
+status = "active"
+superseded_by = ""
+authored_with = "0.13.0"
+
+[[tests.vitest]]
+flags = "--testNamePattern=p_consumer_compile: ..components"

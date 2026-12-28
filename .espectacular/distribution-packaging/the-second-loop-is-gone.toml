@@ -1,0 +1,10 @@
+id = "the-second-loop-is-gone"
+description = "no interop dispatch implementation exists in the package and no module imports it"
+archetype = "PF"
+falsifiability_class = "safety"
+status = "active"
+superseded_by = ""
+authored_with = "0.13.0"
+
+[[tests.shell]]
+command = "tools/no-second-dispatch-loop.sh"
