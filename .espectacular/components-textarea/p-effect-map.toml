@@ -1,0 +1,11 @@
+archetype = "PF"
+authored_with = "0.13.0"
+derived_from = "p_effect_map@66df360e048e"
+description = "the map applies the interpreter's writes at the carried paths, the app without the map throws, and the app with the map still throws on an unknown type"
+falsifiability_class = "safety"
+id = "p-effect-map"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=p_effect_map"

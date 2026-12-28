@@ -131,3 +131,9 @@ id = "todo_touch_targets"
 kind = "invariant"
 expr = "the delete X, checkbox and toggle labels each have a hit area of at least 44 by 44 on touch devices while their drawn size is unchanged"
 traces_to = "[[example.todo]]"
+
+[[constraints]]
+id = "keyed_rows"
+kind = "invariant"
+expr = "every visible row is a keyed wrapper carrying the todo's id and the new-todo textarea is keyed as the new-todo focus anchor, so the drawn tree anchors each with data-id while no drawn geometry changes"
+traces_to = "[[example.todo]]"

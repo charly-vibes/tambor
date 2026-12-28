@@ -13,6 +13,7 @@
 //   design authority; the mount shape mirrors createTodoDemo in
 //   apps/gallery/gallery.ts).
 
+import { textareaEffects } from "../../../src/components/textarea/effects.ts";
 import { textareaRefs } from "../../../src/components/textarea/textarea.ts";
 import { makeApp, type App } from "../../../src/effects/dispatch.ts";
 import { todoApp, todoRefs, todoEffects, type TodoItem, type TodoState } from "../../examples/todo/todo.ts";
@@ -45,10 +46,7 @@ export function todoBenchState(): TodoState {
 // todoApp view — the same wire the gallery's todo demo uses.
 export function createTodoBenchApp(): App {
   return makeApp({
-    effects: todoEffects,
-    /** the textarea's edit intents have no effect here: membrane
-     * reports and skips them */
-    profile: "membrane",
+    effects: [todoEffects, textareaEffects()],
     refs: [todoRefs, textareaRefs],
     view: (state, context) =>
       todoApp(state as TodoState, context as { focus?: unknown }),

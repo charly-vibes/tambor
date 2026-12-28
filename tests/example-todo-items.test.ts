@@ -31,7 +31,15 @@ import {
 import { dispatch } from "../src/events/dispatch.ts";
 import { mouseDown } from "../src/events/event.ts";
 import type { Path } from "../src/effects/paths.ts";
-import { deleteX, todoItem, todoList, type TodoItem } from "../apps/examples/todo/todo.ts";
+import {
+  deleteX,
+  todoItem,
+  todoList,
+  todoRows,
+  todoState,
+  type TodoItem,
+} from "../apps/examples/todo/todo.ts";
+import { isKeyed } from "../src/views/nodes.ts";
 import { findNode, scanOf } from "./helpers/scan.ts";
 import { $todo0, $todo1, arbTodoItem, arbTodos, todoPathOf, HOST } from "./helpers/todo.ts";
 
@@ -173,6 +181,22 @@ it("p_delete_emits: the first returns delete with the todo path and the second d
       expect(dispatch(r, mouseDown([20, 8]), "strict", HOST).some((i) => i[0] === "delete")).toBe(false);
     }),
   );
+});
+
+// p_keyed_rows — derives_from: example.todo.keyed_rows
+// generator: the initial three todos and an active-only filter
+// predicate: every visible row is a keyed wrapper carrying its todo's
+//   id — the same identity the item intents address by-key — so the
+//   drawn tree anchors each row with a data-id
+it("p_keyed_rows: the visible rows carry their todo id as the keyed anchor", () => {
+  const state = todoState();
+  const keys = (rows: readonly Elem[]): unknown[] =>
+    rows.map((row) => (isKeyed(row) ? row.key : undefined));
+  expect(keys(todoRows(state))).toEqual([1, 2, 3]);
+
+  // a filter shows a subset; the anchors keep the underlying ids
+  const active = { ...state, "selected-filter": "active" };
+  expect(keys(todoRows(active))).toEqual([1, 2]);
 });
 
 // p_spacing — derives_from: example.todo.list_spacing

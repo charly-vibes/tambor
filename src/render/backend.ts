@@ -16,7 +16,11 @@
 //   backends_swappable. The index over per-glyph cumulative widths is
 //   monospace-equivalent: the cell containing x, clamped to 0..len, so
 //   positions left of the first glyph give 0 and beyond the last give
-//   len. No behavior beyond the corpus.
+//   len. Multi-line text with a y resolves the line first (tambor-uro):
+//   the floor of y over the measure's line box, clamped to the text's
+//   lines, then the x walk runs on that line's content — a click past a
+//   line's end lands at its content end, an empty line at its start.
+//   No behavior beyond the corpus otherwise.
 
 import { dispatch } from "../events/dispatch.ts";
 import { refHost, type RefHost, type Refs } from "../refs.ts";
@@ -71,14 +75,45 @@ export function measureUnit(text: string, font?: Font | null): Vec2 {
 
 // indexForPosition over a measure function: the glyph cell containing
 // x, clamped to 0..len(text) (index_for_position_inverse: monotone in
-// x, left of the first glyph is 0, beyond the last is len).
+// x, left of the first glyph is 0, beyond the last is len). Text with
+// hard breaks and a y place on the clicked line: the line is the floor
+// of y over the measure's line box (the height the measure reports for
+// a one-line text), clamped to the first and last line, and the x walk
+// runs on that line's content, so the result is the line start plus
+// the column — a click past a line's end lands at its content end
+// (before the break) and an empty line at its start. Without y (or
+// with a measure that reports no usable line box) the walk crosses the
+// whole text as one line — the single-line contract the textarea's
+// fallback keeps.
 export function indexForPosition(
   measure: (text: string, font?: Font | null) => Vec2,
   font: Font | null,
   text: string,
   x: number,
-  // single-line hit-testing: y does not move the index
-  _y?: number,
+  y?: number,
+): number {
+  const pitch = measure("", font)[1];
+  if (
+    y === undefined ||
+    !Number.isFinite(y) ||
+    !Number.isFinite(pitch) ||
+    pitch <= 0 ||
+    !text.includes("\n")
+  ) {
+    return columnAt(measure, font, text, x);
+  }
+  const lines = text.split("\n");
+  const line = Math.min(Math.max(Math.floor(y / pitch), 0), lines.length - 1);
+  const start = lines.slice(0, line).reduce((n, l) => n + l.length + 1, 0);
+  return start + columnAt(measure, font, lines[line] ?? "", x);
+}
+
+// The single-line walk: the index of the glyph cell containing x.
+function columnAt(
+  measure: (text: string, font?: Font | null) => Vec2,
+  font: Font | null,
+  text: string,
+  x: number,
 ): number {
   const chars = [...text];
   const len = chars.length;

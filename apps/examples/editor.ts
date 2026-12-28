@@ -5,11 +5,14 @@
 // Responsibilities: createEditorApp — the makeApp wire over a seeded
 //   markdown state; editorHandler routes the extended editing intents
 //   through applyTextareaIntents (the buffer-backed application seam)
-//   and everything else through the builtins; editorMetrics builds the
-//   buffer geometry from the SAME measure the layout uses
-//   (text_measure_injected — design D3's mitigation: the measure that
-//   lays the text out is the one the goal-column moves and the hit-test
-//   consume).
+//   and everything else through the builtins; the buffer geometry is
+//   data at the view (the 16px line box alone — widths come from the
+//   host's label measure) and editorMetrics builds the same geometry
+//   for the handler's intent application from the SAME measure the
+//   layout uses (text_measure_injected — design D3's mitigation: the
+//   measure that lays the text out is the one the goal-column moves and
+//   the hit-test consume). The view holds no closures, so the demo
+//   survives toJson/assertPortable (tambor-uro).
 // Rationale: the demo is mounting plumbing in the notebook's shape —
 //   the view is spaFocusView-wrapped so the corpus request-focus effect
 //   (registered per mount by the SPA input surface) flows to the
@@ -88,13 +91,19 @@ const EDIT_INTENTS: ReadonlySet<string> = new Set([
   "redo",
 ]);
 
-// The buffer geometry: the width measure is the label measure the layout
-// itself uses (so x goals and click placement agree with what is drawn);
-// the line pitch is the 16px line box the emitted span renders. Headless
-// (no configured measure) this is the unit default, matching the tests.
+// The line pitch of the textarea: the 16px line box the emitted span
+// renders. Headless (no configured measure) widths fall to the unit
+// default, matching the tests.
+const LINE_HEIGHT = 16;
+
+// The buffer geometry the handler's intent application consumes: the
+// width measure is the label measure the layout itself uses (so x goals
+// and click placement agree with what is drawn). The view passes the
+// line pitch alone — the textarea takes the widths from the host's
+// label measure at event time, the same source.
 function editorMetrics(): Metrics {
   const measure = currentLabelMeasure();
-  return { measure: (text: string) => measure(text)[0], lineHeight: 16 };
+  return { measure: (text: string) => measure(text)[0], lineHeight: LINE_HEIGHT };
 }
 
 // The makeApp handler: editing intents route through the extended
@@ -127,9 +136,11 @@ function editorView(state: unknown, context: { focus?: unknown }): Elem {
     state: s["textarea-state"],
     focus: context.focus ?? null,
     font: null,
-    indexForPosition: () => 0,
     profile: "extended",
-    metrics: editorMetrics(),
+    // the line pitch as data (tambor-uro): multi-line click placement
+    // resolves through the buffer's hit-test over the host's label
+    // measure, and the view stays portable — no closures
+    metrics: { lineHeight: LINE_HEIGHT },
   }) as Elem;
 }
 

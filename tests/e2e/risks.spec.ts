@@ -16,17 +16,82 @@
 
 import { expect, test, type Page } from "@playwright/test";
 import { parseColor } from "./audit-color.ts";
+import type { Locator } from "@playwright/test";
 import {
   clickDrawnText,
-  clickView,
   drawnText,
   open,
+  settleFrames,
   shot,
 } from "./drive.ts";
 
-// The todo demo's new-todo textarea sits at translate(30, 10) beside
-// the Add Todo button (its empty track is ~10 units wide).
-const TODO_TA: readonly [number, number] = [31, 10.5];
+// The todo demo's new-todo textarea is keyed as the "new-todo" focus
+// anchor (keyed_rows): the click locates its live drawn box, never a
+// hand-pinned view-space point — the host measures real text, so the
+// button is ~87 px wide and a pinned point lands on the button.
+
+/** A viewport-space box. */
+interface AnchorBox {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** True when the box starts on-screen and hangs past the viewport's
+ * bottom fold (the drawn world grew past the stage). */
+function pastFold(box: AnchorBox, viewport: { height: number }): boolean {
+  return box.y >= 0 && box.y + box.height > viewport.height;
+}
+
+/** The anchor's drawn extent in view — the viewport-space union box of
+ * the anchor element and everything it draws (string form: the callback
+ * runs in the browser and the repo tsconfig has no DOM lib), since
+ * corpus wrappers are zero-size absolute containers. When the extent is
+ * pastFold the window scrolls by the measured delta, like a real
+ * visitor scrolls before clicking, and the box re-reads. */
+async function anchorBoxInView(page: Page, id: string): Promise<AnchorBox> {
+  const script =
+    `(() => {
+      const el = document.querySelector('#demo [data-id="${id}"]');
+      if (el === null) return null;
+      let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+      for (const e of [el, ...el.querySelectorAll("*")]) {
+        const b = e.getBoundingClientRect();
+        if (b.width > 0 && b.height > 0) {
+          x1 = Math.min(x1, b.x); y1 = Math.min(y1, b.y);
+          x2 = Math.max(x2, b.x + b.width); y2 = Math.max(y2, b.y + b.height);
+        }
+      }
+      return x1 === Infinity ? null : { x: x1, y: y1, width: x2 - x1, height: y2 - y1 };
+    })()`;
+  let box = (await page.evaluate(script)) as AnchorBox | null;
+  const viewport = page.viewportSize();
+  if (viewport !== null && box !== null && pastFold(box, viewport)) {
+    await page.evaluate(
+      `window.scrollBy(0, ${box.y + box.height / 2 - viewport.height / 2})`,
+    );
+    await settleFrames(page);
+    box = (await page.evaluate(script)) as AnchorBox | null;
+  }
+  if (box === null) throw new Error(`no drawn anchor extent: ${id}`);
+  return box;
+}
+
+/** Click a keyed drawn element at the centre of its drawn extent,
+ * routed the same way clickDrawnText routes: the data-id anchor
+ * (keyed_anchor) locates the element the app declared, so a
+ * coordinate-driven test never hand-pins a view-space point against
+ * the host's real metrics. */
+export async function clickAnchor(page: Page, id: string): Promise<void> {
+  const locate = (): Locator =>
+    page.locator(`#demo [data-id="${id}"]`).last();
+  await locate().waitFor({ state: "attached" });
+  await settleFrames(page);
+  const box = await anchorBoxInView(page, id);
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await settleFrames(page);
+}
 
 // The count of drawn delete-X red rectangles: 2 per todo row.
 async function redRows(page: Page): Promise<number> {
@@ -67,17 +132,18 @@ function luminanceOf(style: string): number {
 }
 
 test.describe("risk: keep-node swap / live textarea (todo)", () => {
-  // FINDING (recorded, expected-fail): the SPA wire never applies the
-  // textarea's request-focus intent — wireSurface forwards intents to
-  // app.dispatch whose defaultHandler ignores request-focus, and the
-  // view context focus is never threaded — so the new-todo textarea
-  // never focuses and every keypress is dropped (keys_need_focus).
+  // RESOLVED (tambor-0ac8): the todo demo installs the textarea effect
+  // map and the mount's request-focus, and the click lands on the keyed
+  // anchor element — so the SPA wire focuses the textarea and typing
+  // edits the scratch (keys_need_focus). The earlier pin clicked the
+  // Add Todo button (87 px wide under the fixture's real metrics) and
+  // the recorded finding mistook that stray empty add for a dropped
+  // request-focus.
   test("typing into the new-todo textarea edits the scratch and survives redraws", async ({
     page,
   }) => {
-    test.fail(true, "request-focus is dropped by the SPA wire: typing edits nothing");
     await open(page);
-    await clickView(page, TODO_TA);
+    await clickAnchor(page, "new-todo");
     await page.keyboard.type("hello");
     // the redraw round trip (any click re-draws) must carry the typed
     // scratch — the keep-node property
@@ -85,29 +151,29 @@ test.describe("risk: keep-node swap / live textarea (todo)", () => {
     expect(await drawnText(page)).toContain("hello");
   });
 
-  // RESOLVED (tambor-0rp layout parity): with real text metrics the
-  // textarea renders where the view says it is — a click gives it REAL
-  // browser focus natively, so typed keys land and Enter triggers the
-  // add. The request-focus WIRE gap remains for programmatic focus
-  // restoration (see the data-id finding below) but no longer blocks
-  // the click-to-type path.
+  // RESOLVED (tambor-0ac8): the anchor click actually focuses the
+  // textarea now — the earlier pass was vacuous (the pinned point hit
+  // the Add Todo button and its empty add produced the expected eight
+  // rects without any typed text).
   test("Enter in the new-todo textarea appends the typed todo", async ({
     page,
   }) => {
     await open(page);
-    await clickView(page, TODO_TA);
+    await clickAnchor(page, "new-todo");
     await page.keyboard.type("hello");
     await page.keyboard.press("Enter");
+    // the add's repaint lands on the next animation frame (add-frame-
+    // coalescing task 1.5) — settle before counting the drawn rows
+    await settleFrames(page);
     expect(await redRows(page)).toBe(8);
   });
 
-  // FINDING (recorded, expected-fail): no data-id anchor exists in the
-  // drawn DOM at all — focus restoration across re-derivation has no
-  // mechanism to anchor to.
+  // RESOLVED (tambor-0ac8): keyed wrappers anchor their built element
+  // with the declared key as data-id (keyed_anchor), and the todo rows
+  // are keyed by id (keyed_rows) — the drawn tree carries anchors.
   test("the drawn tree carries data-id anchors for focus restoration", async ({
     page,
   }) => {
-    test.fail(true, "no data-id anchors in the drawn DOM: focus restoration is unanchored");
     await open(page);
     // string form: the callback runs in the browser and the repo
     // tsconfig has no DOM lib (lib-free core by design)

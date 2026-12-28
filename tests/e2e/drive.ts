@@ -136,7 +136,7 @@ export async function clickView(page: Page, p: ViewPoint): Promise<void> {
 // rAF must settle before any box/text read — and so must the read
 // itself, because clickDrawnText's click is itself a dispatch whose
 // deferred paint is pending when it returns.
-async function settleFrames(page: Page): Promise<void> {
+export async function settleFrames(page: Page): Promise<void> {
   await page.evaluate(async () => {
     // structural seam: the repo tsconfig has no DOM lib
     const host = globalThis as unknown as {
@@ -174,6 +174,7 @@ export async function clickDrawnText(
   // any caller reads the drawn DOM (add-frame-coalescing task 1.5)
   await settleFrames(page);
 }
+
 
 
 // The drawn world can grow past the viewport (the logo fold, the 800px

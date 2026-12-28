@@ -14,10 +14,12 @@
 //   route through dispatch → makeApp's registry-aware dispatcher.
 
 import { render, call } from "../../src/model/component.ts";
+import { textareaEffects } from "../../src/components/textarea/effects.ts";
 import { counter, numericEffects } from "../../src/components/numeric/counter.ts";
 import { dropdown, selectEffects, selectRefs } from "../../src/components/select/dropdown.ts";
 import { selectListRefs } from "../../src/components/select/list.ts";
 import { makeApp, type App } from "../../src/effects/dispatch.ts";
+import { spaFocusView } from "../../src/spa/focus.ts";
 import type { Path } from "../../src/effects/paths.ts";
 // type-only: the todo demo's state shape rides the registry contract,
 // the module itself resolves through the dynamic import in loadTodoDemo
@@ -41,13 +43,14 @@ async function loadTodoDemo(): Promise<App> {
   const { todoApp, todoEffects, todoRefs, todoState } = await import("../examples/todo/todo.ts");
   const { textareaRefs } = await import("../../src/components/textarea/textarea.ts");
   return makeApp({
-    effects: todoEffects,
-    /** the textarea's edit intents have no effect here: membrane
-     * reports and skips them */
-    profile: "membrane",
+    effects: [todoEffects, textareaEffects()],
     refs: [todoRefs, textareaRefs],
-    view: (state, context) =>
-      todoApp(state as TodoState, context as { focus?: unknown }),
+    // the view merges the focus context entry (focus_ctx): the SPA wire
+    // never puts FOCUS_KEY in the context makeApp builds, so the
+    // corpus request-focus effect reaches the textareas only through
+    // the wrapper (the todo-spa and editor mounts carry the same wrap)
+    view: spaFocusView((state, context) =>
+      todoApp(state as TodoState, context as { focus?: unknown })),
     state: todoState(),
     backend: { containerSize: VIEWPORT },
   });

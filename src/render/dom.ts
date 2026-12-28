@@ -17,7 +17,7 @@
 //   (backends_swappable). Input normalisation is the shared
 //   normalizeDOMEvent (input_forwarded). No behavior beyond the corpus.
 
-import { bounds, isElem, type Node, type Vec2 } from "../views/model.ts";
+import { bounds, isElem, type Vec2 } from "../views/model.ts";
 import type { TamborEvent } from "../events/event.ts";
 import {
   type BackendContract,
@@ -38,26 +38,23 @@ import { phaseTimers } from "../events/phase-timers.ts";
 import { ambientScheme } from "./ambient-theme.ts";
 import { noLayers, type AnyDraw, type LayerRaster } from "../views/transforms.ts";
 import { type FrameHint, buildArrayChildren, type KeyedRecord } from "./dom-reuse.ts";
-import { buildArc, buildPath } from "./dom-painters-svg.ts";
-import { buildCanvasLayer, buildCheckbox, buildImage } from "./dom-painters-leaf.ts";
-import { buildRotate, buildScale, buildScissor } from "./dom-painters-transform.ts";
 import {
   type BuildCtx,
   type BuiltRange,
   type DomNode,
-  type DomPainter,
-  buildButton,
   buildChildrenOf,
-  buildLabel,
-  buildRectangle,
-  buildTextCursor,
-  buildTextSelection,
-  buildTranslate,
-  buildWithStyle,
-  buildWrapperWithColor,
-  buildWrapperWithStrokeWidth,
   settleFillExtents,
 } from "./dom-painters.ts";
+import { DOM_BUILDERS } from "./dom-builders.ts";
+
+/** The keyed wrapper's declared key, written as the built element's
+ * data-id anchor only on change so a steady-state draw adds no
+ * attribute mutation (keyed_anchor). */
+function anchorKey(el: ElementLike | undefined, key: string | number): void {
+  if (el === undefined) return;
+  const id = String(key);
+  if (el.attrs["data-id"] !== id) el.setAttribute("data-id", id);
+}
 
 // The 1px pre-scale grid (cellScale > 1, tambor#1): text renders at 1px
 // so the scale(k) wrapper shows one readable cell per unit, and button
@@ -351,10 +348,18 @@ export class DomBackend implements BackendContract {
       buildArrayChildren(ctx, view as readonly AnyDraw[], parent);
       return this;
     }
-    // keyed wrapper: unwrapped BEFORE dispatch (output-equality, no el)
-    if (isKeyed(view)) return this.buildWith(ctx, keyedInner(view), parent);
+    // keyed wrapper: unwrapped BEFORE dispatch (output-equality, no el);
+    // the declared key anchors the built element as its data-id attribute
+    // (keyed_anchor: the drawn tree carries the app's identity, so a host
+    // re-finds a node after re-derivation to restore focus)
+    if (isKeyed(view)) {
+      const start = parent.children.length;
+      this.buildWith(ctx, keyedInner(view), parent);
+      anchorKey(parent.children[start], view.key);
+      return this;
+    }
     const node = view as DomNode;
-    const builder = own(BUILDERS, node.type);
+    const builder = own(DOM_BUILDERS, node.type);
     if (builder === undefined) {
       buildChildrenOf(ctx, node, parent);
       return this;
@@ -364,32 +369,3 @@ export class DomBackend implements BackendContract {
   }
 }
 
-// One builder per drawable type. The painters live in dom-painters*.ts
-// (tambor-0rp split): every emission is absolutely positioned at its
-// containing origin so the DOM composites like the canvas backend.
-const BUILDERS: Readonly<Record<string, DomPainter>> = {
-  label: buildLabel,
-  button: buildButton,
-  rectangle: buildRectangle,
-  "rounded-rectangle": buildRectangle,
-  translate: buildTranslate,
-  spacer: () => {},
-  rotate: buildRotate,
-  scale: buildScale,
-  scissor: buildScissor,
-  checkbox: buildCheckbox,
-  "with-color": buildWrapperWithColor,
-  "with-style": buildWithStyle,
-  "with-stroke-width": buildWrapperWithStrokeWidth,
-  handler: buildChildrenOf,
-  handlers: buildChildrenOf,
-  bubble: buildChildrenOf,
-  wrap: buildChildrenOf,
-  "text-selection": buildTextSelection,
-  "text-cursor": buildTextCursor,
-  image: buildImage,
-  "canvas-layer": buildCanvasLayer,
-  arc: buildArc,
-  path: buildPath,
-  // keyed is unwrapped before the lookup, so it has no builder
-} satisfies Record<Exclude<Node["type"], "keyed">, DomPainter>;

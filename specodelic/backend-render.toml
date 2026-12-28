@@ -13,6 +13,12 @@ expr = "every backend draws label, text-selection, text-cursor, image, rectangle
 traces_to = "[[backend.render]]"
 
 [[constraints]]
+id = "keyed_anchor"
+kind = "invariant"
+expr = "the dom backend anchors every keyed wrapper's built element with its declared key as the data-id attribute, written only on change, and a keyed splice moves the anchor with the anchored element, so the drawn tree carries the app's identity for focus restoration"
+traces_to = "[[backend.render]]"
+
+[[constraints]]
 id = "draw_deterministic"
 kind = "invariant"
 expr = "drawing the same view twice yields identical output"

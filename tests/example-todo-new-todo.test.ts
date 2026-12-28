@@ -20,6 +20,7 @@ import { fnOf } from "../src/refs.ts";
 import { dispatch } from "../src/events/dispatch.ts";
 import { keyPress } from "../src/events/event.ts";
 import { bounds, height, type ButtonNode, type Elem, type TranslateNode } from "../src/views/model.ts";
+import { isKeyed } from "../src/views/nodes.ts";
 import {
   NEW_TODO_EXTRA_PATH,
   NEXT_TEXT_PATH,
@@ -94,13 +95,21 @@ it("p_other_keys: the textarea default insert-text effect is returned", () => {
 // p_new_todo_layout — derives_from: example.todo.new_todo_layout
 // generator: initial state — predicate: top row textarea origin is
 // [10, 10] relative to the button's right edge and the toggle is below it
+// The new-todo textarea is keyed as the focus anchor (keyed_rows): the
+// layout reads the anchored translate node through the keyed guard.
+function rowTranslate(row: readonly Elem[]): TranslateNode {
+  const wrapped = row[1];
+  const inner = isKeyed(wrapped) ? wrapped.drawables[0] : wrapped;
+  return inner as TranslateNode;
+}
+
 it("p_new_todo_layout: top row textarea origin is [10, 10] relative to the button's right edge and the toggle is below it", () => {
   // The spec's example value must hold verbatim: the initial state.
   const view = todoApp(todoState(), {});
   const body = viewBody(view) as readonly Elem[];
   const row = body[0] as readonly Elem[];
   const btn = row[0];
-  const ta = row[1] as TranslateNode;
+  const ta = rowTranslate(row);
   // the textarea is translated by (10, 10) from the button's right edge
   expect([ta.x, ta.y]).toEqual([bounds(btn)[0] + 10, 10]);
   // the toggle row sits below the top row (after the 10 px spacer)
@@ -116,7 +125,7 @@ it("p_new_todo_layout: top row textarea origin is [10, 10] relative to the butto
       const kids = viewBody(v) as readonly Elem[];
       const topRow = kids[0] as readonly Elem[];
       const b = topRow[0];
-      const t = topRow[1] as TranslateNode;
+      const t = rowTranslate(topRow);
       expect([t.x, t.y]).toEqual([bounds(b)[0] + 10, 10]);
       expect((kids[2] as TranslateNode).y).toBeGreaterThan(height(topRow));
     }),

@@ -57,6 +57,8 @@ dist/components/textarea/buffer.d.ts
 dist/components/textarea/buffer.js
 dist/components/textarea/edit.d.ts
 dist/components/textarea/edit.js
+dist/components/textarea/effects.d.ts
+dist/components/textarea/effects.js
 dist/components/textarea/handlers.d.ts
 dist/components/textarea/handlers.js
 dist/components/textarea/hit-test.d.ts
@@ -165,6 +167,8 @@ dist/render/canvas.d.ts
 dist/render/canvas.js
 dist/render/dom-attach.d.ts
 dist/render/dom-attach.js
+dist/render/dom-builders.d.ts
+dist/render/dom-builders.js
 dist/render/dom-fill.d.ts
 dist/render/dom-fill.js
 dist/render/dom-painters-leaf.d.ts

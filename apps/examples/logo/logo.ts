@@ -42,7 +42,6 @@ import {
 import { makeRegistry, type InterHandler } from "../../../src/interop/seam.ts";
 import type { App, LaneStore } from "../../../src/effects/dispatch.ts";
 import type { Path } from "../../../src/effects/paths.ts";
-import type { IntentList } from "../../../src/events/bubble.ts";
 import {
   button,
   label as labelNode,
@@ -194,9 +193,11 @@ function emptyWorld(): World {
 }
 
 // A button whose click returns the one effect vector its arguments
-// spell (an IntentList: the list containing that vector).
+// spell (an IntentList carried as data — the dispatcher answers a
+// handler list with itself — so the view holds no closures,
+// tambor-uro).
 function fxButton(text: string, ...vector: readonly unknown[]): Elem {
-  return button(text, () => [vector] as unknown as IntentList);
+  return button(text, [vector]);
 }
 
 // The time-travel row: ◀ / slider / ▶ / "cursor/entries".
@@ -237,7 +238,6 @@ function editor(s: LogoState, focus: unknown): Elem {
     focus,
     state: initialTextareaExtra(),
     font: null,
-    indexForPosition: () => 0,
     now: 0,
   });
   return verticalLayout([

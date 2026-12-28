@@ -201,3 +201,11 @@ fn p_portable() {
 fn p_todo_touch() {
     todo_predicate!("each hit area is at least 44 by 44 and the visual bounds are unchanged");
 }
+
+// id: p_keyed_rows
+// generator: the initial three todos, then an active-only filter
+// predicate: the visible rows carry their todo ids as the keyed anchors, keeping the underlying ids under the filter
+#[test]
+fn p_keyed_rows() {
+    todo_predicate!("the visible rows carry their todo ids as the keyed anchors, keeping the underlying ids under the filter");
+}

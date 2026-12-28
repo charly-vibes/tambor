@@ -37,6 +37,9 @@ Port of `textarea`, `textarea-view`, `textarea-light`, `selectable-text` and the
 | enter_event_bubbles | invariant | the enter key effect is a normal effect so a wrapping handler can replace it, as todo-app does | [[components.textarea]] |  |
 | ime_compose | advisory | composition input from a mobile keyboard is applied as one insert-text at the end of composition | [[components.textarea]] |  |
 | extended_profile | invariant | the textarea has an opt-in profile prop: "membrane" is the default and keeps every baseline behavior, and "extended" routes the editing effects through the editor buffer, so the acceptance baseline stays intact | [[components.textarea]] |  |
+| effect_map | invariant | the component exports textareaEffects(options), an installable effect map registering the editing intents: each applier expands its intent into the builtin update that re-applies the interpreter's result against the whole state, so an app installs it beside its own maps and the registered types stay known to the strict profile; the raw set and update writes stay builtins and request-focus and the clipboard effects stay the mount's and the dispatcher's | [[components.textarea]] |  |
+| effect_map_profiles | invariant | the map applies the intents under the declared editing profile: membrane keeps the baseline ops with no undo history, extended routes them through the editor buffer recording undo history, and the buffer-only operations route through the buffer under both profiles | [[components.textarea]] |  |
+| effect_map_paths | invariant | one installed map serves every textarea of an app: each intent edits only the node its carried text and extra paths address, and sequential editing intents in one batch compose in order | [[components.textarea]] |  |
 | extended_key_map | invariant | under the extended profile up and down move by goal column, shift extends the selection of any move, home and end move to line start and end, and ctrl or meta with left, right, home or end moves by word or to document start and end | [[components.textarea]] |  |
 | extended_shortcuts | invariant | under the extended profile ctrl or meta with a selects all, with z undoes, and with shift and z or with y redoes, each as a data intent against the textarea state, and the named key delete deletes forward and is never inserted as text | [[components.textarea]] |  |
 | extended_state_placement | invariant | the extended profile's own state (the goal x and the undo history) lives in the textarea-state extra map, and one edit writes the text, the cursor, the selection, the goal x and the history in a single atomic pass | [[components.textarea]] |  |
@@ -68,6 +71,9 @@ Port of `textarea`, `textarea-view`, `textarea-light`, `selectable-text` and the
 | id | kind | derives_from | generator | predicate |
 |----|------|--------------|-----------|-----------|
 | p_focus_path | unit | [[components.textarea.focus_by_path]] | two textareas with different text paths | requesting focus on one leaves the other unfocused |
+| p_effect_map | unit | [[components.textarea.effect_map]] | text hello cursor 2, insert XY, backward-char, and a strict app with and without the map installed | the map applies the interpreter's writes at the carried paths, the app without the map throws, and the app with the map still throws on an unknown type |
+| p_effect_map_profiles | unit | [[components.textarea.effect_map_profiles]] | the same insert and a buffer-only move under both profiles | extended records undo history for the insert while membrane keeps the baseline without it, and the buffer-only operation applies under both profiles |
+| p_effect_map_paths | unit | [[components.textarea.effect_map_paths]] | two textareas under distinct text and extra paths, one batch carrying an insert for one and a delete-backward for the other | each intent edits only the node its carried paths address and the batch composes in order |
 | p_request_focus | unit | [[components.textarea.request_focus_on_hit]] | click inside and on empty space | inside returns request-focus first, empty returns nothing |
 | p_keys_focus | unit | [[components.textarea.keys_need_focus]] | key events while unfocused | no effects |
 | p_key_map | unit | [[components.textarea.key_map]] | each named key and the string s | each yields its effect and others yield none |
@@ -233,6 +239,24 @@ Every property row SHALL be verified by exactly one dedicated scenario;
 - **WHEN** composition events
 - **THEN** one insert-text at the end
 - **VERIFIES** [[components.textarea.p_ime]]
+
+#### Scenario: p_effect_map
+
+- **WHEN** an app with the map installed dispatches insert-text and backward-char, a strict app without the map dispatches the same effects, and a strict app with the map dispatches an unknown type
+- **THEN** the map applies the interpreter's writes at the carried paths, the app without the map throws, and the app with the map still throws on the unknown type
+- **VERIFIES** [[components.textarea.effect_map]]
+
+#### Scenario: p_effect_map_profiles
+
+- **WHEN** the same insert and a buffer-only move dispatch under both profiles
+- **THEN** extended records undo history for the insert while membrane keeps the baseline without it, and the buffer-only operation applies under both profiles
+- **VERIFIES** [[components.textarea.effect_map_profiles]]
+
+#### Scenario: p_effect_map_paths
+
+- **WHEN** one app carries two textareas under distinct text and extra paths and one batch carries an insert for one and a delete-backward for the other
+- **THEN** each intent edits only the node its carried paths address and the batch composes in order
+- **VERIFIES** [[components.textarea.effect_map_paths]]
 
 #### Scenario: p_profile_default
 

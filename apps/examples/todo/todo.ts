@@ -26,6 +26,7 @@ import {
   bounds,
   button,
   height,
+  keyed,
   spacer,
   translate,
   type Elem,
@@ -184,8 +185,10 @@ function pathEqual(a: Path, b: Path): boolean {
 export function todoApp(state: TodoState, context: { focus?: unknown } = {}): Elem {
   const focus = context.focus ?? null;
   const btn = button("Add Todo", addTodoEffects(state));
-  // the textarea is translated by (10, 10) beside the button's right edge
-  const ta = translate(bounds(btn)[0] + 10, 10, textarea({
+  // the textarea is translated by (10, 10) beside the button's right
+  // edge, keyed as the focus anchor (keyed_rows: the drawn element
+  // carries data-id="new-todo" so a host re-finds it to restore focus)
+  const ta = keyed("new-todo", translate(bounds(btn)[0] + 10, 10, textarea({
     text: state["next-todo-text"],
     textPath: NEXT_TEXT_PATH,
     extraPath: NEW_TODO_EXTRA_PATH,
@@ -193,7 +196,7 @@ export function todoApp(state: TodoState, context: { focus?: unknown } = {}): El
     state: initialTextareaExtra(),
     font: null,
     now: 0,
-  }));
+  })));
   const top: Elem = [btn, ta];
   const toggleRow = toggle(FILTER_OPTIONS, state["selected-filter"] ?? "all", FILTER_PATH);
   const list: Elem = todoList(todoRows(state));
@@ -220,9 +223,18 @@ export function todoList(rows: readonly Elem[], gap = 1): readonly Elem[] | null
 // The rows the app shows: the todos under the selected filter's
 // predicate, each addressed by its id (filtered_paths_original), so an
 // intent from a view older than the state reaches that todo or none.
+// Each row is a keyed wrapper carrying the todo's id (keyed_rows): the
+// same identity the item intents address by-key anchors the row in the
+// drawn tree, and the zero translate gives the key a node to anchor
+// (groups cannot be keyed).
 export function todoRows(state: TodoState, $todos: Path = TODOS_PATH): readonly Elem[] {
   const pred = filterFn(state["selected-filter"]);
   return state.todos
     .filter((todo) => pred(todo))
-    .map((todo) => todoItem(todo, [...$todos, ["by-key", "id", todo.id]]));
+    .map((todo) =>
+      keyed(
+        todo.id,
+        translate(0, 0, todoItem(todo, [...$todos, ["by-key", "id", todo.id]])),
+      ),
+    );
 }

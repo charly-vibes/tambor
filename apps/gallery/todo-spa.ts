@@ -12,6 +12,7 @@
 //   behind this module (imported by tests and nothing in the entry).
 //   openspec/specs/example-todo/spec.md stays the design authority.
 
+import { textareaEffects } from "../../src/components/textarea/effects.ts";
 import { textareaRefs } from "../../src/components/textarea/textarea.ts";
 import { todoApp, todoRefs, todoEffects, todoState, type TodoState } from "../examples/todo/todo.ts";
 import { makeApp, type App } from "../../src/effects/dispatch.ts";
@@ -29,10 +30,7 @@ export function createTodoApp(): App {
     view: spaFocusView((state, context) =>
       todoApp(state as TodoState, context as { focus?: unknown })),
     state: todoState(),
-    effects: todoEffects,
-    /** the textarea's edit intents have no effect here: membrane
-     * reports and skips them */
-    profile: "membrane",
+    effects: [todoEffects, textareaEffects()],
     refs: [todoRefs, textareaRefs],
     backend: { containerSize: VIEWPORT },
   });

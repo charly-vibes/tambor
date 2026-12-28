@@ -42,6 +42,14 @@ fn p_determinism() {
     todo_predicate!("two draws produce equal pixels");
 }
 
+// id: p_keyed_anchor
+// generator: three keyed rows mounted, then reordered
+// predicate: every built row carries its declared key as data-id, the reordered rows carry the same anchors on the same elements, and a steady-state draw adds no attribute mutation
+#[test]
+fn p_keyed_anchor() {
+    todo_predicate!("every built row carries its declared key as data-id, the reordered rows carry the same anchors on the same elements, and a steady-state draw adds no attribute mutation");
+}
+
 // id: p_stack
 // generator: random nested views
 // predicate: stack depth is 0 after draw

@@ -78,7 +78,6 @@ function fieldRow(i: number, text: string, focus: unknown): Elem {
       focus,
       state: extra,
       font: null,
-      indexForPosition: () => 0,
       now: 0,
     }),
   );

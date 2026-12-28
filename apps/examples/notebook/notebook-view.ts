@@ -28,7 +28,6 @@ import {
   type Vec2,
 } from "../../../src/views/model.ts";
 import { horizontalLayout, verticalLayout } from "../../../src/views/layout.ts";
-import type { IntentList } from "../../../src/events/bubble.ts";
 import { textarea } from "../../../src/components/textarea/textarea.ts";
 import { initialTextareaExtra, type TextareaExtra } from "../../../src/components/textarea/edit.ts";
 import { slider } from "../../../src/components/numeric/slider.ts";
@@ -64,9 +63,11 @@ import {
 
 export const NOTEBOOK_TITLE = "notebook";
 
-// One intent-returning button (an ordinary effect vector).
+// One intent-returning button (an ordinary effect vector carried as
+// data — the dispatcher answers a handler list with itself — so the
+// view holds no closures, tambor-uro).
 function fxButton(text: string, ...vector: readonly unknown[]): Elem {
-  return button(text, () => [vector] as IntentList as unknown as IntentList[]);
+  return button(text, [vector]);
 }
 
 // fmt: scalars to 6 significant digits; arrays to a 4-sample preview.
@@ -182,7 +183,6 @@ function card(s: NotebookState, c: Cell, focus: unknown): Elem {
       focus,
       state: storedExtra(s, c.id),
       font: null,
-      indexForPosition: () => 0,
       now: 0,
     }),
     outputView(s, c, o),

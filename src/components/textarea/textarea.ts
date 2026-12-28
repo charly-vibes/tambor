@@ -303,7 +303,7 @@ function ctxOf(d: TextareaData, env: RefEnv): TextareaCtx {
     toTextPos: (pos): Vec2 => [pos[0] - d.pad[0], pos[1] - d.pad[1]],
     indexAt: (pos): number =>
       d.indexForPosition?.(d.font, d.text, pos[0], pos[1]) ??
-      indexForPosition(env.measure, null, d.text, pos[0]),
+      indexForPosition(env.measure, null, d.text, pos[0], pos[1]),
   };
 }
 

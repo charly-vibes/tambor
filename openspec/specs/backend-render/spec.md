@@ -16,6 +16,7 @@ Membrane's only platform requirements are drawing primitives and an event loop t
 |----|------|------|-----------|
 | backend_contract | extension_point | a backend implements draw(view), measureText(text, font), indexForPosition(font, text, x, y), copyToClipboard(s), and an input subscription | [[backend.render]] |
 | primitive_set | invariant | every backend draws label, text-selection, text-cursor, image, rectangle and rounded rectangle in stroke or fill, path, arc, translate, rotate, scale, color, style, stroke width and scissor, and unknown node types fall back to drawing their children | [[backend.render]] |
+| keyed_anchor | invariant | the dom backend anchors every keyed wrapper's built element with its declared key as the data-id attribute, written only on change, and a keyed splice moves the anchor with the anchored element, so the drawn tree carries the app's identity for focus restoration | [[backend.render]] |
 | draw_deterministic | invariant | drawing the same view twice yields identical output | [[backend.render]] |
 | transform_stack_balanced | invariant | every push of a transform, clip or style is popped by the end of draw | [[backend.render]] |
 | index_for_position_inverse | invariant | indexForPosition returns an index in 0..len(text) that is monotone in x on a single line, and positions left of the first glyph give 0 and beyond the last give len | [[backend.render]] |
@@ -56,6 +57,7 @@ Membrane's only platform requirements are drawing primitives and an event loop t
 | p_contract | unit | [[backend.render.backend_contract]] | all three backends | each exposes draw, measureText, indexForPosition, copyToClipboard and subscribe |
 | p_primitives | unit | [[backend.render.primitive_set]] | one node of each primitive and an unknown node | each draws and the unknown node draws its children |
 | p_determinism | unit | [[backend.render.draw_deterministic]] | random views | two draws produce equal pixels |
+| p_keyed_anchor | unit | [[backend.render.keyed_anchor]] | three keyed rows mounted, then reordered | every built row carries its declared key as data-id, the reordered rows carry the same anchors on the same elements, and a steady-state draw adds no attribute mutation |
 | p_stack | unit | [[backend.render.transform_stack_balanced]] | random nested views | stack depth is 0 after draw |
 | p_index | unit | [[backend.render.index_for_position_inverse]] | text hello at x from -5 to 200 | index is 0 at the left, 5 at the right and never decreases |
 | p_clipboard | unit | [[backend.render.clipboard_service]] | copy hello and a paste event | the clipboard gets hello and the paste arrives as a string |
@@ -84,6 +86,12 @@ Every property row SHALL be verified by exactly one dedicated scenario;
 - **WHEN** all three backends
 - **THEN** each exposes draw, measureText, indexForPosition, copyToClipboard and subscribe
 - **VERIFIES** [[backend.render.p_contract]]
+
+#### Scenario: p_keyed_anchor
+
+- **WHEN** three keyed rows mount and then reorder
+- **THEN** every built row carries its declared key as data-id, the reordered rows carry the same anchors on the same elements, and a steady-state draw adds no attribute mutation
+- **VERIFIES** [[backend.render.keyed_anchor]]
 
 #### Scenario: p_primitives
 

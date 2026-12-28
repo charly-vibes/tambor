@@ -24,6 +24,26 @@ async function gotoDemo(page: Page): Promise<void> {
   await navTo(page, "notebook");
 }
 
+/** Click just inside a drawn textarea's left padding: the cursor clamps
+ * to the line start, so typed digits join the src from the left — a
+ * centre click places the cursor mid-string now that the shared
+ * hit-test places the cursor where the click landed. Scrolls the drawn
+ * text into the window first (clickDrawnText's fold handling). */
+async function clickCellStart(page: Page, text: string): Promise<void> {
+  const el = page.locator("#demo").getByText(text, { exact: true }).last();
+  await el.waitFor({ state: "visible" });
+  let b = await el.boundingBox();
+  const viewport = page.viewportSize();
+  if (b !== null && viewport !== null && b.y + b.height > viewport.height) {
+    await page.evaluate(
+      `window.scrollBy(0, ${b.y + b.height / 2 - viewport.height / 2})`,
+    );
+    b = await el.boundingBox();
+  }
+  if (b === null) throw new Error(`no drawn text: ${text}`);
+  await page.mouse.click(b.x - 4, b.y + b.height / 2);
+}
+
 test.describe("notebook — textarea focus across a re-derive", () => {
   // The click gives the textarea real browser focus; request-focus also
   // sets the corpus focus path, so the redrawn tree keeps it focused.
@@ -35,7 +55,7 @@ test.describe("notebook — textarea focus across a re-derive", () => {
   }, testInfo) => {
     await gotoDemo(page);
     await clickDrawnText(page, "+ cell");
-    await clickDrawnText(page, "1 + 1");
+    await clickCellStart(page, "1 + 1");
     await page.keyboard.type("2");
     // the edit landed and the re-run reply applied: src reads 21 + 1,
     // the cell's value line reads 22

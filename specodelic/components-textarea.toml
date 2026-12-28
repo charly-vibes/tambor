@@ -139,6 +139,24 @@ expr = 'the textarea has an opt-in profile prop: "membrane" is the default and k
 traces_to = "[[components.textarea]]"
 
 [[constraints]]
+id = "effect_map"
+kind = "invariant"
+expr = "the component exports textareaEffects(options), an installable effect map registering the editing intents: each applier expands its intent into the builtin update that re-applies the interpreter's result against the whole state, so an app installs it beside its own maps and the registered types stay known to the strict profile; the raw set and update writes stay builtins and request-focus and the clipboard effects stay the mount's and the dispatcher's"
+traces_to = "[[components.textarea]]"
+
+[[constraints]]
+id = "effect_map_profiles"
+kind = "invariant"
+expr = "the map applies the intents under the declared editing profile: membrane keeps the baseline ops with no undo history, extended routes them through the editor buffer recording undo history, and the buffer-only operations route through the buffer under both profiles"
+traces_to = "[[components.textarea]]"
+
+[[constraints]]
+id = "effect_map_paths"
+kind = "invariant"
+expr = "one installed map serves every textarea of an app: each intent edits only the node its carried text and extra paths address, and sequential editing intents in one batch compose in order"
+traces_to = "[[components.textarea]]"
+
+[[constraints]]
 id = "extended_key_map"
 kind = "invariant"
 expr = "under the extended profile up and down move by goal column, shift extends the selection of any move, home and end move to line start and end, and ctrl or meta with left, right, home or end moves by word or to document start and end"

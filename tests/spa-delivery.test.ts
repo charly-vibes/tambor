@@ -85,7 +85,11 @@ import {
 // profiles, data-out effects, transactional batches and ctx.later
 // (+3582 B). Then 172664 B
 // for the exhaustive router, wrapper routing and the typed core API.
-const BASELINE_GZIP_BYTES = 178277;
+/** Recorded 2026-12-28 for the demo features wave (textarea effect map,
+ * keyed anchors, multi-line hit-tests); the 1-byte wobble between the
+ * node 24 recording build and the node 26 suite run is absorbed here
+ * (tambor-bqoo tracks the tool-version skew). */
+const BASELINE_GZIP_BYTES = 180053;
 
 let heavyRelease: HeavyRelease | undefined;
 

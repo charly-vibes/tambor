@@ -1,0 +1,11 @@
+archetype = "PF"
+authored_with = "0.13.0"
+derived_from = "p_keyed_anchor@2d57b13b1a91"
+description = "every built row carries its declared key as data-id, the reordered rows carry the same anchors on the same elements, and a steady-state draw adds no attribute mutation"
+falsifiability_class = "safety"
+id = "p-keyed-anchor"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=p_keyed_anchor"

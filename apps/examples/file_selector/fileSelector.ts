@@ -42,6 +42,7 @@ import { makeApp, type Effect } from "../../../src/effects/dispatch.ts";
 import { dispatch as dispatchEvent } from "../../../src/events/dispatch.ts";
 import type { TamborEvent } from "../../../src/events/event.ts";
 import { defref, type RefMap } from "../../../src/refs.ts";
+import { textareaEffects } from "../../../src/components/textarea/effects.ts";
 import { textarea, textareaRefs } from "../../../src/components/textarea/textarea.ts";
 import { initialTextareaExtra, type TextareaExtra } from "../../../src/components/textarea/edit.ts";
 
@@ -156,10 +157,8 @@ export interface FileSelectorSession {
 // selection from the state, as file-selector does (result_is_state).
 export function fileSelector(itemNames: readonly string[]): FileSelectorSession {
   const app = makeApp({
+    effects: textareaEffects(),
     refs: [fileSelectorRefs, textareaRefs],
-    /** the textarea's edit intents have no effect here: membrane
-     * reports and skips them */
-    profile: "membrane",
     state: {
       "item-names": itemNames,
       "str-filter": "",

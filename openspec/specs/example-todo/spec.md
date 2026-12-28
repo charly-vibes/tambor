@@ -36,6 +36,7 @@ Acceptance spec from `src/membrane/example/todo.cljc` (and `terminal_todo.clj`, 
 | image_render | invariant | the app renders to an image with no window from plain state, as save-image does in the original | [[example.todo]] |
 | backend_portable | invariant | the same todo-app definition runs on the canvas, dom and text-terminal backends without change | [[example.todo]] |
 | todo_touch_targets | invariant | the delete X, checkbox and toggle labels each have a hit area of at least 44 by 44 on touch devices while their drawn size is unchanged | [[example.todo]] |
+| keyed_rows | invariant | every visible row is a keyed wrapper carrying the todo's id and the new-todo textarea is keyed as the new-todo focus anchor, so the drawn tree anchors each with data-id while no drawn geometry changes | [[example.todo]] |
 
 ## Model
 
@@ -83,6 +84,7 @@ Acceptance spec from `src/membrane/example/todo.cljc` (and `terminal_todo.clj`, 
 | p_image | unit | [[example.todo.image_render]] | initial state and no DOM | an image buffer of non-zero size is produced |
 | p_portable | unit | [[example.todo.backend_portable]] | the three backends | each renders the app and routes a click to the same effect |
 | p_todo_touch | unit | [[example.todo.todo_touch_targets]] | touch device | each hit area is at least 44 by 44 and the visual bounds are unchanged |
+| p_keyed_rows | unit | [[example.todo.keyed_rows]] | the initial three todos, then an active-only filter | the visible rows carry their todo ids as the keyed anchors, keeping the underlying ids under the filter |
 
 ## Requirements
 
@@ -222,6 +224,12 @@ Every property row SHALL be verified by exactly one dedicated scenario;
 - **WHEN** the three backends
 - **THEN** each renders the app and routes a click to the same effect
 - **VERIFIES** [[example.todo.p_portable]]
+
+#### Scenario: p_keyed_rows
+
+- **WHEN** the initial three todos, then an active-only filter
+- **THEN** the visible rows carry their todo ids as the keyed anchors, keeping the underlying ids under the filter
+- **VERIFIES** [[example.todo.keyed_rows]]
 
 #### Scenario: p_todo_touch
 

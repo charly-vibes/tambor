@@ -24,6 +24,32 @@ fn p_focus_path() {
     todo_predicate!("requesting focus on one leaves the other unfocused");
 }
 
+// id: p_effect_map
+// generator: text hello cursor 2, insert XY, backward-char, and a strict app with and without the map installed
+// predicate: the map applies the interpreter's writes at the carried paths, the app without the map throws, and the app with the map still throws on an unknown type
+#[test]
+fn p_effect_map() {
+    todo_predicate!("the map applies the interpreter's writes at the carried paths, the app without the map throws, and the app with the map still throws on an unknown type");
+}
+
+// id: p_effect_map_profiles
+// generator: the same insert and a buffer-only move under both profiles
+// predicate: extended records undo history for the insert while membrane keeps the baseline without it, and the buffer-only operation applies under both profiles
+#[test]
+fn p_effect_map_profiles() {
+    todo_predicate!("extended records undo history for the insert while membrane keeps the baseline without it, and the buffer-only operation applies under both profiles");
+}
+
+// id: p_effect_map_paths
+// generator: two textareas under distinct text and extra paths, one batch carrying an insert for one and a delete-backward for the other
+// predicate: each intent edits only the node its carried paths address and the batch composes in order
+#[test]
+fn p_effect_map_paths() {
+    todo_predicate!(
+        "each intent edits only the node its carried paths address and the batch composes in order"
+    );
+}
+
 // id: p_request_focus
 // generator: click inside and on empty space
 // predicate: inside returns request-focus first, empty returns nothing
