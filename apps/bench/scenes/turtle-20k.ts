@@ -28,12 +28,12 @@ import {path as pathNode,
   type Elem,
 } from "../../../src/views/model.ts";
 import { horizontalLayout,} from "../../../src/views/layout.ts";
-import type { Intent, IntentList } from "../../../src/events/bubble.ts";
+import type { Intent, IntentList } from "../../../src/views/model.ts";
 import type { Path } from "../../../src/effects/paths.ts";
 import { makeApp, type App } from "../../../src/effects/dispatch.ts";
 import { derive, type TraceSeg } from "../../examples/logo/interpreter.ts";
 import { hexColor } from "../../examples/logo/canvas.ts";
-import { VIEWPORT } from "../../../src/spa/viewport.ts";
+import { VIEWPORT } from "../../gallery/viewport.ts";
 
 // The world radius the logo canvas normalizes around (canvas.ts).
 const WORLD_RADIUS = 300;

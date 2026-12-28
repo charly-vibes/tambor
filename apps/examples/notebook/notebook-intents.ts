@@ -13,12 +13,12 @@
 //   seam, no cycle (intents imports transitions, never the reverse).
 
 import { textareaRefs } from "../../../src/components/textarea/textarea.ts";
-import { makeApp, defaultHandler, type App, type Handler, type HandlerContext } from "../../../src/effects/dispatch.ts";
+import { makeApp, defaultHandler, type App, type StateHandler, type HandlerContext } from "../../../src/effects/dispatch.ts";
 import { spaFocusView } from "../../../src/spa/focus.ts";
-import { VIEWPORT } from "../../../src/spa/viewport.ts";
+import { VIEWPORT } from "../../gallery/viewport.ts";
 import { applyTextareaIntents } from "../../../src/components/textarea/edit.ts";
 import { sliderRefs } from "../../../src/components/numeric/slider.ts";
-import type { Intent } from "../../../src/events/bubble.ts";
+import type { Intent } from "../../../src/views/model.ts";
 import {
   appendCell,
   chainCells,
@@ -155,7 +155,7 @@ function applyControl(
 
 // The makeApp handler: one effect per call (dispatch applies batches
 // effect-by-effect).
-function notebookHandler(hooks: { current: NotebookHooks }): Handler {
+function notebookHandler(hooks: { current: NotebookHooks }): StateHandler {
   return (state, effects, ctx) => {
     let s = state as NotebookState;
     for (const effect of effects) s = applyOne(s, effect, ctx, hooks);

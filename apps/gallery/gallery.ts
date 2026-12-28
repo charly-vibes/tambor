@@ -3,7 +3,7 @@
 //   DomBackend + event-router wire as the todo SPA.
 // Responsibilities: DEMOS — the ordered demo registry (id, title, blurb,
 //   load() app factory); each demo is a pure view over plain state
-//   mounted via mountDemo (mount.ts). Example-backed demos resolve
+//   mounted via mount (mount.ts). Example-backed demos resolve
 //   their module through a dynamic import() (add-spa-delivery): the
 //   registry metadata is synchronous and example modules never ride
 //   the initial chunk — esbuild splits one chunk per example.
@@ -25,7 +25,7 @@ import type { Path } from "../../src/effects/paths.ts";
 // the module itself resolves through the dynamic import in loadTodoDemo
 import type { TodoState } from "../examples/todo/todo.ts";
 import type { Elem } from "../../src/views/model.ts";
-import { VIEWPORT } from "../../src/spa/viewport.ts";
+import { VIEWPORT } from "../gallery/viewport.ts";
 
 export interface DemoDef {
   readonly id: string;

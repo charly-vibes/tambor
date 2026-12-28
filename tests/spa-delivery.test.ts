@@ -57,7 +57,7 @@ import {
 // for add-spa-test-seams (query-string boot selection + opt-in debug
 // snapshot in the shared SPA entry + the boot/fallback e2e wiring);
 // re-recorded again the same day to 155204 B for that change's
-// pre-commit complexity split (mountAvailable/mountDemo helpers);
+// pre-commit complexity split (mountAvailable/mount helpers);
 // re-recorded 2026-11-18 to 156159 B for add-demo-visual-polish (ambient
 // theme seam installed by the SPA entry, shell token publishing, and the
 // bombadil visual-facts module boundary); re-recorded again the same day
@@ -88,8 +88,13 @@ import {
 /** Recorded 2026-12-28 for the demo features wave (textarea effect map,
  * keyed anchors, multi-line hit-tests); the 1-byte wobble between the
  * node 24 recording build and the node 26 suite run is absorbed here
- * (tambor-bqoo tracks the tool-version skew). */
-const BASELINE_GZIP_BYTES = 180053;
+ * (tambor-bqoo tracks the tool-version skew). Re-recorded the same day
+ * to 192048 B for consolidate-public-surface §2 (the mount's size
+ * option: ResizeObserver wiring, static-box fallback, the
+ * MountDoc/MountElement seam and the mount-size seam module in the
+ * shared spa chunk) plus the concurrent render-side edits riding the
+ * same shared chunks. */
+const BASELINE_GZIP_BYTES = 192041;
 
 let heavyRelease: HeavyRelease | undefined;
 

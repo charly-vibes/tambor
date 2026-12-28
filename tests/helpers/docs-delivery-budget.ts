@@ -33,7 +33,7 @@ import { staticClosure, type MetaOutputs } from "./metafile.ts";
 // add-spa-test-seams added the query-string boot selection and the
 // opt-in debug snapshot to the SPA entry the docs bundle shares; the
 // same change's pre-commit complexity split (helpers extracted from
-// mountAvailable/mountDemo) re-measured at 31596 B; re-recorded
+// mountAvailable/mount helpers) re-measured at 31596 B; re-recorded
 // 2026-11-18 to 31599 B after add-demo-visual-polish D2 floored
 // button_bounds at 44px/axis (the shared geometry helper adds ~3 B
 // gzipped to the shared bundle); re-recorded 2026-11-21 to 34309 B
@@ -112,7 +112,12 @@ import { staticClosure, type MetaOutputs } from "./metafile.ts";
 // reports, update THIS ONE constant, and run tools/stamp-docs.sh if
 // the demo-dist total changed too (it stamps README/EVALUATION from
 // the same metafile).
-export const DOCS_SHELL_GZIP_CEILING_BYTES = 47560;
+// re-recorded 2026-12-28 to 48473 B for consolidate-public-surface
+// §2 (tasks 2.1-2.3): the mount renamed to mount(document, el, app,
+// { size?, mode? }) — the size option’s ResizeObserver wiring, the
+// static-box fallback and the mount-size seam module ride the shared
+// spa chunk the docs shell loads.
+export const DOCS_SHELL_GZIP_CEILING_BYTES = 48467;
 
 // The measured shell gzip for a docs entry output: the gzip of every
 // file in its static-import closure (shared chunks ride the initial

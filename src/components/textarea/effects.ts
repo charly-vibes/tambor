@@ -34,7 +34,7 @@ import type {
   Effect,
 } from "../../effects/dispatch.ts";
 import { root } from "../../effects/paths.ts";
-import type { Intent } from "../../events/bubble.ts";
+import type { Intent } from "../../views/model.ts";
 import { applyTextareaIntents, type TextareaIntentOptions } from "./edit.ts";
 
 /** The editing intents the map registers: everything

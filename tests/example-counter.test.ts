@@ -8,7 +8,7 @@ import { expect, it, vi } from "vitest";
 import fc from "fast-check";
 
 import { fnOf } from "../src/refs.ts";
-import { label } from "../src/label.ts";
+import { decimalString } from "../src/label.ts";
 import { horizontalLayout } from "../src/views/layout.ts";
 import {
   bounds,
@@ -53,13 +53,13 @@ function eventfulCounter(num: number): Elem {
 // generator: num 10 — predicate: label text is the decimal string of num
 it("p_label: label text is the decimal string of num", () => {
   // The spec's example value must hold verbatim.
-  expect(label(10)).toBe("10");
+  expect(decimalString(10)).toBe("10");
 
   // Generalized property: decimal string for every non-negative num.
   const num = fc.integer({ min: 0, max: Number.MAX_SAFE_INTEGER });
   fc.assert(
     fc.property(num, (n) => {
-      expect(label(n)).toBe(n.toString(10));
+      expect(decimalString(n)).toBe(n.toString(10));
     }),
   );
 });
@@ -241,7 +241,7 @@ it("p_raw: the atom is 1 after one click and one repaint occurred", () => {
       horizontalLayout([button("more!", () => {
         counterCell.value = counterCell.value + 1;
         return null;
-      }), labelNode(label(counterCell.value))]),
+      }), labelNode(decimalString(counterCell.value))]),
   });
 
   // the host repaint capability is the animation frame; record every one
@@ -279,7 +279,7 @@ it("p_raw: the atom is 1 after one click and one repaint occurred", () => {
           horizontalLayout([button("more!", () => {
             atom.value = atom.value + 1;
             return null;
-          }), labelNode(label(atom.value))]),
+          }), labelNode(decimalString(atom.value))]),
       });
       const frames: readonly (() => void)[] = [];
       vi.stubGlobal("requestAnimationFrame", (cb: () => void): number => {

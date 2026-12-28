@@ -30,7 +30,7 @@ import {
   initialTextareaExtra,
   type TextareaExtra,
 } from "../../../src/components/textarea/edit.ts";
-import { VIEWPORT } from "../../../src/spa/viewport.ts";
+import { VIEWPORT } from "../../gallery/viewport.ts";
 
 export const FIELD_COUNT = 200;
 

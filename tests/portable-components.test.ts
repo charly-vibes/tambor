@@ -116,7 +116,12 @@ const CASES: Readonly<Record<string, () => readonly unknown[]>> = {
 };
 
 it("portable input gives a portable view: every component directory has a case", () => {
-  expect(Object.keys(CASES).sort()).toEqual((readdirSync("src/components") as string[]).sort());
+  expect(Object.keys(CASES).sort()).toEqual(
+    readdirSync("src/components", { withFileTypes: true })
+      .filter((e: { isDirectory(): boolean; name: string }) => e.isDirectory())
+      .map((e: { isDirectory(): boolean; name: string }) => e.name)
+      .sort(),
+  );
 });
 
 it.each(Object.entries(CASES))("portable input gives a portable view: %s", (_name, views) => {

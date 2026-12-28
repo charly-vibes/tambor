@@ -25,7 +25,7 @@ import {
   type Vec2,
 } from "../../views/model.ts";
 import type { Path } from "../../effects/paths.ts";
-import type { IntentList } from "../../events/bubble.ts";
+import type { IntentList } from "../../views/model.ts";
 import { gateRefs } from "./gates.ts";
 import { clampScalar, div0, scrollMax } from "./geometry.ts";
 

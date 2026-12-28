@@ -12,7 +12,9 @@
 //   range) means build fresh; reuseNext records this frame's ranges
 //   and becomes the next build's reusePrev. An unknown ChangeSet frame
 //   passes reusePrev undefined: no subtree is reused for that frame
-//   (identity is the only reuse key; stale output impossible). An
+//   (the reuse key is Elem identity PLUS inherited paint context —
+//   stale output impossible only under an equal context; a mismatch
+//   rebuilds). An
 //   identity match at the SAME child position splices the previous
 //   frame's elements (appendChild moves them in the real-DOM host); a
 //   miss builds fresh and records the range it appended.
@@ -25,6 +27,7 @@ import type { AnyDraw } from "../views/transforms.ts";
 import { keyedInner } from "../views/nodes.ts";
 import type { ChangeSet } from "../effects/dispatch.ts";
 import { reconcile } from "./reconcile.ts";
+import { paintOf, samePaint, type PaintContext } from "./dom-paint-context.ts";
 // The pure keyed reconcile plan lives in reconcile.ts (mechanical
 // split, zero behavior change); dom-painters re-exports the surface.
 
@@ -63,6 +66,24 @@ export interface ReuseCtx {
   keyedPrev?: Map<string, KeyedRecord> | undefined;
   keyedNext: Map<string, KeyedRecord>;
   keyedPath: number[];
+  // The inherited with-style mode (fill | stroke | stroke-and-fill) for
+  // the node currently being built — the DOM counterpart of the canvas
+  // painter's setStyle: with-color wrappers and bare rectangles read it
+  // to decide background vs border (tambor-0rp textarea frame parity).
+  style?: string | undefined;
+  // The inherited stroke ink and width (canvas setStyle/setLineWidth
+  // semantics): with-color and with-stroke-width thread these for the
+  // subtree; the svg path/arc builders consume them (tambor-0rp round 3
+  // — primitive_set parity: path and arc draw on EVERY backend).
+  stroke?: string | undefined;
+  strokeWidth?: number | undefined;
+  // The inherited text ink (canvas fillStyle semantics, tambor-2jz):
+  // with-color threads it for the subtree; text spans (labels) consume
+  // it as style.color — canvas paints text with the current fill color,
+  // so selected-row blue, hover gray and gray no-selection text show on
+  // the DOM backend too. It lives HERE so PaintContext can snapshot it
+  // per fresh range (fix-reuse-paint-context).
+  ink?: string | undefined;
   // the range being built (its nested ranges and boxes record it as owner)
   owner?: BuiltRange | undefined;
   // the box the last array build produced: a kept box is already in its
@@ -90,11 +111,12 @@ export interface KeyedRecord {
   readonly owner?: BuiltRange | undefined;
 }
 
-// One child's built elements: its position in the parent's child list
-// and the elements its build appended (appendChild moves them on
-// splice). The map holds built ranges, never commits.
+// One child's built elements: its child-list position, its elements
+// (appendChild moves them on splice) and its paint context. The map
+// holds built ranges, never commits.
 export interface BuiltRange {
   readonly index: number;
+  readonly paint: PaintContext;
   els: readonly ElementLike[];
   // the enclosing range at build time (see canTake)
   owner?: BuiltRange | undefined;
@@ -168,7 +190,8 @@ function adoptOrAppend(parent: ElementLike, el: ElementLike): void {
 // moves them in the real-DOM host); a keyed plan match (keyedPrevInner,
 // resolved per container by the reconcile plan) splices the matched
 // range REGARDLESS of position — the key locates, the Elem identity
-// confirms, the range machinery is still M1's reusePrev/reuseUsed.
+// confirms, the inherited paint context equals the range's snapshot
+// (samePaint), the range machinery is still M1's reusePrev/reuseUsed.
 // Any keyed miss (no range, already donated, reuse gate closed) falls
 // through to the positional/fresh rules — the renderer never throws on
 // key bugs. The child builds and records its range under its INNER
@@ -188,7 +211,8 @@ export function buildChildWithReuse(
   }
   const prev = splicePositional(ctx, child, inner, parent, index);
   if (prev !== undefined) return prev.els;
-  const range: BuiltRange = { index, els: [], owner: ctx.owner };
+  // snapshot BEFORE the build threads ctx; child and inner keyed entries share the range
+  const range: BuiltRange = { index, paint: paintOf(ctx), els: [], owner: ctx.owner };
   const start = parent.children.length;
   ctx.owner = range;
   ctx.build(child, parent);
@@ -209,8 +233,9 @@ function splicePositional(
   index: number,
 ): BuiltRange | undefined {
   const prev = ctx.reusePrev?.get(child as object);
-  if (prev === undefined || prev.index !== index || prev.torn === true) return undefined;
-  if (ctx.reuseUsed.has(prev) || !canTake(ctx, prev.owner)) return undefined;
+  if (prev === undefined || prev.index !== index || prev.torn === true ||
+      ctx.reuseUsed.has(prev) || !canTake(ctx, prev.owner) || !samePaint(prev.paint, ctx))
+    return undefined;
   take(ctx, prev, parent);
   ctx.reuseNext.set(inner as object, prev);
   return prev;
@@ -251,8 +276,9 @@ function spliceKeyed(
 ): BuiltRange | undefined {
   if (ctx.reusePrev === undefined) return undefined;
   const keyed = ctx.reusePrev.get(keyedPrevInner as object);
-  if (keyed === undefined || keyed.torn === true || ctx.reuseUsed.has(keyed)) return undefined;
-  if (!canTake(ctx, keyed.owner)) return undefined;
+  if (keyed === undefined || keyed.torn === true || ctx.reuseUsed.has(keyed) ||
+      !canTake(ctx, keyed.owner) || !samePaint(keyed.paint, ctx))
+    return undefined;
   take(ctx, keyed, parent);
   refreshKeyedPos(keyed.els[0], inner);
   ctx.reuseNext.set(inner as object, keyed);
@@ -345,11 +371,10 @@ function placeKeyedChildren(
     if (!placed.has(el)) box.removeChild(el);
   // order pass: childList order must equal the view order (the §2 pin —
   // a keyed draw builds identically to the unkeyed shape) while moving
-  // only misplaced elements (the B2 target: a swap moves 2, an
-  // insert-first inserts 1 and moves 0 — insertBefore shifts the tail
-  // without touching it). The box is persistent (container identity),
-  // so an element already at its target index is left untouched and
-  // untouched rows fire no childList mutation.
+  // only misplaced elements (B2: a swap moves 2, insert-first inserts 1
+  // and moves 0 — insertBefore shifts the tail). The box is persistent,
+  // so an element already at its target index is left untouched (no
+  // childList mutation).
   for (let i = 0; i < placedOrder.length; i++) {
     const el = placedOrder[i]!;
     if (box.children[i] === el) continue;

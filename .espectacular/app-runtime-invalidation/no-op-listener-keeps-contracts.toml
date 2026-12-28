@@ -1,0 +1,10 @@
+id = "no-op-listener-keeps-contracts"
+description = "an app carrying an attached listener publishes and draws exactly as an unsubscribed run"
+archetype = "PF"
+falsifiability_class = "safety"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.0"
+
+[[tests.vitest]]
+flags = "--testNamePattern=a dispatched batch publishes as the commit's frozen intents array"

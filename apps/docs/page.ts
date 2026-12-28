@@ -17,7 +17,7 @@
 import { label, withColor } from "../../src/views/nodes.ts";
 import type { Elem } from "../../src/views/model.ts";
 import { wrapText } from "../../src/views/fit.ts";
-import { VIEWPORT } from "../../src/spa/viewport.ts";
+import { VIEWPORT } from "../gallery/viewport.ts";
 import { ambientColor } from "./theme.ts";
 
 // The page data shape: generated registry rows carry all identity

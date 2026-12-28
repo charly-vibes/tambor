@@ -26,7 +26,7 @@ import type { LogoState } from "./logo.ts";
 import { derive, type LogoEntry } from "./interpreter.ts";
 import { WORKER_BUDGET, type RunRequest, type RunResponse } from "./worker-main.ts";
 import { fittedLabels } from "../../../src/views/fit.ts";
-import { VIEWPORT } from "../../../src/spa/viewport.ts";
+import { VIEWPORT } from "../../gallery/viewport.ts";
 import { verticalLayout } from "../../../src/views/layout.ts";
 import { label as labelNode, withColor, type Color, type Elem } from "../../../src/views/model.ts";
 

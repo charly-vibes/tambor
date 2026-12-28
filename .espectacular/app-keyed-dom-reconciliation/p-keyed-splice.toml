@@ -1,0 +1,11 @@
+archetype = "PF"
+authored_with = "0.12.0"
+derived_from = "p_keyed_splice@d6c7be6a16b8"
+description = "all three rows splice their previous elements — the same element references reappear in the new order and no row rebuilds"
+falsifiability_class = "safety"
+id = "p-keyed-splice"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=2.0 keyed reorder splices"

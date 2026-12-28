@@ -12,8 +12,8 @@ import { expect, it } from "vitest";
 import fc from "fast-check";
 
 import { interDispatch, makeRegistry } from "../src/interop/seam.ts";
-import { label, vstack } from "../src/interop/views.ts";
-import { translate } from "../src/views/model.ts";
+import { vstack } from "../src/interop/views.ts";
+import { label, translate } from "../src/views/model.ts";
 import { concatPath, filterNav } from "../src/interop/paths.ts";
 import { cljsOps, hasFunction, isPlain, kw, not, type Keyword } from "./helpers/interop-standins.ts";
 

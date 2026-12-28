@@ -1,0 +1,10 @@
+id = "ops-app-subscription-is-a-documented-no-op"
+description = "a makeOpsApp-backed app mounts, draws per its own ops, and no commit machinery attaches"
+archetype = "PF"
+falsifiability_class = "safety"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.0"
+
+[[tests.vitest]]
+flags = "--testNamePattern=p_ops_bound"

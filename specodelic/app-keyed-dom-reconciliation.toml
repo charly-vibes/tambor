@@ -1,0 +1,25 @@
+source = "app.keyed.dom.reconciliation"
+
+[[constraints]]
+id = "keyed_splice_matching"
+kind = "invariant"
+expr = "the DOM backend splices the previous frame's DOM subtree for a child whose declared key matches a previous child of the same container (Object.is) and whose Elem is identity-equal to it, regardless of position, donating each range at most once per frame; unkeyed children follow app.runtime.invalidation's positional rule, no keyed match builds fresh, and a keyed child whose Elem differs from its key match rebuilds — drawn output never depends on keys"
+traces_to = "[[app.keyed.dom.reconciliation]]"
+
+[[constraints]]
+id = "keyed_boundaries"
+kind = "invariant"
+expr = "keyed matching fires only inside app.runtime.invalidation's reuse gate (a hinted frame with a known ChangeSet) and only within a rebuild — keys never enable the whole-view short-circuit and never rescue an unknown ChangeSet; a key matches only within the same parent container, and duplicate keys degrade: the first match donates and further same-key children follow the positional/fresh rules"
+traces_to = "[[app.keyed.dom.reconciliation]]"
+
+[[constraints]]
+id = "keys_plain_data"
+kind = "invariant"
+expr = "keyed(key, drawable) attaches a declared key — a non-empty string or a finite number — to a drawable as plain frozen data the renderer reads, rejects a non-primitive key, an empty string, a non-finite number or a group drawable loudly with a TypeError at construction, never changes the drawable's drawn output, and leaves children without keys on the positional rule unchanged"
+traces_to = "[[app.keyed.dom.reconciliation]]"
+
+[[constraints]]
+id = "keyed_wrapper_transparent"
+kind = "invariant"
+expr = "a keyed wrapper is a first-class Elem every view-model query reads through to its inner drawable — origin, bounds, children, makeNode rebuild and the accessibility mirror all resolve to the inner node — so drawn output and geometry never depend on the key, and nesting keyed inside keyed is a loud TypeError at construction"
+traces_to = "[[app.keyed.dom.reconciliation]]"

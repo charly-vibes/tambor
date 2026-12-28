@@ -72,8 +72,15 @@ export type DispatchFn = {
   dispatch(input: DispatchInput, ...rest: unknown[]): undefined;
 }["dispatch"];
 export type DispatchInput = string | Effect | readonly Effect[] | null | undefined;
-/** The state handler: the app's state and effects in, the next state out. */
-export type Handler<S = unknown> = (state: S, effects: readonly Effect[], ctx: HandlerContext) => S;
+/** The state handler: the app's state and effects in, the next state out.
+ * Named `StateHandler` because `Handler` is the view handler union — the
+ * function, constant-list or ref a node carries (views/nodes) — and the
+ * public surface keeps one name per concept (consolidate-public-surface). */
+export type StateHandler<S = unknown> = (
+  state: S,
+  effects: readonly Effect[],
+  ctx: HandlerContext,
+) => S;
 
 /** "strict" (the default) throws on an unknown effect type, a builtin path
  * miss and a dispatch after dispose; "membrane" keeps the original quirks:
@@ -152,7 +159,7 @@ export interface AppOptions<S = unknown, E extends Effects = Effects> {
   /** an atom-like cell, used as given (shared, not copied) */
   cell?: Cell<S>;
   /** the state handler; defaults to the builtin-applying defaultHandler */
-  handler?: Handler<S> | undefined;
+  handler?: StateHandler<S> | undefined;
   /** this app's effects; a list composes maps and rejects a shared type.
    * A map with literal keys closes app.dispatch to the builtins and those
    * keys; omitted, or typed EffectMap, the dispatch stays open. */

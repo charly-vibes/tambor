@@ -10,8 +10,10 @@
 //   wrong at boot with one extra draw of the current demo (never a
 //   remount: the demo state must survive), render one nav button per
 //   gallery demo (DEMOS) plus a content container, and mount the active
-//   demo via mountDemo; switching demos unmounts the previous handle and
-//   mounts the next. The first mount follows the query string
+//   demo via mount with the gallery's deterministic VIEWPORT size (2.2:
+//   the gallery pins explicit sizes; VIEWPORT is a gallery constant,
+//   never a library default); switching demos unmounts the previous
+//   handle and mounts the next. The first mount follows the query string
 //   (boot-selection.ts: ?demo=<id>), and ?debug=1 opts the mount's
 //   read-only snapshot in for every mount (?mode=immediate opts out of
 //   the frame-coalesced paint, add-frame-coalescing D3; unmount clears
@@ -31,11 +33,12 @@
 //   stage plus an unhandled rejection.
 
 import {
-  mountDemo,
+  mount,
   whenHostFontsReady,
   type SpaHandle,
 } from "../../src/spa/mount.ts";
 import { DEMOS, type DemoDef } from "./gallery.ts";
+import { VIEWPORT } from "./viewport.ts";
 import { bootSelection } from "./boot-selection.ts";
 import { wireGalleryInspector, type InspectorHandle } from "./inspector.ts";
 import { ambientScheme, resolveAmbientTheme } from "../../src/render/ambient-theme.ts";
@@ -250,10 +253,11 @@ if (doc !== undefined) {
     // drawn root in normal document order, so a grown demo pushes it
     // down instead of drawing over it (the drawn root's height now
     // tracks the drawn extent per draw).
-    current = mountDemo(d, content, () => app, {
+    current = mount(d, content, () => app, {
       debug: selection.debug,
       demo: demo.id,
       mode: selection.mode,
+      size: VIEWPORT,
     });
     // the visible sibling of the __tambor seam (add-gallery-inspector):
     // the panel rides the same ?debug=1 opt-in, sits between the drawn

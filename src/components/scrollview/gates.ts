@@ -12,8 +12,8 @@
  */
 
 import { defref, type Ref, type RefMap } from "../../refs.ts";
-import { translate, type Elem, type Vec2 } from "../../views/model.ts";
-import { wrapOn, type IntentList } from "../../events/bubble.ts";
+import { translate, type Elem, type IntentList, type Vec2 } from "../../views/model.ts";
+import { wrapOn } from "../../events/bubble.ts";
 import type { Path } from "../../effects/paths.ts";
 import { clampScalar, scrollMax } from "./geometry.ts";
 

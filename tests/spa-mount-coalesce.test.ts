@@ -24,7 +24,8 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { mountSpa } from "../apps/gallery/todo-spa.ts";
-import { mountDemo } from "../src/spa/mount.ts";
+import { mount } from "../src/spa/mount.ts";
+import { VIEWPORT } from "../apps/gallery/viewport.ts";
 import { makeApp } from "../src/effects/dispatch.ts";
 import { mouseMove } from "../src/events/event.ts";
 import { label, on, type Elem, type Vec2 } from "../src/views/model.ts";
@@ -281,7 +282,7 @@ describe("spa-mount — frame coalescing (add-frame-coalescing)", () => {
       });
       // the DEFAULT mount (coalesced): the lane draw defers like any
       // routed paint — no "immediate" opt-out here
-      const spa = mountDemo(doc, container, () => app);
+      const spa = mount(doc, container, () => app, { size: VIEWPORT });
       const drawSpy = vi.spyOn(spa.backend, "draw");
       const baseline = spa.backend.drawCount;
 

@@ -21,7 +21,8 @@ import {
   type Effect,
 } from "../../src/effects/dispatch.ts";
 import type { HostDoc } from "../../src/interop/domhost.ts";
-import { mountDemo } from "../../src/spa/mount.ts";
+import { mount } from "../../src/spa/mount.ts";
+import { VIEWPORT } from "../../apps/gallery/viewport.ts";
 import { label } from "../../src/views/model.ts";
 import type { Path } from "../../src/effects/paths.ts";
 
@@ -35,7 +36,7 @@ export function mounted(app: App) {
   const doc = hostDoc();
   const container = doc.createElement("div");
   doc.body.appendChild(container);
-  const spa = mountDemo(doc, container, () => app);
+  const spa = mount(doc, container, () => app, { size: VIEWPORT });
   return { spa, container };
 }
 

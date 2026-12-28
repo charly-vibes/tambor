@@ -1,0 +1,11 @@
+archetype = "PF"
+authored_with = "0.12.0"
+derived_from = "p_keyed_remove@7e608d7f1e2b"
+description = "the remaining keyed rows keep their previous element references and the removed row's record is dropped"
+falsifiability_class = "safety"
+id = "p-keyed-remove"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=2.0 keyed remove"

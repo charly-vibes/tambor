@@ -32,13 +32,13 @@ import {
   type Vec2,
 } from "../../../src/views/model.ts";
 import { horizontalLayout, verticalLayout } from "../../../src/views/layout.ts";
-import type { IntentList } from "../../../src/events/bubble.ts";
+import type { IntentList } from "../../../src/views/model.ts";
 import type { Path } from "../../../src/effects/paths.ts";
 import { makeApp, type App } from "../../../src/effects/dispatch.ts";
 import { render, call } from "../../../src/model/component.ts";
 import { scrollbarRefs } from "../../../src/components/scrollview/scrollbar.ts";
 import { virtualList, windowSummary } from "../../../src/components/virtual_list/index.ts";
-import { VIEWPORT } from "../../../src/spa/viewport.ts";
+import { VIEWPORT } from "../../gallery/viewport.ts";
 
 // The bench's row count: one draw op materialises this many rows.
 export const LIST_COUNT = 10000;

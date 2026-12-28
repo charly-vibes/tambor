@@ -1,0 +1,11 @@
+archetype = "PF"
+authored_with = "0.12.0"
+derived_from = "p_duplicate_keys_degrade@5d9cf64b1688"
+description = "the first splices its key match and the second follows the positional/fresh rules without throwing"
+falsifiability_class = "safety"
+id = "p-duplicate-keys-degrade"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=never throws on duplicate keys"

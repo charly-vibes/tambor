@@ -1,0 +1,9 @@
+id = "keyed-move-under-a-changed-context"
+description = "identity-stable keyed rows are reordered in the same frame that their enclosing with-color changes colour - every row is rebuilt with the new colour, child order equals the view order, no element from the previous colour remains"
+archetype = "NR"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.0"
+
+[[tests.vitest]]
+flags = "--testNamePattern=keyed move under a changed context"

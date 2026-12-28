@@ -14,7 +14,7 @@
 //   stable public surface).
 
 import { select, setPath, type Path } from "../../effects/paths.ts";
-import type { Intent } from "../../events/bubble.ts";
+import type { Intent } from "../../views/model.ts";
 import { initialUndoHistory, type UndoHistory } from "./undo.ts";
 import {
   deleteByCluster,

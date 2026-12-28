@@ -1,0 +1,11 @@
+archetype = "PF"
+authored_with = "0.12.0"
+derived_from = "p_skip_identity@94c477e9fede"
+description = "the draw is recorded with zero element-tree rebuilds"
+falsifiability_class = "safety"
+id = "p-skip-identity"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=an identity-equal derive records the draw"

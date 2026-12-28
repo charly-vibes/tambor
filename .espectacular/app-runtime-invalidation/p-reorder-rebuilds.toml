@@ -1,0 +1,11 @@
+archetype = "PF"
+authored_with = "0.12.0"
+derived_from = "p_reorder_rebuilds@01020c8e24da"
+description = "affected positions rebuild conservatively — no keyed matching is attempted"
+falsifiability_class = "safety"
+id = "p-reorder-rebuilds"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=rebuild instead of splicing"

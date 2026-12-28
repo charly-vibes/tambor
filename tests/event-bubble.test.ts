@@ -11,7 +11,8 @@ import fc from "fast-check";
 
 import { on, spacer, type Handler, type HandlerNode } from "../src/views/model.ts";
 import { mouseDown, keyPress } from "../src/events/event.ts";
-import { onBubble, onPairs, wrapOn, type Intent } from "../src/events/bubble.ts";
+import { onBubble, onPairs, wrapOn } from "../src/events/bubble.ts";
+import type { Intent } from "../src/views/model.ts";
 import { dispatch } from "../src/events/dispatch.ts";
 
 // The default-handler shape wrap-on handlers receive: callable with the

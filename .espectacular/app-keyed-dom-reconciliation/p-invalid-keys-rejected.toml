@@ -1,0 +1,11 @@
+archetype = "PF"
+authored_with = "0.12.0"
+derived_from = "p_invalid_keys_rejected@149bd35ccc8a"
+description = "construction throws a TypeError and nothing is built"
+falsifiability_class = "safety"
+id = "p-invalid-keys-rejected"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=1.6 invalid keys are rejected loudly"

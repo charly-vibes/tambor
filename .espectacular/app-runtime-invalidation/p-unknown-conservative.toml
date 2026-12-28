@@ -1,0 +1,11 @@
+archetype = "PF"
+authored_with = "0.12.0"
+derived_from = "p_unknown_conservative@346395870e54"
+description = "the commit's ChangeSet is unknown with a reason"
+falsifiability_class = "safety"
+id = "p-unknown-conservative"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=a custom unannotated handler publishes"

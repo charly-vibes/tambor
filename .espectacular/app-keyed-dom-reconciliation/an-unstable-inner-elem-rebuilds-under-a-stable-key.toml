@@ -1,0 +1,10 @@
+id = "an-unstable-inner-elem-rebuilds-under-a-stable-key"
+description = "a fresh inner Elem under a stable key rebuilds — Elem stability is owned by the memo boundary, never by the wrapper"
+archetype = "PF"
+falsifiability_class = "safety"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.0"
+
+[[tests.vitest]]
+flags = "--testNamePattern=1.3 plans build for a key match with a fresh Elem"

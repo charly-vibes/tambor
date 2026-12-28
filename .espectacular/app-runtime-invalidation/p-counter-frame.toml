@@ -1,0 +1,11 @@
+archetype = "PF"
+authored_with = "0.12.0"
+derived_from = "p_counter_frame@95f9af336e7c"
+description = "the counters report one derive for the frame and zero rebuilds on the short-circuited path"
+falsifiability_class = "safety"
+id = "p-counter-frame"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=with counters on, a dispatch records"

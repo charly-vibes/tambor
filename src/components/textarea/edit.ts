@@ -22,8 +22,7 @@
 
 import { fnOf, isRef, type RefHost } from "../../refs.ts";
 import { select, setPath, updatePath, type Path } from "../../effects/paths.ts";
-import type { Intent, IntentList } from "../../events/bubble.ts";
-import type { Vec2 } from "../../views/model.ts";
+import type { Intent, IntentList, Vec2 } from "../../views/model.ts";
 import { initialUndoHistory, type UndoHistory } from "./undo.ts";
 import { fixedMetrics, type Metrics } from "./buffer.ts";
 import { applyBufferIntent } from "./buffer-edit.ts";

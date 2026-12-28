@@ -13,8 +13,7 @@
 //   editor-buffer operations and the injected metrics; the membrane
 //   profile keeps the faithful baseline handlers.
 
-import { type Intent, type IntentList } from "../../events/bubble.ts";
-import { type Vec2 } from "../../views/model.ts";
+import { type Intent, type IntentList, type Vec2 } from "../../views/model.ts";
 import { wordBounds } from "../../ui/handles.ts";
 import { indexAt, lineRange } from "./hit-test.ts";
 import { type EditorBufferState, type Metrics } from "./buffer.ts";

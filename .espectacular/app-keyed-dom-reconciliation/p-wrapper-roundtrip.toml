@@ -1,0 +1,11 @@
+archetype = "PF"
+authored_with = "0.12.0"
+derived_from = "p_wrapper_roundtrip@f2bd4f4a66f9"
+description = "the wrapper roundtrips through the keyed constructor"
+falsifiability_class = "safety"
+id = "p-wrapper-roundtrip"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=1.5 a keyed wrapper's children are the inner drawable"

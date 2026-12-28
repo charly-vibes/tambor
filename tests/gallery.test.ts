@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Purpose: the gallery SPA contract tests (tambor-cie.2) — every demo in
-//   DEMOS mounts through mountDemo into a live document, renders real
+//   DEMOS mounts through mount into a live document, renders real
 //   text, and interacts through the corpus event router.
 // Responsibilities: verify per-demo (1) mount renders the demo's
 //   content, and (2) a routed interaction re-renders from the new
@@ -15,7 +15,8 @@
 
 import { describe, expect, it } from "vitest";
 
-import { mountDemo, type SpaHandle } from "../src/spa/mount.ts";
+import { mount, type SpaHandle } from "../src/spa/mount.ts";
+import { VIEWPORT } from "../apps/gallery/viewport.ts";
 import { DEMOS } from "../apps/gallery/gallery.ts";
 import { counter } from "../src/components/numeric/counter.ts";
 import { dropdown } from "../src/components/select/dropdown.ts";
@@ -57,7 +58,7 @@ describe("gallery — every demo mounts and interacts", () => {
     doc.body.appendChild(container);
     const todo = DEMOS.find((d) => d.id === "todo")!;
     const todoApp = await todo.load();
-  const spa = mountDemo(doc, container, () => todoApp);
+  const spa = mount(doc, container, () => todoApp, { size: VIEWPORT });
     expect(container.textContent).toContain("first");
     // the +1 button of the counter demo must not leak across mounts
     expect(container.textContent).not.toContain("+");
@@ -70,7 +71,7 @@ describe("gallery — every demo mounts and interacts", () => {
     doc.body.appendChild(container);
     const def = DEMOS.find((d) => d.id === "counter")!;
     const defApp = await def.load();
-  const spa = mountDemo(doc, container, () => defApp);
+  const spa = mount(doc, container, () => defApp, { size: VIEWPORT });
 
     expect(container.textContent).toContain("5");
     const view = render(call(counter, { num: 5, $num: [["keypath", "num"]] })) as Elem;
@@ -89,7 +90,7 @@ describe("gallery — every demo mounts and interacts", () => {
     doc.body.appendChild(container);
     const def = DEMOS.find((d) => d.id === "select")!;
     const defApp = await def.load();
-  const spa = mountDemo(doc, container, () => defApp);
+  const spa = mount(doc, container, () => defApp, { size: VIEWPORT });
 
     expect(container.textContent).toContain("no selection");
     const ARGS = {

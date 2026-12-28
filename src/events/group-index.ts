@@ -23,7 +23,7 @@
 
 import { bounds, children, isElem, isGroup, origin, type Elem } from "../views/model.ts";
 import { buildHitIndex, hitCandidates, type HitIndex } from "../model/spatial-index.ts";
-import type { IntentList } from "./bubble.ts";
+import type { IntentList } from "../views/model.ts";
 import type { TamborEvent } from "./event.ts";
 
 type DispatchFn = (elem: Elem, event: TamborEvent) => IntentList;

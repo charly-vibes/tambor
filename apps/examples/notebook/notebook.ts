@@ -25,7 +25,7 @@
 
 import {defaultHandler, type HandlerContext } from "../../../src/effects/dispatch.ts";
 import { applyTextareaIntents } from "../../../src/components/textarea/edit.ts";
-import type { Intent } from "../../../src/events/bubble.ts";
+import type { Intent } from "../../../src/views/model.ts";
 import type { OutEntry } from "./notebook-core.ts";
 import {
   KILLED_MESSAGE,

@@ -12,7 +12,8 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import { makeApp, type DispatchCommit, type EffectContext } from "../src/effects/dispatch.ts";
 import type { Path } from "../src/effects/paths.ts";
-import { mountDemo } from "../src/spa/mount.ts";
+import { mount } from "../src/spa/mount.ts";
+import { VIEWPORT } from "../apps/gallery/viewport.ts";
 import { label, on, type Elem } from "../src/views/model.ts";
 import type { HostDoc } from "../src/interop/domhost.ts";
 
@@ -111,7 +112,7 @@ it("disposal drops the mount's pending coalesced draw and later draws", () => {
     state: { n: 0 },
     profile: "membrane",
   });
-  const mounted = mountDemo(doc, container, () => app);
+  const mounted = mount(doc, container, () => app, { size: VIEWPORT });
   const draw = vi.spyOn(mounted.backend, "draw");
   // a routed click applies at once; its draw waits for the next frame
   mounted.surface.host.dispatchEvent(new MouseEvent("pointerdown", { clientX: 1, clientY: 0 }));

@@ -14,7 +14,8 @@
 
 import { describe, expect, it } from "vitest";
 
-import { mountDemo, type SpaHandle } from "../src/spa/mount.ts";
+import { mount, type SpaHandle } from "../src/spa/mount.ts";
+import { VIEWPORT } from "../apps/gallery/viewport.ts";
 import { DEMOS } from "../apps/gallery/gallery.ts";
 import { scanOf } from "./helpers/scan.ts";
 import { centreOf } from "./helpers/appview.ts";
@@ -62,7 +63,7 @@ describe("logo gallery demo — the world is a fold", () => {
     const container = doc.createElement("div");
     doc.body.appendChild(container);
     const defApp = await def!.load();
-    const spa = mountDemo(doc, container, () => defApp);
+    const spa = mount(doc, container, () => defApp, { size: VIEWPORT });
     const text = container.textContent;
     expect(text).toContain("tambor logo");
     expect(text).toContain("0/0");
@@ -75,7 +76,7 @@ describe("logo gallery demo — the world is a fold", () => {
     doc.body.appendChild(container);
     const def = DEMOS.find((d) => d.id === "logo")!;
     const defApp = await def.load();
-  const spa = mountDemo(doc, container, () => defApp);
+  const spa = mount(doc, container, () => defApp, { size: VIEWPORT });
 
     const [x, y] = buttonCentre(spa, "Run");
     clickAt(spa, x, y);
@@ -95,7 +96,7 @@ describe("logo gallery demo — the world is a fold", () => {
     doc.body.appendChild(container);
     const def = DEMOS.find((d) => d.id === "logo")!;
     const defApp = await def.load();
-  const spa = mountDemo(doc, container, () => defApp);
+  const spa = mount(doc, container, () => defApp, { size: VIEWPORT });
 
     clickAt(spa, ...buttonCentre(spa, "Run"));
     clickAt(spa, ...buttonCentre(spa, "◀"));
@@ -114,7 +115,7 @@ describe("logo gallery demo — the world is a fold", () => {
     doc.body.appendChild(container);
     const def = DEMOS.find((d) => d.id === "logo")!;
     const defApp = await def.load();
-  const spa = mountDemo(doc, container, () => defApp);
+  const spa = mount(doc, container, () => defApp, { size: VIEWPORT });
 
     // Switch to Spanish: the example loaders become the ES set.
     clickAt(spa, ...buttonCentre(spa, "Español"));
@@ -136,7 +137,7 @@ describe("logo gallery demo — the world is a fold", () => {
     doc.body.appendChild(container);
     const def = DEMOS.find((d) => d.id === "logo")!;
     const defApp = await def.load();
-  const spa = mountDemo(doc, container, () => defApp);
+  const spa = mount(doc, container, () => defApp, { size: VIEWPORT });
 
     clickAt(spa, ...buttonCentre(spa, "Run"));
     const haloCount = (view: unknown): number =>
@@ -170,7 +171,7 @@ describe("logo gallery demo — the world is a fold", () => {
     doc.body.appendChild(container);
     const def = DEMOS.find((d) => d.id === "logo")!;
     const defApp = await def.load();
-  const spa = mountDemo(doc, container, () => defApp);
+  const spa = mount(doc, container, () => defApp, { size: VIEWPORT });
 
     clickAt(spa, ...buttonCentre(spa, "Run"));
     const turtle = scanOf(spa.app.view() as never).find(
@@ -197,7 +198,7 @@ describe("logo gallery demo — the world is a fold", () => {
     doc.body.appendChild(container);
     const def = DEMOS.find((d) => d.id === "logo")!;
     const defApp = await def.load();
-  const spa = mountDemo(doc, container, () => defApp);
+  const spa = mount(doc, container, () => defApp, { size: VIEWPORT });
 
     clickAt(spa, ...buttonCentre(spa, "Run"));
     // a segment whose bbox is a real area (spiral turns ~91° per step):

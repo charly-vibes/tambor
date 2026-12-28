@@ -54,7 +54,7 @@
 //   string is a paste carrying its string (interim convention flagged
 //   to the corpus owner).
 
-import type { Intent } from "../../events/bubble.ts";
+import type { Intent } from "../../views/model.ts";
 import { indexForPosition } from "../../render/backend.ts";
 import { defref, ref, type RefDef, type RefEnv, type RefMap } from "../../refs.ts";
 import { bounds, label, rectangle, onShared, translate, withColor, withStyle, type Color, type Elem, type Vec2 } from "../../views/model.ts";

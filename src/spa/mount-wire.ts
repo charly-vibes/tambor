@@ -29,7 +29,6 @@ import { phaseTimers } from "../events/phase-timers.ts";
 import { type TamborEvent } from "../events/event.ts";
 import { ambientScheme } from "../render/ambient-theme.ts";
 import type { Scheme } from "../ui/theme.ts";
-import { VIEWPORT } from "./viewport.ts";
 import { currentLabelMeasure, withLabelMeasure, type LabelMeasure } from "../label.ts";
 
 // The coalescer contract (add-frame-coalescing D2): paint defers a
@@ -293,7 +292,7 @@ interface Rerender {
 // registry-aware dispatcher, re-draw from the app view. Returns the
 // wire so the surface's own wheel listener (tambor-gov) can feed the
 // same route.
-interface Wire {
+export interface Wire {
   route(ev: TamborEvent): void;
   viewFor(): Elem;
   drawnSchemeIs(scheme: Scheme): boolean;
@@ -386,13 +385,15 @@ export function wireSurface(
 // the real <button>/<span> children bubble to it, and the origin is
 // the root's own bounding rect, so normalizeDOMEvent's view-space
 // translation lands the hit exactly where the tree was laid out. The
-// root is focusable (tabindex) for keyboard/paste, sized to the
-// viewport so it actually occupies layout, and touch-action:none so
-// touch input feeds the corpus instead of scrolling the page.
+// root is focusable (tabindex) for keyboard/paste, sized to the mount's
+// own size (2.2 — the explicit size or the resolved container box,
+// never a module constant) so it occupies layout, and touch-action:none
+// so touch input feeds the corpus instead of scrolling the page.
 export function attachInputSurface(backend: DomBackend, root: RealDomElement): RealDomElement {
   root.host.setAttribute("tabindex", "0");
-  root.host.style.setProperty("width", `${VIEWPORT[0]}px`);
-  root.host.style.setProperty("height", `${VIEWPORT[1]}px`);
+  const [width, height] = backend.containerSize;
+  root.host.style.setProperty("width", `${width}px`);
+  root.host.style.setProperty("height", `${height}px`);
   root.host.style.setProperty("touch-action", "none");
   backend.attach(root);
   return root;

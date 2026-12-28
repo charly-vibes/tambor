@@ -1,0 +1,10 @@
+id = "a-fresh-wrapper-splices-against-the-inner-elem-s-identity"
+description = "two fresh wrapper objects for the same key splice the previous frame's range against the inner Elem's identity"
+archetype = "PF"
+falsifiability_class = "safety"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.0"
+
+[[tests.vitest]]
+flags = "--testNamePattern=2.0 keyed reorder splices"

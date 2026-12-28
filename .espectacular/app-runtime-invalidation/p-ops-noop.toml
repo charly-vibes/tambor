@@ -1,0 +1,11 @@
+archetype = "PF"
+authored_with = "0.12.0"
+derived_from = "p_ops_noop@754261a5947e"
+description = "the mount attaches no commit hint, draws with the conservative unknown ChangeSet, and no commit is ever delivered"
+falsifiability_class = "safety"
+id = "p-ops-noop"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=p_ops_bound"

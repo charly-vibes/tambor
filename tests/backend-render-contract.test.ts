@@ -22,7 +22,7 @@ import { createCanvas } from "../src/render/domsim.ts";
 import {
   defaultHandler,
   type Effect,
-  type Handler,
+  type StateHandler,
   type ViewFn,
 } from "../src/effects/dispatch.ts";
 import { dispatch } from "../src/events/dispatch.ts";
@@ -56,7 +56,7 @@ import { clipStub, inkOf } from "./helpers/backend-render.ts";
 
 // A spy handler that records every effect batch it is handed (the
 // effect list a routed event produces) and still applies the builtins.
-function spyHandler(): { handler: Handler; effects: Effect[] } {
+function spyHandler(): { handler: StateHandler; effects: Effect[] } {
   const effects: Effect[] = [];
   return {
     handler: (state, batch, ctx) => {

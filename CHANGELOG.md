@@ -6,6 +6,24 @@ breaking renames would call a minor bump too (0.x semver convention).
 
 ## [Unreleased]
 
+### Surface consolidation — migration table (consolidate-public-surface)
+
+One name per concept on the public surface. Breaking renames, 0.x rules —
+no aliases; update import sites once.
+
+| Old | New |
+| --- | --- |
+| root barrel `dispatch` (the effects namespace, `effects/dispatch`) | `effects` — the effects machinery namespace; `dispatch` on the root barrel is now the event router (`events/dispatch`: `dispatch(view, event, profile?, refs?)`) |
+| interop `label` wrapper (`src/interop/views.ts`) | removed — `label` is the core view constructor (`views/model`), re-exported from the interop barrel and the root entry with the same call shape (`label(text)`) |
+| `label(num)` in `src/label.ts` (the decimal string of a number) | `decimalString(num)` — module-level rename; was never on the package surface |
+| `Handler<S>` from `effects/dispatch` (the state handler) | `StateHandler<S>` — `Handler` is now only the view handler union (a function, a constant intent list or a ref, `views/nodes`) |
+| `mountDemo(doc, …)` | `mount(document, el, app, { size?, mode? })` |
+| `interDispatch` | removed — `makeOpsApp` apps ride the core `makeApp` dispatcher; the second dispatch loop is gone |
+
+`Effect` and `Path` needed no rename: each has a single home
+(`effects/dispatch`, `effects/paths-core` via `effects/paths`); an app's
+closed effect union is `AppEffect<S, E>`.
+
 - Added: `textareaEffects(options)` — `src/components/textarea/effects.ts`, the installable effect map for the textarea's editing intents (insert-text, insert-newline, delete-backward, delete-forward, the char/line/word and boundary moves, select-all, undo, redo). Each applier expands its intent into the builtin update that re-applies `applyTextareaIntents`, so the map composes beside an app's own maps with `makeApp({ effects: [todoEffects, textareaEffects()] })`, one map serves every textarea of an app (the intent arguments carry the paths), and the declared profile picks the interpreter branch. The gallery todo demo, the todo SPA mount, the todomvc bench demo and the file-selector runner install it and run the default strict profile — membrane dropped those edits before.
 - Added: the DOM backend anchors every keyed wrapper's built element with its declared key as `data-id` (written only on change, moved by keyed splices), and the todo app keys its rows by id and its new-todo textarea as `"new-todo"` — the drawn tree carries identity anchors for focus restoration, with no drawn-geometry change.
 - Fixed: the gallery todo demo's view merges the focus context (`spaFocusView`), so the corpus request-focus effect reaches the new-todo textarea — clicking it now focuses and typing edits, on the SPA wire, under the strict profile.
@@ -59,7 +77,7 @@ breaking renames would call a minor bump too (0.x semver convention).
 - Named canvas layers: `canvasLayer({ name, width, height, draw })`
   builds a `canvas-layer` node from a data id, so the view is plain data.
   `layerHost(layers, find)` redraws it by name; pass the result as
-  `layers` to `mountDemo`, a backend or `rasterize`.
+  `layers` to `mount`, a backend or `rasterize`.
 - Every node is one `Elem` union: the backend primitives (`arc`, `rotate`,
   `scale`, `scissor`, text selection and cursor, image) and the `onBubble`
   and `wrapOn` nodes have bounds, children and `makeNode`. The `EventElem`,
@@ -73,7 +91,7 @@ breaking renames would call a minor bump too (0.x semver convention).
 - `app.dispose()` closes an app's dispatch loop: later dispatches throw
   (reported and ignored under the membrane profile), and scheduled
   repaints and draws are dropped.
-- The label measure is per mount: `mountDemo` measures the host font for
+- The label measure is per mount: `mount` measures the host font for
   its own app and views read it as `context.measure`; `app.view(context)`
   accepts extra context entries.
 

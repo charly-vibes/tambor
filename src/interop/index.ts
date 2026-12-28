@@ -21,7 +21,10 @@ export {
   type InterHandler,
 } from "./seam.ts";
 export { makeOpsApp, type OpsApp, type OpsAppOptions } from "./app.ts";
-export { label, vstack } from "./views.ts";
+// label is the core view constructor (views/model), re-exported so host
+// languages build the same nodes the docs teach (same call shape).
+export { label } from "../views/model.ts";
+export { vstack } from "./views.ts";
 export {
   type ChangeSet,
   type CommitListener,

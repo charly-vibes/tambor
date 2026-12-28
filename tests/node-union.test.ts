@@ -12,9 +12,9 @@ import { describe, expect, it } from "vitest";
 import { dispatch } from "../src/events/dispatch.ts";
 import { onBubble, wrapOn } from "../src/events/bubble.ts";
 import { mouseDown } from "../src/events/event.ts";
-import { label, vstack } from "../src/interop/views.ts";
+import { vstack } from "../src/interop/views.ts";
 import { arc, image, rotate, scale, scissor, textCursor, textSelection } from "../src/views/transforms.ts";
-import { bounds, button, children, makeNode, on, rectangle, type Elem } from "../src/views/model.ts";
+import { bounds, button, children, label, makeNode, on, rectangle, type Elem } from "../src/views/model.ts";
 
 const hit = () => on("mouse-down", () => [["hit"]], rectangle(10, 10));
 

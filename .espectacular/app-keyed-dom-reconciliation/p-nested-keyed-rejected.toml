@@ -1,0 +1,11 @@
+archetype = "PF"
+authored_with = "0.12.0"
+derived_from = "p_nested_keyed_rejected@8c8297a345fd"
+description = "construction throws a TypeError"
+falsifiability_class = "safety"
+id = "p-nested-keyed-rejected"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=1.5 nested keyed wrappers are rejected loudly"

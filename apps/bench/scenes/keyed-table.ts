@@ -42,11 +42,11 @@ import {
 } from "../../../src/views/model.ts";
 import { horizontalLayout } from "../../../src/views/layout.ts";
 import { height, origin } from "../../../src/views/geometry.ts";
-import type {IntentList } from "../../../src/events/bubble.ts";
+import type {IntentList } from "../../../src/views/model.ts";
 import type { Path } from "../../../src/effects/paths.ts";
 import { makeApp, type App } from "../../../src/effects/dispatch.ts";
 import { memo } from "../../../src/components/memo/memo.ts";
-import { VIEWPORT } from "../../../src/spa/viewport.ts";
+import { VIEWPORT } from "../../gallery/viewport.ts";
 
 // The keyed row shape: a stable id (the key the ops preserve) and a
 // mutable label (the datum the replace op rewrites).

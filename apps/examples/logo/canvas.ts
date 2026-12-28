@@ -28,7 +28,7 @@ import {
   type PathNode,
   type Vec2,
 } from "../../../src/views/model.ts";
-import type { IntentList } from "../../../src/events/bubble.ts";
+import type { IntentList } from "../../../src/views/model.ts";
 import type { TraceSeg, World } from "./interpreter.ts";
 import {
   TURTLE_ITEM,

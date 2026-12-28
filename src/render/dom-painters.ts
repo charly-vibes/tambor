@@ -94,23 +94,10 @@ export type DomBuilder = (view: AnyDraw, parent: ElementLike) => void;
 export interface BuildCtx extends ReuseCtx {
   /** draws named canvas layers */
   readonly layers: LayerRaster;
-  // The inherited with-style mode (fill | stroke | stroke-and-fill) for
-  // the node currently being built — the DOM counterpart of the canvas
-  // painter's setStyle: with-color wrappers and bare rectangles read it
-  // to decide background vs border (tambor-0rp textarea frame parity).
-  style?: string | undefined;
-  // The inherited stroke ink and width (canvas setStyle/setLineWidth
-  // semantics): with-color and with-stroke-width thread these for the
-  // subtree; the svg path/arc builders consume them (tambor-0rp round 3
-  // — primitive_set parity: path and arc draw on EVERY backend).
-  stroke?: string | undefined;
-  strokeWidth?: number | undefined;
-  // The inherited text ink (canvas fillStyle semantics, tambor-2jz):
-  // with-color threads it for the subtree; text spans (labels) consume
-  // it as style.color — canvas paints text with the current fill color,
-  // so selected-row blue, hover gray and gray no-selection text show on
-  // the DOM backend too.
-  ink?: string | undefined;
+  // style/stroke/strokeWidth/ink (the threaded with-style mode, stroke
+  // ink/width and text ink) come from ReuseCtx (dom-reuse.ts, fix-
+  // reuse-paint-context §2): the reuse key snapshots them per range, so
+  // their contract lives beside PaintContext.
   // The with-color paint a box applies to ITSELF: set where the wrapper's
   // own box cannot carry it because a transform below moves or clips the
   // content (see holdsTransform).

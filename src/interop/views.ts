@@ -1,8 +1,10 @@
 // Purpose: interop.model — the view constructors the host languages
 //   build views with, plus the single place iterable inputs are
 //   normalized.
-// Responsibilities: label(text) and vstack(...) as constructors over the
-//   core node union (plain_data_api); vstack accepts either rest
+// Responsibilities: vstack(...) as a constructor over the core node union
+//   (plain_data_api); `label` is the core constructor re-exported from
+//   the interop barrel (same call shape — one `label` per concept,
+//   consolidate-public-surface); vstack accepts either rest
 //   arguments or one array or any other iterable of children,
 //   normalizing to an array once at the boundary so apply and direct
 //   array calls both work (variadic_and_array, iterable_inputs).
@@ -17,16 +19,10 @@ import {
   label as coreLabel,
   translate,
   type Elem,
-  type Label,
   type TranslateNode,
 } from "../views/model.ts";
 import { verticalLayout } from "../views/layout.ts";
 import { jsOps } from "./ops.ts";
-
-/** Takes the text only: a host `map` must not pass an index as the measure. */
-export function label(text: string): Label {
-  return coreLabel(text);
-}
 
 function isList(x: unknown): boolean {
   if (x === null || x === undefined || typeof x === "string") return false;

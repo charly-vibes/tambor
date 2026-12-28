@@ -1,7 +1,7 @@
 // Purpose: the SPA mount (tambor-e2y) — the testable core of the
 //   browser entry: a demo app drawn through DomBackend onto the
 //   real-DOM host adapter, driven by the corpus top-level wire.
-// Responsibilities: mountDemo(doc, container, create, opts?) — a DomBackend
+// Responsibilities: mount(document, container, create, opts?) — a DomBackend
 //   with the realDomFactory, and the subscription loop: every
 //   forwarded event routes through the corpus event router (dispatch),
 //   its intents go to app.dispatch, and the tree re-draws from
@@ -68,10 +68,11 @@ import {
   RealDomElement,
   realDomFactory,
   type HostDoc,
-  type HostElement,
+  type MountDoc,
+  type MountElement,
 } from "../interop/domhost.ts";
 import { focusEffects } from "./focus.ts";
-import { VIEWPORT } from "./viewport.ts";
+import { mountBox, wireContainerSize, type MountSize } from "./mount-size.ts";
 import { wireSurfaceInput } from "./surface-input.ts";
 import { wireExtentSizing } from "./extent.ts";
 import { domMeasure } from "./font.ts";
@@ -86,6 +87,7 @@ import {
   frameCoalescer,
   wireSurface,
   type Coalescer,
+  type Wire,
 } from "./mount-wire.ts";
 import { wireDebugSnapshot, type DebugSnapshot } from "./mount-debug.ts";
 import { mountCounters } from "./mount-counters.ts";
@@ -114,7 +116,16 @@ export interface SpaHandle {
   unmount(): void;
 }
 
+// The size option's type and sources live in ./mount-size.ts (2.2);
+// re-exported here because the ./spa entry answers for them.
+export type { MountSize } from "./mount-size.ts";
+
 export interface MountOptions {
+  /**
+   * The mount's box: an explicit [width, height] or "container"
+   * (the default — ResizeObserver with a static-box fallback).
+   */
+  readonly size?: MountSize;
   /** Publish globalThis.__tambor after the initial draw. */
   readonly debug?: boolean;
   /** The demo id the snapshot names; defaults to "". */
@@ -145,11 +156,16 @@ export { domMeasure, whenHostFontsReady } from "./font.ts";
 
 // The demo backend: the real-DOM factory plus real font metrics
 // (tambor-0rp) — measure with the host's computed face; jsdom falls
-// back to the unit measure.
-function demoBackend(doc: HostDoc, measure: LabelMeasure, layers: LayerRaster | undefined): DomBackend {
+// back to the unit measure. The box is the mount's resolved size (2.2).
+function demoBackend(
+  doc: HostDoc,
+  measure: LabelMeasure,
+  layers: LayerRaster | undefined,
+  containerSize: readonly [number, number],
+): DomBackend {
   return new DomBackend({
     createElement: realDomFactory(doc),
-    containerSize: VIEWPORT,
+    containerSize: [containerSize[0], containerSize[1]],
     measure,
     layers,
   });
@@ -179,13 +195,49 @@ function bindApp(app: App, measure: LabelMeasure, drop: () => void): () => void 
   };
 }
 
+// The mount's draw machinery (mechanical split — the demoBackend
+// precedent): the coalescing mode, the sized backend and the wire —
+// everything the handle answers from. The backend and wire ride the
+// mount's own label measure (tambor-0rp), and the bound app's dispose,
+// and unbind, kill the coalescer and the wire: no frame re-derives or
+// draws into a disposed app or a detached tree.
+function mountDraw(
+  doc: HostDoc,
+  container: MountElement,
+  app: App,
+  opts: MountOptions | undefined,
+): {
+  mode: SpaMode;
+  coalescer: Coalescer | undefined;
+  backend: DomBackend;
+  wire: Wire;
+  unbind: () => void;
+} {
+  const mode: SpaMode = opts?.mode ?? "coalesced";
+  const coalescer = mountCoalescer(mode);
+  const { backend, wire, unbind } = mountWire(
+    doc,
+    app,
+    coalescer,
+    opts?.layers,
+    mountBox(container, opts),
+  );
+  return { mode, coalescer, backend, wire, unbind };
+}
+
 // The mount's backend and wire under its own label measure: real font
 // metrics (tambor-0rp), one measure for layout and painting. The bound
 // app's dispose, and unbind, kill the coalescer and the wire: no frame
 // re-derives or draws into a disposed app or a detached tree.
-function mountWire(doc: HostDoc, app: App, coalescer: Coalescer | undefined, layers: LayerRaster | undefined) {
+function mountWire(
+  doc: HostDoc,
+  app: App,
+  coalescer: Coalescer | undefined,
+  layers: LayerRaster | undefined,
+  containerSize: readonly [number, number],
+) {
   const measure = domMeasure(doc);
-  const backend = demoBackend(doc, measure, layers);
+  const backend = demoBackend(doc, measure, layers, containerSize);
   const wire = wireSurface(backend, app, coalescer?.paint, measure);
   const drop = (): void => {
     coalescer?.drop();
@@ -213,15 +265,17 @@ function mountCoalescer(mode: SpaMode): Coalescer | undefined {
 // Surface wiring + the initial draw (tambor-8xm): the drawn root is
 // appended, made the input surface, fed the wire route, and sized; the
 // initial draw shares the wire's view cache — one derivation for mount
-// + first route.
+// + first route. The attach rides the MountElement seam (D1): the
+// non-generic insertAdjacentElement, with the root beforeend of the
+// container's existing children.
 function mountSurface(
   backend: DomBackend,
-  container: HostElement,
+  container: MountElement,
   route: (ev: TamborEvent) => void,
   viewFor: () => Elem,
 ): RealDomElement {
   const root = backend.root as RealDomElement;
-  container.appendChild(root.host);
+  container.insertAdjacentElement("beforeend", root.host);
   const surface = attachInputSurface(backend, root);
   wireSurfaceInput(surface, route, backend);
   // Root height tracks the drawn extent per draw (tambor-8yn, extent.ts).
@@ -232,61 +286,83 @@ function mountSurface(
   return surface;
 }
 
-// Unmount seam: remove the host element, clear the debug seam and release
-// the counters this mount enabled (never an external meter's seam).
-function mountUnmount(
-  container: HostElement,
-  root: RealDomElement,
-  clearDebug: (() => void) | undefined,
-  releaseCounters: () => void,
-): void {
-  // surface == root (tambor-huu): one host element to remove
-  container.removeChild(root.host);
-  clearDebug?.();
-  releaseCounters();
+// The mount's side-band wiring (mechanical split): request-focus is
+// mount wiring — this mount's surface, this app's map (tambor-e5n) —
+// plus the opt-in debug snapshot (add-spa-test-seams) and the §4.0
+// counters seam (never an external meter's seam). Unmount drops all of
+// them in reverse wiring order.
+function mountSidebands(
+  app: App,
+  surface: RealDomElement,
+  backend: DomBackend,
+  opts: MountOptions | undefined,
+): () => void {
+  const removeFocus = app.install?.(focusEffects({ focus: () => surface.host.focus?.() }));
+  const clearDebug = wireDebugSnapshot(app, backend, opts);
+  const releaseCounters = mountCounters(opts);
+  return () => {
+    removeFocus?.();
+    clearDebug?.();
+    releaseCounters();
+  };
 }
 
-export function mountDemo(
-  doc: HostDoc,
-  container: HostElement,
+// The handle assembly (mechanical split): the public answers ride the
+// draw machinery; flush drains the pending coalesced draw (D2 — only
+// the coalesced default ever has one pending, so this is a no-op in
+// "immediate" mode and the no-rAF fallback); unmount drops the
+// sidebands and the size source, unbinds the app and detaches the
+// drawn root — surface == root (tambor-huu), one host element.
+function mountHandle(
+  draw: {
+    mode: SpaMode;
+    coalescer: Coalescer | undefined;
+    backend: DomBackend;
+    wire: Wire;
+    unbind: () => void;
+  },
+  app: App,
+  root: RealDomElement,
+  drop: () => void,
+): SpaHandle {
+  return {
+    backend: draw.backend,
+    app,
+    root,
+    surface: root,
+    mode: draw.mode,
+    flush: () => draw.coalescer?.flush(),
+    drawnSchemeIs: draw.wire.drawnSchemeIs,
+    unmount: () => {
+      drop();
+      draw.unbind();
+      root.host.remove?.();
+    },
+  };
+}
+
+export function mount(
+  doc: MountDoc,
+  container: MountElement,
   create: () => App,
   opts?: MountOptions,
 ): SpaHandle {
-  // Observe the ambient scheme before anything derives (the view cache
-  // observes it too): a mount that lands AFTER a flip starts with a
-  // cleared component render cache, so its first derive builds the new
-  // scheme's trees instead of replaying the pre-flip cached ones.
+  // D1's deliberate hole: the boundary claim is the minimal
+  // MountDoc/MountElement member set; hostDoc is the widened view of
+  // the SAME runtime objects (browsers and jsdom carry both surfaces).
+  const hostDoc = doc as unknown as HostDoc;
+  // the scheme observation precedes any derive: a mount landing after a
+  // flip starts with cleared caches and derives fresh trees
   ambientScheme();
-  // The coalescing mode (add-frame-coalescing D2/D3): see mountCoalescer.
-  const mode: SpaMode = opts?.mode ?? "coalesced";
-  const coalescer = mountCoalescer(mode);
   const app = create();
-  const releaseCounters = mountCounters(opts);
-  const { backend, wire, unbind } = mountWire(doc, app, coalescer, opts?.layers);
-
-  const root = backend.root as RealDomElement;
-  const surface = mountSurface(backend, container, wire.route, wire.viewFor);
-
-  /** request-focus is mount wiring: this mount's surface, this app's map. */
-  const removeFocus = app.install?.(focusEffects({ focus: () => surface.host.focus?.() }));
-
-  const clearDebug = wireDebugSnapshot(app, backend, opts);
-
-  return {
-    backend,
-    app,
-    root,
-    surface,
-    mode,
-    // Drains the pending coalesced draw (D2): only the coalesced
-    // default ever has one pending, so this is a no-op in "immediate"
-    // mode and the no-rAF fallback.
-    flush: () => coalescer?.flush(),
-    drawnSchemeIs: wire.drawnSchemeIs,
-    unmount: () => {
-      removeFocus?.();
-      unbind();
-      mountUnmount(container, root, clearDebug, releaseCounters);
-    },
+  const draw = mountDraw(hostDoc, container, app, opts);
+  const root = draw.backend.root as RealDomElement;
+  const surface = mountSurface(draw.backend, container, draw.wire.route, draw.wire.viewFor);
+  const dropSidebands = mountSidebands(app, surface, draw.backend, opts);
+  const dropSize = wireContainerSize(container, draw.backend, surface, draw.wire.viewFor, opts);
+  const drop = (): void => {
+    dropSidebands();
+    dropSize();
   };
+  return mountHandle(draw, app, root, drop);
 }

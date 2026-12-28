@@ -46,9 +46,45 @@ export interface HostDoc {
   // instead of hardcoding a stack, and the browser entry waits for that
   // face before view construction. Both are optional — jsdom and the
   // structural host shims omit them and keep the unit/fallback path.
+  // Computed styles read through getPropertyValue so the SAME shape is
+  // what the public MountDoc seam declares (lib.dom's
+  // CSSStyleDeclaration satisfies it).
   defaultView?: {
-    getComputedStyle(el: HostElement): { fontSize: string; fontFamily: string };
+    getComputedStyle(el: HostElement): { getPropertyValue(name: string): string };
   };
+  fonts?: { load(font: string): Promise<unknown>; ready?: Promise<unknown> };
+}
+
+// The public mount seam (consolidate-public-surface 2.1, design D1):
+// minimal member sets — only what the mount itself touches — declared
+// DOM-free with method bivariance so lib.dom Document and HTMLElement
+// satisfy them WITHOUT casts while jsdom and the structural test doubles
+// keep working. lib.dom's tree API is generic over Node
+// (appendChild<T extends Node>(node: T): T), which no DOM-free interface
+// can be satisfied with — the mount attaches and detaches its drawn root
+// through insertAdjacentElement/remove, the one non-generic ops. The
+// negative pins in tests/surface-consumer-compile.test.ts keep the
+// member sets honest.
+export interface MountElement {
+  // the mount attaches its drawn root here (beforeend == appendChild)
+  insertAdjacentElement(position: string, child: unknown): unknown;
+  // the unmount detaches the drawn root (its parent is this element)
+  remove?(): void;
+  // the static box fallback: the container's own rect, read once
+  getBoundingClientRect(): { width: number; height: number };
+}
+
+export interface MountDoc {
+  createElement(tag: string): MountElement;
+  // svg subtree elements (the dom painters' path/arc strokes) need the
+  // namespaced constructor when the host has one (tambor-0rp)
+  createElementNS?(namespace: string, tag: string): MountElement;
+  // the label measure's computed-style seam (spa/font.ts); jsdom and
+  // structural hosts omit it and keep the fallback face
+  defaultView?: {
+    getComputedStyle(el: MountElement): { getPropertyValue(name: string): string };
+  } | null;
+  // the font-ready seam (spa/font.ts) — optional like the doc seam's
   fonts?: { load(font: string): Promise<unknown>; ready?: Promise<unknown> };
 }
 
@@ -73,6 +109,11 @@ export interface HostElement {
   addEventListener(type: string, fn: (ev: unknown) => void): void;
   removeEventListener(type: string, fn: (ev: unknown) => void): void;
   dispatchEvent(ev: unknown): boolean;
+  // The mount seam ops (consolidate-public-surface D1), shaped for
+  // lib.dom assignability: the mount attaches/detaches its drawn root
+  // on the caller's container through these.
+  insertAdjacentElement(position: string, child: unknown): unknown;
+  remove?(): void;
   // DOM focus: the input surface (tambor-huu tabindex) takes keyboard
   // focus through the host element (request-focus, tambor-e5n); the
   // structural interface stays DOM-free so it is optional

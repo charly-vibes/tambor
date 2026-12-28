@@ -9,7 +9,7 @@
 //   in T1 — event handling, state paths and effect application are the
 //   T2/T3/T4 tickets. No behavior beyond the corpus.
 
-import { label as decimalString } from "../../../src/label.ts";
+import { decimalString } from "../../../src/label.ts";
 import { horizontalLayout, verticalLayout } from "../../../src/views/layout.ts";
 import { button, label as labelNode, type Elem } from "../../../src/views/model.ts";
 

@@ -1,0 +1,11 @@
+archetype = "PF"
+authored_with = "0.12.0"
+derived_from = "p_hintless_never_reuses@08ec853928d1"
+description = "nothing reuses — keys never replace the hint"
+falsifiability_class = "safety"
+id = "p-hintless-never-reuses"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=2.2 a hintless draw never reuses"

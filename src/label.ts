@@ -48,7 +48,9 @@ export function withLabelMeasure<T>(measure: LabelMeasure, derive: () => T): T {
   }
 }
 
-/** The decimal string of num (spec: example.counter.label_shows_number). */
-export function label(num: number): string {
+/** The decimal string of num (spec: example.counter.label_shows_number).
+ * Named `decimalString` — `label` is the view node constructor, one
+ * `label` per concept on the public surface (consolidate-public-surface). */
+export function decimalString(num: number): string {
   return num.toString(10);
 }

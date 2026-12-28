@@ -32,10 +32,10 @@
 
 import { button, spacer, type Elem } from "../../../src/views/model.ts";
 import { horizontalLayout, verticalLayout } from "../../../src/views/layout.ts";
-import type { IntentList } from "../../../src/events/bubble.ts";
+import type { IntentList } from "../../../src/views/model.ts";
 import type { Path } from "../../../src/effects/paths.ts";
 import { makeApp, type App } from "../../../src/effects/dispatch.ts";
-import { VIEWPORT } from "../../../src/spa/viewport.ts";
+import { VIEWPORT } from "../../gallery/viewport.ts";
 import { fittedLabels } from "../../../src/views/fit.ts";
 
 // The queue size the bench holds (200 review items).

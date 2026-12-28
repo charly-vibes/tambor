@@ -1,0 +1,37 @@
+source = "app.runtime.invalidation"
+
+[[constraints]]
+id = "commits_published"
+kind = "invariant"
+expr = "every top-level dispatch publishes exactly one immutable DispatchCommit carrying previousState, state, a ChangeSet and a strictly increasing sequence starting at 1, after effects apply and before repaint scheduling; lane-only batches publish commits that schedule no repaint, and coalescing merges paints, never commits"
+traces_to = "[[app.runtime.invalidation]]"
+
+[[constraints]]
+id = "subscriptions"
+kind = "invariant"
+expr = "a makeApp-backed app exposes an additive subscribe(listener) returning an unsubscribe function; subscribe is optional on the shared App interface — apps built on other seams publish no commits and MAY omit it, subscribing to one is a documented no-op — and attaching listeners changes no dispatch, effect-ordering or repaint semantics"
+traces_to = "[[app.runtime.invalidation]]"
+
+[[constraints]]
+id = "painter_short_circuit"
+kind = "invariant"
+expr = "the DOM backend's draw skips the element-tree rebuild only when the incoming view is identity-equal to the last drawn view and no overlay, lane movement, ambient-scheme change or container-size change occurs, and otherwise rebuilds exactly as before — the short-circuit never fires on an unknown ChangeSet"
+traces_to = "[[app.runtime.invalidation]]"
+
+[[constraints]]
+id = "per_child_reuse"
+kind = "invariant"
+expr = "when building the element tree the DOM backend reuses the previous frame's DOM subtree only for a child whose Elem is identity-equal to the child at the same position in the previous frame, rebuilds every non-match including fresh-but-structurally-equal children, and reuses nothing on an unknown ChangeSet"
+traces_to = "[[app.runtime.invalidation]]"
+
+[[constraints]]
+id = "views_immutable"
+kind = "invariant"
+expr = "derived view graphs are immutable — building never mutates a published Elem — and the reuse mechanism is sound only under this contract"
+traces_to = "[[app.runtime.invalidation]]"
+
+[[constraints]]
+id = "draw_counters"
+kind = "invariant"
+expr = "the mount handle exposes opt-in derive/rebuild/draw counters on the existing phase-timer seam, the derive counter records an actual re-derivation so a cache-hit view call records none, and disabled counters execute no counter work on the dispatch/draw path"
+traces_to = "[[app.runtime.invalidation]]"

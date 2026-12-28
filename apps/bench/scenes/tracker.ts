@@ -32,10 +32,10 @@ import {
 } from "../../../src/views/model.ts";
 import { horizontalLayout, verticalLayout } from "../../../src/views/layout.ts";
 import { fittedLabels, packRows } from "../../../src/views/fit.ts";
-import type { IntentList } from "../../../src/events/bubble.ts";
+import type { IntentList } from "../../../src/views/model.ts";
 import type { Path } from "../../../src/effects/paths.ts";
 import { makeApp, type App } from "../../../src/effects/dispatch.ts";
-import { VIEWPORT } from "../../../src/spa/viewport.ts";
+import { VIEWPORT } from "../../gallery/viewport.ts";
 import {
   COLUMN_KEYS,
   editOptimistic,

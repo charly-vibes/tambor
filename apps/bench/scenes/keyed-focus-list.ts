@@ -20,10 +20,10 @@
 import { button, keyed, translate, type Elem } from "../../../src/views/model.ts";
 import { height, origin } from "../../../src/views/geometry.ts";
 import { memo } from "../../../src/components/memo/memo.ts";
-import type { IntentList } from "../../../src/events/bubble.ts";
+import type { IntentList } from "../../../src/views/model.ts";
 import type { Path } from "../../../src/effects/paths.ts";
 import { makeApp, type App } from "../../../src/effects/dispatch.ts";
-import { VIEWPORT } from "../../../src/spa/viewport.ts";
+import { VIEWPORT } from "../../gallery/viewport.ts";
 
 // The row shape: the stable id (the key) and the label text (the datum
 // the drawn button carries).

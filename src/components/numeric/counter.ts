@@ -18,9 +18,9 @@
 
 import type { EffectMap } from "../../effects/dispatch.ts";
 import type { Path } from "../../effects/paths.ts";
-import { label as decimalString } from "../../label.ts";
+import { decimalString } from "../../label.ts";
 import { defineComponent, type Props } from "../../model/component.ts";
-import type { IntentList } from "../../events/bubble.ts";
+import type { IntentList } from "../../views/model.ts";
 import { horizontalLayout } from "../../views/layout.ts";
 import {
   button,

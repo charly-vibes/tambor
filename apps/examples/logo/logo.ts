@@ -16,7 +16,7 @@
 //   the corpus textarea bound to src, the run-outcome/error label, the
 //   empty-world procedure placeholder wrapped into stage-wide labels
 //   (views/fit.ts) — and the corpus App wire (view/dispatch/getState)
-//   over makeOpsApp for mountDemo.
+//   over makeOpsApp for the spa mount.
 // Rationale: the wanna-chat session demo (insights/dynamic-environment.md)
 //   is the design authority for the fold/liveness semantics;
 //   openspec/specs/interop-model/spec.md governs the per-app seam

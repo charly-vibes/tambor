@@ -9,7 +9,6 @@
 import type { DomBackend } from "../render/dom.ts";
 import type { HostElement } from "../interop/domhost.ts";
 import { bounds, type Elem } from "../views/model.ts";
-import { VIEWPORT } from "./viewport.ts";
 
 /**
  * Wrap backend.draw so the root's height tracks the drawn extent on
@@ -32,10 +31,11 @@ export function wireExtentSizing(
     const host = rootHost as unknown as { scrollHeight?: number };
     const sh = typeof host.scrollHeight === "number" ? host.scrollHeight : 0;
     if (sh > 0) return sh;
+    // the floor is the mount's own size (2.2), never a module constant
     try {
-      return Math.max(VIEWPORT[1], Math.ceil(bounds(view)[1]));
+      return Math.max(backend.containerSize[1], Math.ceil(bounds(view)[1]));
     } catch {
-      return sizedHeight < 0 ? VIEWPORT[1] : sizedHeight;
+      return sizedHeight < 0 ? backend.containerSize[1] : sizedHeight;
     }
   };
   const rawDraw = backend.draw.bind(backend);

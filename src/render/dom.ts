@@ -316,6 +316,7 @@ export class DomBackend implements BackendContract {
       style: undefined as string | undefined,
       stroke: undefined as string | undefined,
       strokeWidth: undefined as number | undefined,
+      ink: undefined as string | undefined,
       fills: [],
       layers: this.layers,
       reusePrev: this.reuseDisabled

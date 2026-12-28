@@ -6,7 +6,7 @@
 //   DEMOS registry: no declaration resolves to null, an unknown id
 //   fails loud naming it; wireDocsEmbed(doc, container, docs) — the
 //   host seam that keeps one demo mounted over the drawn slot: it
-//   reuses the gallery mount pattern wholesale (mountDemo), positions
+//   reuses the gallery mount pattern wholesale (the spa mount), positions
 //   the embed host over the slot the view reserved, re-syncs after
 //   every backend draw (page swap, body arrival, resize re-derivation)
 //   and disposes the demo + host element on unmount.
@@ -19,8 +19,8 @@
 //   seam like the focus and sizing seams before it (dom.ts, host.ts).
 
 import { DEMOS, type DemoDef } from "../gallery/gallery.ts";
-import { mountDemo, type SpaHandle } from "../../src/spa/mount.ts";
-import { VIEWPORT } from "../../src/spa/viewport.ts";
+import { mount, type SpaHandle } from "../../src/spa/mount.ts";
+import { VIEWPORT } from "../gallery/viewport.ts";
 import type { HostDoc, HostElement } from "../../src/interop/domhost.ts";
 import type { Elem } from "../../src/views/model.ts";
 import type { PageData } from "./page.ts";
@@ -28,7 +28,8 @@ import { PAGE_DEMOS } from "./content/demos.ts";
 
 // The slot reserves the gallery viewport height — the size every
 // gallery demo derives against (VIEWPORT), so the mounted demo draws
-// exactly as it does in the gallery.
+// exactly as it does in the gallery: the embed mounts with that same
+// explicit size (2.2 — deterministic pins ride explicit sizes).
 export const EMBED_SLOT_HEIGHT: number = VIEWPORT[1];
 
 // The band marker the view draws above the slot — the label text is
@@ -62,9 +63,10 @@ interface EmbedCell {
 }
 
 // The drawn slot's box. The mount surface host ALWAYS carries the
-// 300px inline height too (attachInputSurface sizes it to VIEWPORT,
-// and extent sizing only re-sizes it once the drawn extent exceeds
-// that), so a height-only scan matches the wrong element (A-CORR-001):
+// gallery inline height too (attachInputSurface sizes it to the mount
+// size, and extent sizing only re-sizes it once the drawn extent
+// exceeds that), so a height-only scan matches the wrong element
+// (A-CORR-001):
 // the slot is disambiguated through the band MARKER span — the slot
 // rect is the first height-300 div that FOLLOWS the marker in document
 // order (the marker and the slot are siblings in the drawn column, and
@@ -176,7 +178,7 @@ function startLoad(
     .then((app) => {
       if (cell.loading !== demo) return;
       dropDemo(cell);
-      cell.handle = mountDemo(doc, host, () => app);
+      cell.handle = mount(doc, host, () => app, { size: VIEWPORT });
       cell.id = demo;
       cell.loading = null;
     });

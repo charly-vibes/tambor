@@ -46,7 +46,7 @@ import { memo } from "../src/components/memo/memo.ts";
 import { label as labelNode, spacer, type Elem } from "../src/views/model.ts";
 import { verticalLayout } from "../src/views/layout.ts";
 import { DomBackend } from "../src/render/dom.ts";
-import { VIEWPORT } from "../src/spa/viewport.ts";
+import { VIEWPORT } from "../apps/gallery/viewport.ts";
 
 // The keyed-table-ops scenario's op cycle, in its order.
 const OPS: readonly ((rows: readonly KeyedRow[]) => readonly KeyedRow[])[] = [

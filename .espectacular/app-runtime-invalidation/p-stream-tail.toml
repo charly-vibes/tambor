@@ -1,0 +1,11 @@
+archetype = "PF"
+authored_with = "0.12.0"
+derived_from = "p_stream_tail@d1ef4099198b"
+description = "only the changed tail rows' DOM mutates and every unchanged row keeps the same element references across frames"
+falsifiability_class = "safety"
+id = "p-stream-tail"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=streaming appends into a memo-stable"

@@ -1,0 +1,11 @@
+archetype = "PF"
+authored_with = "0.12.0"
+derived_from = "p_a11y_walkthrough@5ab1826eadbd"
+description = "the accessibility tree exposes the button exactly as the unkeyed tree does"
+falsifiability_class = "safety"
+id = "p-a11y-walkthrough"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=1.5 keyed rows keep the a11y mirror"

@@ -23,7 +23,7 @@ import type { ButtonNode } from "../src/views/model.ts";
 import { makeApp } from "../src/effects/dispatch.ts";
 import { dispatch } from "../src/events/dispatch.ts";
 import { mouseDown } from "../src/events/event.ts";
-import type { IntentList } from "../src/events/bubble.ts";
+import type { IntentList } from "../src/views/model.ts";
 import {
   FILTER_OPTIONS,
   FILTER_PATH,

@@ -1,0 +1,11 @@
+archetype = "PF"
+authored_with = "0.12.0"
+derived_from = "p_keyed_insert@8b02c26f9413"
+description = "only the inserted row builds fresh and every subsequent keyed row keeps its previous element references"
+falsifiability_class = "safety"
+id = "p-keyed-insert"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=2.0 keyed mid-list insert"

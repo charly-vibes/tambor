@@ -50,7 +50,7 @@ import { fnOf, type AnyFn, type RefHost } from "../refs.ts";
 import type { RotateNode, ScaleNode, ScissorNode } from "../views/transforms.ts";
 import { insideClip, intoFrame, type TransformNode } from "./frames.ts";
 import { dispatchPointerGroup } from "./group-index.ts";
-import type { BubbleNode, Intent, IntentList, WrapNode } from "./bubble.ts";
+import type { BubbleNode, Intent, IntentList, WrapNode } from "../views/model.ts";
 import type { TamborEvent } from "./event.ts";
 
 // Delivery-rule families of openspec/specs/event-model/spec.md.

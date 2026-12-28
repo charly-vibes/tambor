@@ -11,7 +11,8 @@ import { makeApp, type App } from "../src/effects/dispatch.ts";
 import { select } from "../src/effects/paths.ts";
 import { FOCUS_PATH } from "../src/app/top.ts";
 import { call, defineComponent, render } from "../src/model/component.ts";
-import { mountDemo, type SpaHandle } from "../src/spa/mount.ts";
+import { mount, type SpaHandle } from "../src/spa/mount.ts";
+import { VIEWPORT } from "../apps/gallery/viewport.ts";
 import { label, type Elem } from "../src/views/model.ts";
 import type { HostDoc } from "../src/interop/domhost.ts";
 
@@ -29,13 +30,13 @@ function appNamed(name: string, step: number): App {
 it("two apps on one page keep effects, renders and focus apart", () => {
   const tap = vi.spyOn(console, "log").mockImplementation(() => {});
   const doc = (globalThis as unknown as { document: HostDoc }).document;
-  const mount = (name: string, step: number): SpaHandle => {
+  const mountNamed = (name: string, step: number): SpaHandle => {
     const container = doc.createElement("div");
     doc.body.appendChild(container);
-    return mountDemo(doc, container, () => appNamed(name, step));
+    return mount(doc, container, () => appNamed(name, step), { size: VIEWPORT });
   };
-  const first = mount("first", 1);
-  const second = mount("second", 10);
+  const first = mountNamed("first", 1);
+  const second = mountNamed("second", 10);
   const text = (handle: SpaHandle): string | null =>
     (handle.root as unknown as { textContent: string | null }).textContent;
   const active = (): unknown => (doc as unknown as { activeElement?: unknown }).activeElement;

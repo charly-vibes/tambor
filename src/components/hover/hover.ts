@@ -44,7 +44,7 @@ import {
 } from "../../views/model.ts";
 import type { TamborEvent } from "../../events/event.ts";
 import { defref, type RefEnv, type RefMap } from "../../refs.ts";
-import type { IntentList } from "../../events/bubble.ts";
+import type { IntentList } from "../../views/model.ts";
 import type { EffectMap } from "../../effects/dispatch.ts";
 import type { Path } from "../../effects/paths.ts";
 

@@ -13,7 +13,7 @@
 
 import { button, label as labelNode, type Elem } from "../../../src/views/model.ts";
 import { verticalLayout } from "../../../src/views/layout.ts";
-import type { IntentList } from "../../../src/events/bubble.ts";
+import type { IntentList } from "../../../src/views/model.ts";
 import type { LogoState } from "./logo.ts";
 import type { World } from "./interpreter.ts";
 import { inspectItem, itemTitle, selectEffect } from "./select.ts";

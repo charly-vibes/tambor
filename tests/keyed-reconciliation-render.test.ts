@@ -25,7 +25,8 @@ import { makeApp, type App } from "../src/effects/dispatch.ts";
 import { keyed, label, type Elem } from "../src/views/model.ts";
 import type { HostElement } from "../src/interop/domhost.ts";
 import { hostDoc, mounted } from "./helpers/runtime-invalidation-rig.ts";
-import { mountDemo, type MountOptions, type SpaHandle } from "../src/spa/mount.ts";
+import { mount, type MountOptions, type SpaHandle } from "../src/spa/mount.ts";
+import { VIEWPORT } from "../apps/gallery/viewport.ts";
 
 // jsdom DOES ship an async rAF (pretendToBeVisual), so every test stubs
 // rAF explicitly and pumps the queue exactly once per dispatch — the
@@ -207,8 +208,9 @@ describe("keyed-dom-reconciliation — boundary gates (add-keyed-dom-reconciliat
       debug: true,
       counters: true,
       mode: "immediate",
+      size: VIEWPORT,
     };
-    const spa = mountDemo(doc, container, () => app, options);
+    const spa = mount(doc, container, () => app, options);
     const host = globalThis as {
       __tambor?: { counts(): DispatchCounts };
     };

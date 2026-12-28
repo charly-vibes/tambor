@@ -1,0 +1,9 @@
+id = "unchanged-context-still-reuses"
+description = "a frame with a known ChangeSet draws an identity-stable child at the same position under a possibly fresh wrapper whose inherited paint context equals the previous frame's - the child's previous elements are reused with the same element references"
+archetype = "NR"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.0"
+
+[[tests.vitest]]
+flags = "--testNamePattern=unchanged context still reuses"

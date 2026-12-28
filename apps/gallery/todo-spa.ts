@@ -3,8 +3,9 @@
 // Responsibilities: createTodoApp (todoEffects installed, so add-todo
 //   applies; focus-context merged via spaFocusView)
 //   and mountSpa(doc, container, opts?) — DomBackend with the realDomFactory
-//   plus mountDemo's subscription loop (opts carries the frame-coalescing
-//   mode, add-frame-coalescing D3).
+//   plus the spa mount's subscription loop (opts carries the
+//   frame-coalescing mode, add-frame-coalescing D3); the mount pins the
+//   gallery VIEWPORT size so the todo layout stays deterministic.
 // Rationale: add-spa-delivery moved this wiring OUT of mount.ts —
 //   mount.ts is the npm ./spa subpath and the initial SPA chunk; a
 //   static todoApp import there pulled apps/examples/todo into every
@@ -17,8 +18,8 @@ import { textareaRefs } from "../../src/components/textarea/textarea.ts";
 import { todoApp, todoRefs, todoEffects, todoState, type TodoState } from "../examples/todo/todo.ts";
 import { makeApp, type App } from "../../src/effects/dispatch.ts";
 import { spaFocusView } from "../../src/spa/focus.ts";
-import { VIEWPORT } from "../../src/spa/viewport.ts";
-import { mountDemo, type MountOptions, type SpaHandle } from "../../src/spa/mount.ts";
+import { VIEWPORT } from "../gallery/viewport.ts";
+import { mount, type MountOptions, type SpaHandle } from "../../src/spa/mount.ts";
 import type { HostDoc, HostElement } from "../../src/interop/domhost.ts";
 
 // The focus entry is merged into the context the view sees (tambor-e5n):
@@ -41,5 +42,5 @@ export function mountSpa(
   container: HostElement,
   opts?: MountOptions,
 ): SpaHandle {
-  return mountDemo(doc, container, createTodoApp, opts);
+  return mount(doc, container, createTodoApp, { ...opts, size: opts?.size ?? VIEWPORT });
 }

@@ -29,7 +29,7 @@ import { textarea, textareaRefs, type TextareaProps } from "../../src/components
 import type { Metrics } from "../../src/components/textarea/buffer.ts";
 import { refHost } from "../../src/refs.ts";
 import type { Path } from "../../src/effects/paths.ts";
-import type { IntentList } from "../../src/events/bubble.ts";
+import type { IntentList } from "../../src/views/model.ts";
 import { dispatch } from "../../src/events/dispatch.ts";
 import type { TamborEvent } from "../../src/events/event.ts";
 

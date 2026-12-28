@@ -25,8 +25,8 @@ import type {
   EffectContext,
   EffectFn,
   EffectMap,
-  Handler,
   LaneStore,
+  StateHandler,
   Profile,
 } from "./dispatch.ts";
 
@@ -38,7 +38,7 @@ export interface ApplyDeps {
   lane: LaneStore;
   registry: Map<string, EffectFn>;
   ctx: EffectContext;
-  handler: Handler;
+  handler: StateHandler;
   profile: Profile;
   /** strict profile over the default handler: an unregistered, non-builtin type is unknown */
   closed: boolean;

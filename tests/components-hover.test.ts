@@ -38,7 +38,7 @@ import {
   type WithColorNode,
   type WithStyleNode,
 } from "../src/views/model.ts";
-import type { IntentList } from "../src/events/bubble.ts";
+import type { IntentList } from "../src/views/model.ts";
 import { dispatch, hasMouseMoveGlobal } from "../src/events/dispatch.ts";
 import { keyPress, mouseDown, mouseMove, mouseMoveGlobal, mouseUp } from "../src/events/event.ts";
 import { makeApp } from "../src/effects/dispatch.ts";

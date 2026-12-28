@@ -20,10 +20,11 @@
 // Rationale: openspec/changes/add-docs-site/specs/docs-site/spec.md
 //   "Site shell and navigation" is the design authority; the shell is
 //   mounting plumbing over makeApp/dispatch with no semantics of its
-//   own (tambor-cie gallery precedent), and the host is mountDemo
-//   reused wholesale — imported, not moved (task 2.2 helper clause).
+//   own (tambor-cie gallery precedent), and the host is the spa mount
+//   reused wholesale — imported, not moved (task 2.2 helper clause);
+//   its default "container" size observes the shell container live.
 
-import { mountDemo, whenHostFontsReady, type SpaHandle } from "../../src/spa/mount.ts";
+import { mount, whenHostFontsReady, type SpaHandle } from "../../src/spa/mount.ts";
 import {
   makeApp,
   defaultHandler,
@@ -42,7 +43,7 @@ import type { HostDoc, HostElement } from "../../src/interop/domhost.ts";
 import { button, label, withColor } from "../../src/views/nodes.ts";
 import type { Elem, Vec2 } from "../../src/views/model.ts";
 import type { DomBackend } from "../../src/render/dom.ts";
-import { VIEWPORT } from "../../src/spa/viewport.ts";
+import { VIEWPORT } from "../gallery/viewport.ts";
 import { wireDocsHost } from "./host.ts";
 import { checkGroups } from "./content/check.ts";
 import { wireDocsDom } from "./dom.ts";
@@ -107,7 +108,7 @@ function withFields(state: DocsState, patch: Partial<DocsState>): DocsState {
 // the wire's rerender path, tambor-a45).
 let dispatchDocs: App["dispatch"] | null = null;
 
-// The live backend cell: mountDemo builds the app before the demo
+// The live backend cell: the mount builds the app before the demo
 // backend exists, so the app's backend record reads the container size
 // through this cell and mountDocs fills it right after mount — every
 // derivation path (wire cache, host resize) then derives against the
@@ -334,7 +335,7 @@ export function mountDocs(doc: HostDoc, container: HostElement): DocsHandle {
   resolveAmbient(
     (query) => doc.matchMedia?.(query) ?? mmHost.matchMedia?.(query) ?? null,
   );
-  const handle = mountDemo(doc, container, createDocsApp);
+  const handle = mount(doc, container, createDocsApp);
   liveBackend.backend = handle.backend;
   // The host seams: the keyboard activation of a nav control and the
   // focus effect (task 3.2), and the live size source

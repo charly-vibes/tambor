@@ -1,0 +1,11 @@
+archetype = "PF"
+authored_with = "0.12.0"
+derived_from = "p_unkeyed_positional@8adf268a26d9"
+description = "reuse behaves exactly as app.runtime.invalidation pins — same-position identity splice, conservative rebuild otherwise"
+falsifiability_class = "safety"
+id = "p-unkeyed-positional"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=1.4 plans unkeyed children"

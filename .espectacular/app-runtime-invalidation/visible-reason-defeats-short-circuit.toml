@@ -1,0 +1,10 @@
+id = "visible-reason-defeats-short-circuit"
+description = "the backend rebuilds exactly once — a visible identity change is never suppressed by the short-circuit"
+archetype = "PF"
+falsifiability_class = "safety"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.0"
+
+[[tests.vitest]]
+flags = "--testNamePattern=a new view identity rebuilds"

@@ -1,0 +1,11 @@
+archetype = "PF"
+authored_with = "0.12.0"
+derived_from = "p_keyed_unknown_rebuild@0e5279d9eb06"
+description = "no subtree is spliced for the frame — the full conservative rebuild happens"
+falsifiability_class = "safety"
+id = "p-keyed-unknown-rebuild"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=2.2 an unknown ChangeSet frame with keyed children"

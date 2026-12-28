@@ -34,13 +34,13 @@ import {
   type Backend,
   type Effect,
   type EffectMap,
-  type Handler,
   type Profile,
+  type StateHandler,
   type ViewFn,
 } from "../effects/dispatch.ts";
 import { select, type Path } from "../effects/paths.ts";
 import { fnOf, type Ref, type RefHost, type Refs } from "../refs.ts";
-import type { Intent, IntentList } from "../events/bubble.ts";
+import type { Intent, IntentList } from "../views/model.ts";
 import { dispatch } from "../events/dispatch.ts";
 import type { TamborEvent } from "../events/event.ts";
 import { on, type Elem, type Vec2 } from "../views/model.ts";
@@ -215,7 +215,7 @@ export interface TopAppOptions {
   /** a plain initial state, passed through to make-app */
   state?: unknown;
   /** the state handler; defaults to the builtin-applying defaultHandler */
-  handler?: Handler | undefined;
+  handler?: StateHandler | undefined;
   /** the app's effects, passed through to make-app */
   effects?: EffectMap | readonly EffectMap[] | undefined;
   /** the app's refs, passed through to make-app */

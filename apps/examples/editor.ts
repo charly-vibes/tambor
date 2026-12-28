@@ -27,16 +27,16 @@ import {
   makeApp,
   type App,
   type HandlerContext,
-  type Handler,
+  type StateHandler,
 } from "../../src/effects/dispatch.ts";
-import type { Intent } from "../../src/events/bubble.ts";
+import type { Intent } from "../../src/views/model.ts";
 import { applyTextareaIntents, initialTextareaExtra } from "../../src/components/textarea/edit.ts";
 import { textarea, textareaRefs } from "../../src/components/textarea/textarea.ts";
 import { type Metrics } from "../../src/components/textarea/buffer.ts";
 import { currentLabelMeasure } from "../../src/label.ts";
 import type { Elem } from "../../src/views/model.ts";
 import type { Path } from "../../src/effects/paths.ts";
-import { VIEWPORT } from "../../src/spa/viewport.ts";
+import { VIEWPORT } from "../gallery/viewport.ts";
 import { spaFocusView } from "../../src/spa/focus.ts";
 
 // The state: text and focus in app state (text_state_split), the
@@ -108,7 +108,7 @@ function editorMetrics(): Metrics {
 
 // The makeApp handler: editing intents route through the extended
 // interpreter, the rest through the builtins (the notebook pattern).
-function editorHandler(): Handler {
+function editorHandler(): StateHandler {
   return (state, effects, ctx: HandlerContext) => {
     let s: unknown = state;
     for (const effect of effects) {

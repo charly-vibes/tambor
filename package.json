@@ -22,6 +22,10 @@
       "types": "./dist/core.d.ts",
       "import": "./dist/core.js"
     },
+    "./components": {
+      "types": "./dist/components/index.d.ts",
+      "import": "./dist/components/index.js"
+    },
     "./spa": {
       "types": "./dist/spa/mount.d.ts",
       "import": "./dist/spa/mount.js"

@@ -1,0 +1,10 @@
+id = "disabled-counters-cost-nothing"
+description = "the reads stay at their defaults, never throw, and draws still happen"
+archetype = "PF"
+falsifiability_class = "safety"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.0"
+
+[[tests.vitest]]
+flags = "--testNamePattern=with counters off the reads stay"

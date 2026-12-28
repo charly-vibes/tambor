@@ -1,0 +1,10 @@
+id = "building-never-writes-the-view"
+description = "a build with reuse enabled over deep-frozen Elems completes and draws the same output as an unfrozen build"
+archetype = "PF"
+falsifiability_class = "safety"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.0"
+
+[[tests.vitest]]
+flags = "--testNamePattern=streaming appends into a memo-stable"

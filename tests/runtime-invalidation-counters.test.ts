@@ -13,7 +13,8 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { makeApp, type App, type Effect } from "../src/effects/dispatch.ts";
-import { mountDemo } from "../src/spa/mount.ts";
+import { mount } from "../src/spa/mount.ts";
+import { VIEWPORT } from "../apps/gallery/viewport.ts";
 import { phaseTimers } from "../src/events/phase-timers.ts";
 import { label, type Elem } from "../src/views/model.ts";
 import { hostDoc } from "./helpers/runtime-invalidation-rig.ts";
@@ -54,12 +55,12 @@ describe("runtime-invalidation — opt-in counters (add-runtime-invalidation §4
     const doc = hostDoc();
     const container = doc.createElement("div");
     doc.body.appendChild(container);
-    const options = { debug: true, counters, mode: "immediate" };
-    mountDemo(
+    const options = { debug: true, counters, mode: "immediate", size: VIEWPORT };
+    mount(
       doc,
       container,
       () => app,
-      options as unknown as Parameters<typeof mountDemo>[3],
+      options as unknown as Parameters<typeof mount>[3],
     );
     // The snapshot is a published test seam — a named read with a
     // one-line reason, not an inline member access.

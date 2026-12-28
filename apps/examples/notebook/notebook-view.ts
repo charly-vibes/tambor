@@ -33,7 +33,7 @@ import { initialTextareaExtra, type TextareaExtra } from "../../../src/component
 import { slider } from "../../../src/components/numeric/slider.ts";
 import { call, render } from "../../../src/model/component.ts";
 import { currentLabelMeasure } from "../../../src/label.ts";
-import { VIEWPORT } from "../../../src/spa/viewport.ts";
+import { VIEWPORT } from "../../gallery/viewport.ts";
 import type { Cell, CellInfo, OutEntry, Val } from "./notebook-core.ts";
 
 // The drawn root's width (spa/mount.ts pins the surface to VIEWPORT[0] =

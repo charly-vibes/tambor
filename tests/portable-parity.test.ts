@@ -26,7 +26,7 @@ import {
   type TextareaProfile,
 } from "../src/components/textarea/edit.ts";
 import { textarea, textareaRefs } from "../src/components/textarea/textarea.ts";
-import { defaultHandler, makeApp, type EffectMap, type Handler } from "../src/effects/dispatch.ts";
+import { defaultHandler, makeApp, type EffectMap, type StateHandler } from "../src/effects/dispatch.ts";
 import { select, type Path } from "../src/effects/paths.ts";
 import {
   clipboard,
@@ -56,7 +56,7 @@ interface Case {
   readonly state: State;
   readonly refs: Refs;
   readonly effects?: readonly EffectMap[];
-  readonly handler?: Handler;
+  readonly handler?: StateHandler;
   /** a state whose view shows every handler, when the first does not */
   readonly shows?: State;
   /** events without a position this component answers */
@@ -72,7 +72,7 @@ const scratch = (s: State) => ({ extra: s["::extra"], $extra: at("::extra") });
 const focusEffects: EffectMap = { "request-focus": (_ctx, path) => [["set", FOCUS_PATH, path]] };
 
 /** The textarea's edit intents applied, everything else as by default. */
-const editing = (profile: TextareaProfile = "membrane"): Handler => (state, effects, ctx) => {
+const editing = (profile: TextareaProfile = "membrane"): StateHandler => (state, effects, ctx) => {
   const edited = applyTextareaIntents(state, effects, { profile, refs: ctx.refs });
   return defaultHandler(edited.state, edited.external, ctx);
 };

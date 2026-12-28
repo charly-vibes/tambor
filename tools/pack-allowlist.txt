@@ -21,6 +21,8 @@ dist/components/canvas_layer/raster.d.ts
 dist/components/canvas_layer/raster.js
 dist/components/hover/hover.d.ts
 dist/components/hover/hover.js
+dist/components/index.d.ts
+dist/components/index.js
 dist/components/memo/memo.d.ts
 dist/components/memo/memo.js
 dist/components/numeric/counter.d.ts
@@ -171,6 +173,8 @@ dist/render/dom-builders.d.ts
 dist/render/dom-builders.js
 dist/render/dom-fill.d.ts
 dist/render/dom-fill.js
+dist/render/dom-paint-context.d.ts
+dist/render/dom-paint-context.js
 dist/render/dom-painters-leaf.d.ts
 dist/render/dom-painters-leaf.js
 dist/render/dom-painters-svg.d.ts
@@ -215,12 +219,12 @@ dist/spa/mount-debug.d.ts
 dist/spa/mount-debug.js
 dist/spa/mount-wire.d.ts
 dist/spa/mount-wire.js
+dist/spa/mount-size.d.ts
+dist/spa/mount-size.js
 dist/spa/mount.d.ts
 dist/spa/mount.js
 dist/spa/surface-input.d.ts
 dist/spa/surface-input.js
-dist/spa/viewport.d.ts
-dist/spa/viewport.js
 dist/ui/avoid.d.ts
 dist/ui/avoid.js
 dist/ui/gestures.d.ts

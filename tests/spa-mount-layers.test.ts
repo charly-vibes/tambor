@@ -14,7 +14,8 @@ import { expect, it } from "vitest";
 import { canvasLayer, layerHost } from "../src/components/canvas_layer/index.ts";
 import { makeApp } from "../src/effects/dispatch.ts";
 import type { HostDoc } from "../src/interop/domhost.ts";
-import { mountDemo } from "../src/spa/mount.ts";
+import { mount } from "../src/spa/mount.ts";
+import { VIEWPORT } from "../apps/gallery/viewport.ts";
 import { label, rectangle, translate, type Elem } from "../src/views/model.ts";
 
 interface State {
@@ -51,8 +52,9 @@ it.each(SHAPES)("a mounted layer follows its data, placed %s", (_where, shape) =
   const doc = (globalThis as unknown as { document: HostDoc }).document;
   const container = doc.createElement("div");
   doc.body.appendChild(container);
-  mountDemo(doc, container, () => app, {
+  mount(doc, container, () => app, {
     mode: "immediate",
+    size: VIEWPORT,
     layers: layerHost([chart], () => app.getState().series),
   });
   /** jsdom's element, reached structurally (no lib.dom in tsconfig) */

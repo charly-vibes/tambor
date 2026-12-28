@@ -27,7 +27,8 @@ import { expect, test } from "vitest";
 // @ts-expect-error node:perf_hooks has no type declarations here
 import { performance } from "node:perf_hooks";
 
-import { mountDemo, type SpaHandle } from "../src/spa/mount.ts";
+import { mount, type SpaHandle } from "../src/spa/mount.ts";
+import { VIEWPORT } from "../apps/gallery/viewport.ts";
 import { makeApp, type App, type ViewFn } from "../src/effects/dispatch.ts";
 import { mouseMove, type TamborEvent } from "../src/events/event.ts";
 import { on, rectangle, translate, label, type Elem, type Vec2 } from "../src/views/model.ts";
@@ -106,7 +107,7 @@ test("60 Hz stream over the wire: zero derivations, one draw per event, one cach
   const { app, derives } = dragApp("lane");
   // per-event draw accounting is the point here — the coalesced
   // deferral would batch the paints (add-frame-coalescing D3 opt-out)
-  const spa = mountDemo(doc, container, () => app, { mode: "immediate" });
+  const spa = mount(doc, container, () => app, { mode: "immediate", size: VIEWPORT });
   const { draws, trees } = drawSpy(spa);
   const d0 = derives();
   const w0 = draws();
@@ -141,7 +142,7 @@ test(
         const { app } = dragApp(arm);
         // per-event cost metering: coalescing would batch the paints
         // (add-frame-coalescing D3 opt-out)
-        const spa = mountDemo(doc, container, () => app, { mode: "immediate" });
+        const spa = mount(doc, container, () => app, { mode: "immediate", size: VIEWPORT });
         // warmup (untimed): pays the first-draw costs
         spa.backend.deliver(mouseMove([1, 1]));
         spa.backend.deliver(mouseMove([2, 1]));

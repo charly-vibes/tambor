@@ -33,7 +33,7 @@ import {
 } from "../../../src/views/model.ts";
 import { verticalLayout } from "../../../src/views/layout.ts";
 import { fittedLabels } from "../../../src/views/fit.ts";
-import { VIEWPORT } from "../../../src/spa/viewport.ts";
+import { VIEWPORT } from "../../gallery/viewport.ts";
 import type { App } from "../../../src/effects/dispatch.ts";
 import { tickerLine, type StreamState } from "./stream-tickers.ts";
 

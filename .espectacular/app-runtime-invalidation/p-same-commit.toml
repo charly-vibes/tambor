@@ -1,0 +1,11 @@
+archetype = "PF"
+authored_with = "0.12.0"
+derived_from = "p_same_commit@9ef72633c2e9"
+description = "both observe the identical frozen commit object in registration order"
+falsifiability_class = "safety"
+id = "p-same-commit"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=subscribe delivers the same frozen commit"

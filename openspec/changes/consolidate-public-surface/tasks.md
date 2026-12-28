@@ -15,17 +15,18 @@
 
 ## 2. Mount
 
-- [ ] 2.1 Red→Green: `mount(document, el, app, { size?, mode? })`
+- [x] 2.1 Red→Green: `mount(document, el, app, { size?, mode? })`
       compiles against lib.dom Document/HTMLElement with NO casts in a
       consumer project; jsdom keeps working without casts; a negative
       pin (member-missing doc object) still fails to compile.
-- [ ] 2.2 Red→Green: `size: "container"` (default, ResizeObserver with
+- [x] 2.2 Red→Green: `size: "container"` (default, ResizeObserver with
       static fallback) and explicit `[w, h]`; the gallery pins
       deterministic sizes via explicit size; `VIEWPORT` remains a
       gallery constant, never a library default.
-- [ ] 2.3 `mountDemo` deleted; gallery, docs shell, spa tests and e2e
+- [x] 2.3 `mountDemo` deleted; gallery, docs shell, spa tests and e2e
       drivers call `mount`; add-host-interoperability's mountIsland is
-      noted as targeting this seam.
+      noted as targeting this seam. (The island mount in
+      add-host-interoperability targets exactly this `mount` seam.)
 
 ## 3. Interop adapter
 

@@ -1,0 +1,9 @@
+id = "colour-change-under-a-stable-child"
+description = "a frame with a known ChangeSet draws an identity-stable child under a with-color whose colour differs from the previous frame's - the child is rebuilt and paints the new colour"
+archetype = "NR"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.0"
+
+[[tests.vitest]]
+flags = "--testNamePattern=colour change under a stable child"

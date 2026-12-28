@@ -43,7 +43,7 @@ import { dispatch, rejectTag, type RouterProfile } from "../events/dispatch.ts";
 import { handlerFor } from "../views/nodes.ts";
 import { fnOf, type RefHost } from "../refs.ts";
 import { insideClip, intoFrame, outOfFrame, type FrameNode } from "../events/frames.ts";
-import type { IntentList } from "../events/bubble.ts";
+import type { IntentList } from "../views/model.ts";
 import type { TamborEvent } from "../events/event.ts";
 import { MIN_TARGET } from "../app/touch.ts";
 

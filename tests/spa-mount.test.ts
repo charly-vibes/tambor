@@ -22,7 +22,8 @@
 
 import { beforeEach, afterEach, describe, expect, it } from "vitest";
 
-import { mountDemo, type DebugSnapshot } from "../src/spa/mount.ts";
+import { mount, type DebugSnapshot } from "../src/spa/mount.ts";
+import { VIEWPORT } from "../apps/gallery/viewport.ts";
 import { mountSpa } from "../apps/gallery/todo-spa.ts";
 import { spaFocusView } from "../src/spa/focus.ts";
 import { makeApp } from "../src/effects/dispatch.ts";
@@ -120,7 +121,7 @@ describe("spa-mount — root sized to the drawn extent (tambor-8yn)", () => {
       },
       state: { n: 1 },
     });
-    const spa = mountDemo(doc, container, () => app);
+    const spa = mount(doc, container, () => app, { size: VIEWPORT });
     const h = () =>
       Number(
         spa.root.host.style
@@ -150,7 +151,7 @@ describe("spa-mount — async applies re-render (tambor-a45)", () => {
         label(`count=${(state as { n: number }).n}`),
       state: { n: 0 },
     });
-    const spa = mountDemo(doc, container, () => app);
+    const spa = mount(doc, container, () => app);
     expect(container.textContent).toContain("count=0");
 
     // no DOM event involved: the async apply goes through the app's own
@@ -183,7 +184,7 @@ describe("spa-mount — wheel forwarding (tambor-gov)", () => {
       backend: { containerSize: [300, 300] as const },
       refs: scrollbarRefs,
     });
-    const spa = mountDemo(doc, container, () => app);
+    const spa = mount(doc, container, () => app);
 
     // a real wheel event on the drawn root (jsdom has no WheelEvent:
     // an Event carrying the wheel init fields stands in)
@@ -233,7 +234,7 @@ describe("spa-mount — request-focus effect and focus context (tambor-e5n)", ()
     doc.body.appendChild(container);
     let seen: unknown = null;
     // the app is built the SPA way: makeApp + the mount's focus view
-    // wrapper (createTodoApp's shape), mounted through mountDemo
+    // wrapper (createTodoApp's shape), mounted through mount
     const app = makeApp({
       view: spaFocusView((_state, context) => {
         seen = context;
@@ -242,7 +243,7 @@ describe("spa-mount — request-focus effect and focus context (tambor-e5n)", ()
       state: {},
       backend: { containerSize: [100, 100] as const },
     });
-    mountDemo(doc, container, () => app);
+    mount(doc, container, () => app);
 
     app.dispatch(["request-focus", NEXT_TEXT_PATH]);
     app.view();
@@ -279,9 +280,10 @@ describe("spa-mount — opt-in debug snapshot (add-spa-test-seams)", () => {
     // result — never a copy and never the cached/lane-wrapped tree
     const tree = label("debug");
     const app = makeApp({ view: () => tree, state: { n: 0 } });
-    const spa = mountDemo(doc, container, () => app, {
+    const spa = mount(doc, container, () => app, {
       debug: true,
       demo: "counter",
+      size: VIEWPORT,
     });
 
     const handle = debugGlobal().__tambor;
@@ -313,9 +315,10 @@ describe("spa-mount — opt-in debug snapshot (add-spa-test-seams)", () => {
       view: (state) => label(`n=${(state as { n: number }).n}`),
       state: { n: 0 },
     });
-    const spa = mountDemo(doc, container, () => app, {
+    const spa = mount(doc, container, () => app, {
       debug: true,
       demo: "counter",
+      size: VIEWPORT,
     });
     const handle = debugGlobal().__tambor;
     if (handle === undefined) throw new Error("debug handle not published");
@@ -348,19 +351,22 @@ describe("spa-mount — opt-in debug snapshot (add-spa-test-seams)", () => {
     doc.body.appendChild(container);
     const tree = label("x");
 
-    const debugMount = mountDemo(
+    const debugMount = mount(
       doc,
       container,
       () => makeApp({ view: () => tree, state: {} }),
-      { debug: true, demo: "todo" },
+      { debug: true, demo: "todo", size: VIEWPORT },
     );
     expect(debugGlobal().__tambor).toBeDefined();
     debugMount.unmount();
     expect(debugGlobal().__tambor).toBeUndefined();
 
     // no flag: the mount never creates the handle
-    const plain = mountDemo(doc, container, () =>
-      makeApp({ view: () => tree, state: {} }),
+    const plain = mount(
+      doc,
+      container,
+      () => makeApp({ view: () => tree, state: {} }),
+      { size: VIEWPORT },
     );
     expect(debugGlobal().__tambor).toBeUndefined();
     plain.unmount();
@@ -375,8 +381,11 @@ describe("spa-mount — opt-in debug snapshot (add-spa-test-seams)", () => {
       drawCount: () => 0,
     };
     debugGlobal().__tambor = stale;
-    const other = mountDemo(doc, container, () =>
-      makeApp({ view: () => tree, state: {} }),
+    const other = mount(
+      doc,
+      container,
+      () => makeApp({ view: () => tree, state: {} }),
+      { size: VIEWPORT },
     );
     expect(debugGlobal().__tambor).toBe(stale);
     other.unmount();

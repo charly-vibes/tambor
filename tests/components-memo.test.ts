@@ -19,7 +19,7 @@ import {
   type ButtonNode,
   type Elem,
 } from "../src/views/model.ts";
-import type { IntentList } from "../src/events/bubble.ts";
+import type { IntentList } from "../src/views/model.ts";
 
 // A keyed row: the same shape the keyed-table bench app uses.
 interface Row {

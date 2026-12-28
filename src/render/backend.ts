@@ -29,7 +29,7 @@ import { phaseTimers } from "../events/phase-timers.ts";
 import {
   defaultHandler,
   type HandlerContext,
-  type Handler,
+  type StateHandler,
   type ViewFn,
 } from "../effects/dispatch.ts";
 import type { Elem, Vec2 } from "../views/model.ts";
@@ -138,7 +138,7 @@ function columnAt(
 export interface RuntimeOptions {
   view?: ViewFn | undefined;
   state?: unknown;
-  handler?: Handler | undefined;
+  handler?: StateHandler | undefined;
   /** what the view's ref names mean */
   refs?: Refs | undefined;
   /** draws the view's named canvas layers */

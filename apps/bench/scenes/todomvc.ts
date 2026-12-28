@@ -17,7 +17,7 @@ import { textareaEffects } from "../../../src/components/textarea/effects.ts";
 import { textareaRefs } from "../../../src/components/textarea/textarea.ts";
 import { makeApp, type App } from "../../../src/effects/dispatch.ts";
 import { todoApp, todoRefs, todoEffects, type TodoItem, type TodoState } from "../../examples/todo/todo.ts";
-import { VIEWPORT } from "../../../src/spa/viewport.ts";
+import { VIEWPORT } from "../../gallery/viewport.ts";
 
 // The todo item the bench seeds: "todo <n>", every fifth complete.
 function benchTodo(n: number): TodoItem {

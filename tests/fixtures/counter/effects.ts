@@ -17,7 +17,7 @@
 //   time (args_captured_at_render) and return effects as plain data —
 //   application is the dispatcher's job.
 
-import { label as decimalString } from "../../../src/label.ts";
+import { decimalString } from "../../../src/label.ts";
 import { horizontalLayout, verticalLayout } from "../../../src/views/layout.ts";
 import { button, label as labelNode, type Elem, type Handler } from "../../../src/views/model.ts";
 import type { Ref } from "../../../src/effects/ref.ts";

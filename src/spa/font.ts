@@ -34,8 +34,8 @@ function hostFontSpec(doc: HostDoc): { size: number; spec: string } {
     probe.textContent = "M";
     doc.body.appendChild(probe);
     const computed = doc.defaultView?.getComputedStyle(probe);
-    const fontSize = computed?.fontSize;
-    const fontFamily = computed?.fontFamily;
+    const fontSize = computed?.getPropertyValue("font-size");
+    const fontFamily = computed?.getPropertyValue("font-family");
     doc.body.removeChild(probe);
     const parsed = Number.parseFloat(fontSize ?? "");
     const size = Number.isFinite(parsed) && parsed > 0 ? parsed : fallback.size;

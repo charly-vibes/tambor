@@ -35,7 +35,7 @@ import { describe, expect, it, vi } from "vitest";
 import { makeApp, type DispatchCommit } from "../src/effects/dispatch.ts";
 import type { SpaHandle } from "../src/spa/mount.ts";
 import { label, on } from "../src/views/model.ts";
-import type { IntentList } from "../src/events/bubble.ts";
+import type { IntentList } from "../src/views/model.ts";
 import { centreOf } from "./helpers/appview.ts";
 import { scanOf } from "./helpers/scan.ts";
 import {

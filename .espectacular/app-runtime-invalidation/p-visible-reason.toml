@@ -1,0 +1,11 @@
+archetype = "PF"
+authored_with = "0.12.0"
+derived_from = "p_visible_reason@f829e20267e2"
+description = "the backend rebuilds exactly once — a visible identity change is never suppressed by the short-circuit"
+falsifiability_class = "safety"
+id = "p-visible-reason"
+status = "active"
+superseded_by = ""
+
+[[tests.vitest]]
+flags = "--testNamePattern=a new view identity rebuilds"

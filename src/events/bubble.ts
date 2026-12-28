@@ -22,17 +22,11 @@ import {
   type WrapNode,
 } from "../views/model.ts";
 
-export type {
-  BubbleFn,
-  BubbleNode,
-  Intent,
-  IntentList,
-  WrapHandler,
-  WrapNode,
-} from "../views/model.ts";
-
-// Every node's bubble is identity by default; an on-bubble node carries
-// its own (bubble_after_children, on_bubble_raw).
+// The bubble/wrap node types and the intent types are members of the
+// views union and live there (one name per concept,
+// consolidate-public-surface): this module exports only its own
+// functions. Every node's bubble is identity by default; an on-bubble
+// node carries its own (bubble_after_children, on_bubble_raw).
 export function onBubble(bubble: BubbleNode["bubble"], ...drawables: readonly Elem[]): BubbleNode {
   return freeze({ type: "bubble", bubble, drawables });
 }

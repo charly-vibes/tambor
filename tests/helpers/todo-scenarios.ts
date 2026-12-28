@@ -20,7 +20,7 @@
 import { expect } from "vitest";
 
 import type { Elem, Label, Vec2, WithStrokeWidthNode } from "../../src/views/model.ts";
-import type { IntentList } from "../../src/events/bubble.ts";
+import type { IntentList } from "../../src/views/model.ts";
 import {
   FILTER_PATH,
   NEW_TODO_EXTRA_PATH,

@@ -34,7 +34,8 @@ import {
 import {verticalLayout } from "../../../src/views/layout.ts";
 import type { Path, Pred } from "../../../src/effects/paths.ts";
 import type { EffectMap } from "../../../src/effects/dispatch.ts";
-import { wrapOn, type IntentList } from "../../../src/events/bubble.ts";
+import { wrapOn } from "../../../src/events/bubble.ts";
+import type { IntentList } from "../../../src/views/model.ts";
 import { defref, type RefMap } from "../../../src/refs.ts";
 import { textarea } from "../../../src/components/textarea/textarea.ts";
 import { initialTextareaExtra } from "../../../src/components/textarea/edit.ts";

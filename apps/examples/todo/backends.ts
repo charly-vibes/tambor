@@ -24,7 +24,7 @@ import { todoRefs } from "./todo.ts";
 import { bounds, isGroup, type Elem, type Vec2 } from "../../../src/views/model.ts";
 import { dispatch } from "../../../src/events/dispatch.ts";
 import { mouseDown } from "../../../src/events/event.ts";
-import type { IntentList } from "../../../src/events/bubble.ts";
+import type { IntentList } from "../../../src/views/model.ts";
 import { drawTo, saveImage, type ImageBuffer } from "./image.ts";
 
 // A dom-backend element: labels carry their text, every other node an

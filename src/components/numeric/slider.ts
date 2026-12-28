@@ -25,7 +25,7 @@
 //   height; the constant here is presentation-only and no contract
 //   reads it.
 
-import type { IntentList } from "../../events/bubble.ts";
+import type { IntentList } from "../../views/model.ts";
 import { onPairs } from "../../events/bubble.ts";
 import type { TamborEvent } from "../../events/event.ts";
 import { defineComponent, type Props } from "../../model/component.ts";

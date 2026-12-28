@@ -19,7 +19,8 @@
 
 import { describe, expect, it } from "vitest";
 
-import { mountDemo, type SpaHandle } from "../src/spa/mount.ts";
+import { mount, type SpaHandle } from "../src/spa/mount.ts";
+import { VIEWPORT } from "../apps/gallery/viewport.ts";
 import { makeApp, type App } from "../src/effects/dispatch.ts";
 import { mouseDown, mouseMove, mouseUp } from "../src/events/event.ts";
 import { rectangle, translate, on, type Elem, type Vec2 } from "../src/views/model.ts";
@@ -113,7 +114,7 @@ describe("spa lane overlay (tambor-54j.3 Phase 4)", () => {
     const { app, derives } = dragApp();
     // per-event draw accounting is the point here — the coalesced
     // deferral would batch the paints (add-frame-coalescing D3 opt-out)
-    const spa = mountDemo(doc, containerIn(doc), () => app, { mode: "immediate" });
+    const spa = mount(doc, containerIn(doc), () => app, { mode: "immediate", size: VIEWPORT });
     const draws = captureDraws(spa);
     const d0 = derives();
 
@@ -146,7 +147,7 @@ describe("spa lane overlay (tambor-54j.3 Phase 4)", () => {
     const { app, derives } = dragApp();
     // per-event draw accounting is the point here — the coalesced
     // deferral would batch the paints (add-frame-coalescing D3 opt-out)
-    const spa = mountDemo(doc, containerIn(doc), () => app, { mode: "immediate" });
+    const spa = mount(doc, containerIn(doc), () => app, { mode: "immediate", size: VIEWPORT });
     const draws = captureDraws(spa);
     const d0 = derives();
 
@@ -171,7 +172,7 @@ describe("spa lane overlay (tambor-54j.3 Phase 4)", () => {
     const { app } = dragApp();
     // per-event draw accounting is the point here — the coalesced
     // deferral would batch the paints (add-frame-coalescing D3 opt-out)
-    const spa = mountDemo(doc, containerIn(doc), () => app, { mode: "immediate" });
+    const spa = mount(doc, containerIn(doc), () => app, { mode: "immediate", size: VIEWPORT });
     const draws = captureDraws(spa);
 
     // drag, then commit: mouse-up writes the state and clears the lane

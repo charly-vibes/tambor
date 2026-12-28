@@ -40,7 +40,7 @@
 
 import { pinnedPanel } from "../components/pinned_panel/index.ts";
 import type { Path } from "../effects/paths.ts";
-import type { IntentList } from "../events/bubble.ts";
+import type { IntentList } from "../views/model.ts";
 import {
   call,
   defineComponent,
