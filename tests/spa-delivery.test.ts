@@ -78,9 +78,10 @@ import {
 // isolation, deployed-spec plumbing, counter miss-only semantics, +4525 B);
 // again to 165302 B on 2026-12-27 for the DOM parity painters and their PNG
 // encoder, global pointer moves, the redraw fix and the looks row (+2368 B,
-// measured under node 24); again to 165449 B for the per-app effect
-// registry and identity-keyed render cache (+147 B).
-const BASELINE_GZIP_BYTES = 165_449;
+// measured under node 24); again to 165504 B for the per-app effect
+// registry and identity-keyed render cache, embedded spec text included
+// (+202 B).
+const BASELINE_GZIP_BYTES = 165_504;
 
 let heavyRelease: HeavyRelease | undefined;
 
