@@ -1147,4 +1147,94 @@ Next action: tambor-4ny (P2 bug) or bd ready.
   Task: tambor-akp pretender debt - CLOSED
   Previous entry: none
   State: refactored debt away (visual.ts 316, todo.spec.ts 373, gate 0 new, 10 baseline ids dropped), pipeline complete, pushed. Discovered tambor-4ny P2 (todo demo draws no rows, suite red at HEAD). Next: tambor-4ny or bd ready. Details in whisper notes 2026-11-24 17:10.
+- 2026-11-24T22:02:14Z [id:92fc046654e41727c9874b9f720ca3e14f970930aa42a04f4393989314d336ef] (#resume-tambor-4ny-keyed-path-scoping) Format: 1
+  Timestamp: 2026-11-24T22:05:00Z
+  Repo: charly-vibes/tambor (~/para/areas/dev/gh/charly/tambor)
+  Branch: main · HEAD: 6282678 · Session: fix-tambor-4ny-keyed-path-scoping-2026-11-24
+  Task: tambor-4ny CLOSED — keyed container records collided on index-paths; tambor-ap8 execute half complete (all change tasks [x], pushed)
+  
+  Objective: fix the todo-demo keyed flip drawing row shells without strokes, and finish the ap8 execute-half session the next-skill handoff started.
+  
+  Current phase: done — committed and pushed (697318b..6282678 on main, origin in sync).
+  
+  State: root cause = two arrays at different wrapper depths derived the same keyedPath index-path (wrapper painter levels contributed no segment); the second visitor adopted the first's persistent box and the orphan sweep deleted its fresh content. Fix = withKeyedSegment path scoping (keyedPath mutable stack; every wrapper painter + buildArrayChildren scopes child builds) in src/render/dom-reuse.ts + src/render/dom-painters.ts. Gate-driven mechanical splits followed: src/render/reconcile.ts (pure §1 plan), src/render/dom-painters-svg.ts (buildPath/buildArc), keyed-reconciliation-flip.test.ts (the 5.1 regression).
+  
+  Validation: full suite 161 files / 973 tests exit 0; testaruda exec exit 10 = vacuous green (tambor-cpd: uncalibrated store + zero failures — oracle .wai/resources/oracles/tests-pass.sh now aligned, said out loud); ah check --run-tests 813 passed, 0 execution findings, 22 structural no-toml (accepted precedent per tasks.md 6.3); live-browser flip verified (5 rows, all stroked, screenshot in session). Docs gzip ceiling re-recorded twice: 37597 -> 37631 (scoping machinery) -> 37637 (split chunk boundaries); stamp-docs re-run.
+  
+  Constraints and limits: 400-line pretender file ceiling enforced by pre-push gate — new code needs splits, not growth. Duplicate-keys scenario TOML pattern repaired (parens were a regex group). .whisper/branches/main/notes.md has another session's staged change — left untouched. pretender-baseline.json covers 4 known findings (inspector.ts function_lines, 3 test file_lines) adopted by the concurrent tambor-akp session — do not re-block on them.
+  
+  Blockers: none.
+  
+  Conditional references: .wai/projects/tambor/research/2026-11-24-* (orient/red/green/close/split ledger); benchmarks/findings-b2.md (5.0 baseline; 5.1 re-run artifacts under tests/e2e/bench-scenarios-b2.ts); handoff topic resume-tambor-ap8 (superseded context: ap8 tasks all landed before this session).
+  
+  Next action for a fresh session: nothing owed on tambor-4ny/ap8. Candidates: bd ready for new work; if revisiting keyed draw, the B2 browser bench re-run (benchmarks/run.mjs) for fresh medians is the only unrefreshed artifact.
+  Previous entry: d1922add092ca64689b9f996ad2fb5945f168a8895238131e4be75ae22763991
+- 2026-11-25T10:45:35Z [id:f3d6f594e6965017e4c20868254ca74004c45a144daca703d2300980be968eb1] (#resume-tooling-adoption) Format: 1
+  Timestamp: 2026-11-25T10:45:35Z
+  Repo: cv:charly-vibes/tambor
+  Branch: main
+  HEAD: 6575602 (pushed, origin up to date, pre-push gates green)
+  Session: omp Main scope; native session id unknown
+  Task: resume-tooling-adoption
+  Previous entry: none
+  
+  Objective: adopt kaya/sad/podras tooling in tambor, review compliance/completeness (rule-of-5), resolve escalated findings. ADOPTION AND REVIEW COMPLETE; OPTION A APPLIED. Remaining work is two human-decision tickets only.
+  
+  Current phase: commit (landed). Commits this arc: 4c223bc adoption (kaya ledger, sad hooks+baseline, podras curation+AGENTS block+BRIEF pair), bb8d9ab review issues, 93deca3 sad wiring fix, 6575602 wai research notes.
+  
+  Exact next action: work tambor-pwq and tambor-6li — both carry decisions only humans can make; bd notes on each hold full resume state (bd show tambor-pwq / tambor-6li). Nothing else pending; do not start from this entry without picking one of those tickets.
+  
+  Decisions/constraints:
+  - Option A chosen by human: sad managed blocks stay installer-exact ("run: sad check"); timing contract exempts them. sad ~0.3s pre-push cost intentionally NOT in .gate-timing.log.
+  - sad hooks install matches blocks by EXACT content — NEVER hand-edit inside sad:managed markers; pinned by tests/gate-timing.test.ts p_sad_managed_block_is_tool_exact. Hand-edits make the next install inject a duplicate block; lefthook validate then fails on duplicate key and uninstall refuses (count mismatch).
+  - sad self-reports status "scaffold" (v0.2.0); install non-idempotency is likely upstream — candidate for tambor-2xq upstream-filing lane.
+  - Rule-of-5 CORR-001 was TypeSafe-verified (0.83); CORR-002 remains REVIEW_REQUIRED (confidence 0.36 < 0.8 gate).
+  
+  Authorization limits: repo profile mandates commit+push at session close; all pushes done through lefthook gates. No other special authorization used or needed.
+  
+  Observed ticket ownership: tambor-ufk closed (Option A). tambor-pwq, tambor-6li open, unclaimed. Unrelated ACTIVE wai pipeline run tdd-ro5-2026-11-24-release-020-greenup (step 1 orient, not ours) — left untouched; our edits recorded into its step via "wai add research". Do not advance that run.
+  
+  Validation: just test red→green on gate-timing suite (5/5); sad hooks install no-op (already_wired, zero diff), uninstall exit 0, lefthook validate "All good"; full pre-push gate green at 6575602.
+  
+  Unresolved findings/blockers: kaya dormant (0 events, no import source — folded into tambor-6li); sad-baseline.json (18.9k lines) lacks provenance pointer (CLAR-001, unfixed, minor); podras roadmap lens errors until roadmap.toml exists (tambor-6li, by design human-owned).
+  
+  Conditional refs: tools/gate-timing.sh + tools/gates/testaruda-exec.sh (gate wiring); .whisper/branches/main/notes.md has one pre-existing unrelated local modification — leave it.
+- 2026-12-14T18:00:29Z [id:f4ab35b2d9a3513de8e585094a55593a86d9156aae0526582f197d9a82af5110] (#resume-reliability-plan) Format: 1
+  Timestamp: 2026-12-14T19:40:00Z
+  Repo: charly-vibes/tambor (git@cv:charly-vibes/tambor.git)
+  Branch: main
+  HEAD: 13c886d
+  Session: omp session 2026-12-14 (evaluation -> rule-of-5 -> proposals -> issue-review -> push)
+  Task: tambor reliability plan — umbrella tambor-bvf
+  Previous entry: none
+  
+  Objective: execute the 7-change reliability plan (guards -> apps split -> app-owned state -> transactional effects+strict/membrane profile -> closed view protocol -> public surface; fix-reuse-paint-context independent).
+  
+  Phase: planning COMPLETE, execution NOT started. All work committed AND pushed (user authorized push this session): d0f1684 (7 change proposals), c73e3f6 (rule-of-5 fixes incl. pack-gate window, fixture defeffect, ctx.later rollback, archive-merge tasks), 3481583 (ticket chain), 13c886d (tracker fixes). Tree clean, synced with origin/main.
+  
+  Exact next action: `bd ready` -> claim tambor-2g2 (guards §1 surface snapshot) and implement per openspec/changes/add-architecture-guards/tasks.md §1 (1.1-1.3), then §2-§5 children in order (tambor-ap6, tambor-8ja, tambor-i1e, tambor-nbk). Ready also offers tambor-6xf in parallel after its archive prereqs (tambor-fxq3 -> tambor-tvgi).
+  
+  Decisions/constraints:
+  - STRICT default, membrane opt-in profile: decision owned by make-effects-transactional (tambor-6x9 §1, design-tagged child); other changes reference it.
+  - Guards land before any behavior change; every later change must SHRINK the ratchet baselines (pack allowlist, layers, module-state) in the same commit as its edits.
+  - MODIFIED corpus deltas use constraint-id headers -> archive requires the corpus mirror-merge tasks (added to each change's tasks); effect-dispatch merges in order apps-split -> app-state -> effects.
+  - Parents are trackers: claim section children (bd ready), never the xl parents.
+  - This session's push was user-authorized; future pushes need a fresh user word (wai policy).
+  
+  Validation: pre-push lefthook 7/7 green, 177s at 13c886d (ah check --run-tests, testaruda exec, pretender, tsc, eslint, scaffold-debt, sad).
+  
+  Unresolved/blockers: none blocking execution. Note: openspec validate prints accepted-INFO "Archive would refuse" lines for MODIFIED deltas — convention, not an error (merge happens at archive per tasks).
+  
+  References: docs/design/reliability-plan.md (invariants I1-I6, order); openspec/changes/<id>/; bd chain c8e -> cij -> 16k -> 6x9 -> fht -> cw3; children lists in each parent's notes.
 - 2026-12-17T00:22:18Z [id:e790a9a94ab633095c67853528043c91efad6d803b25473485466e81042bb188] tambor-8xq7/av7k fixed (0bdc489): textarea frame sizes from label box; opt-in overlayMetrics drives cursor x/y + per-line selection rects; inv: overlayMetrics must agree with label measure line geometry. Review fixes 37fcfe6; 7 wrapper contract tests. Released v0.2.1 (annotated tag on 31ae12e, npm latest=0.2.1 verified, CI green f7df790). Closed 8xq7, av7k, flq, 1eq, zps. tdd-ro5 gate advanced stale wai run release-020-greenup one step. Saved validation: pre-push 7/7, vitest 166 files/1005 tests, ah check 789 passed. Next work unchanged: resume-reliability-plan / claim tambor-2g2.
+- 2026-12-28T23:59:40Z [id:72de3efb9e3c4a789c601932f31c9495d04e07bcd509df1ff6041c48495684d1] resume-030-backlog
+  Format: 1
+  UTC: 2026-12-28T23:58:00Z (local 20:58 -03)
+  Repo: charly-vibes/tambor, branch main, HEAD 53c12bb = tag v0.3.0 (npm latest confirmed); wanna 8e8ee44 pins it.
+  Session: omp orchestration 2026-12-28 (session id unknown).
+  Objective: continue the tambor backlog after the 0.3.0 release.
+  Current state: all P1/P2 bugs closed; full gates green; release published.
+  Next action: bd ready — top items tambor-bqoo (coordinated tool-pin bump; upstream release check first), tambor-2ep (accessibility model, 0/8), tambor-rtt (soft-keyboard bridge). sve8.3 waits on the user's looks review.
+  Decisions/limits: CORR-005 resolved as spec-reword-only (no enforcement); pre-push version check advisory; .whisper dirty files pre-existing — leave uncommitted.
+  Validation: full gate set green at 53c12bb (1359 vitest, 952 ah contracts, 127 e2e, spk/ah-sync/pack/looks).
+  Unresolved: testaruda static-deps adapter timeout warning (tambor-2xq); local dev tools drift above pins (tambor-bqoo).
